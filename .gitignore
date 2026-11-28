@@ -1,0 +1,7 @@
+/build/
+.vs/
+*.user
+*.suo
+build.log
+build.done
+test_out/

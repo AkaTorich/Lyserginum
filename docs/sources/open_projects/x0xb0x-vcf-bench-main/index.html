@@ -1,0 +1,982 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>x0xb0x VCF Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono&family=Saira+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: one column of instrument panels (header, knobs, ladder meter, sequencer, notes),
+   silkscreen legends on solder mask; knobs in a grid that drops to four per row on a phone. */
+:root {
+  --bg: #e6ebe8;          /* bench under a white-mask board */
+  --mask: #f7f9f8;        /* white solder mask */
+  --ink: #141816;         /* black silkscreen */
+  --muted: #56605b;
+  --line: #c3ccc7;
+  --gold: #9a6d1c;        /* ENIG pads, darkened to read on white */
+  --gold-soft: #e9d6ab;
+  --led: #d23a1e;         /* the step LEDs */
+  --led-off: #d9cfcc;
+  --key: #ffffff;
+  --key-black: #1d2120;
+  --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "B612", "Segoe UI", system-ui, sans-serif;
+  --mono: "B612 Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0c0c; --mask: #141817; --ink: #edf1ee; --muted: #8e9893; --line: #2a302e;
+    --gold: #d8a94e; --gold-soft: #3a2f19; --led: #ff5b3a; --led-off: #3a2622;
+    --key: #e9ece9; --key-black: #050606; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0c0c; --mask: #141817; --ink: #edf1ee; --muted: #8e9893; --line: #2a302e;
+  --gold: #d8a94e; --gold-soft: #3a2f19; --led: #ff5b3a; --led-off: #3a2622;
+  --key: #e9ece9; --key-black: #050606; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.board { background: var(--mask); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.legend { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; color: var(--ink); }
+.small { font-size: 12px; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 6vw, 38px); letter-spacing: 0.02em; margin: 0; line-height: 1; text-wrap: balance; }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; justify-content: space-between; }
+header.top p { margin: 6px 0 0; max-width: 60ch; color: var(--muted); }
+.transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, .btn {
+  font: 600 13px var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+  background: var(--mask); border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; cursor: pointer; min-height: 40px;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, .knob:focus-visible, .step:focus-visible, .key:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button.primary { background: var(--ink); color: var(--mask); border-color: var(--ink); min-width: 92px; }
+button[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); }
+.tempo { display: flex; align-items: center; gap: 4px; }
+.tempo input { width: 64px; font: 15px var(--mono); text-align: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--mask); color: var(--ink); min-height: 40px; }
+.tempo button { min-width: 40px; padding: 9px 0; }
+/* knobs */
+.knobs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 6px; align-items: start; }
+.knobcell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.knob { width: 100%; max-width: 92px; aspect-ratio: 1; touch-action: none; cursor: ns-resize; border-radius: 50%; }
+.knob svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.knobval { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.knobcell .legend { font-size: 12px; text-align: center; line-height: 1.1; min-height: 2.2em; display: flex; align-items: end; }
+.switch { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 92px; margin-top: 6px; }
+.switch button { min-height: 34px; padding: 6px 0; }
+.fxhead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.circuit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; align-items: end; }
+.ctl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cread { font: 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); min-height: 2.6em; }
+.cread.osc { color: var(--led); }
+/* ladder meter */
+.meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.meter .bar, .meter .ticks { grid-column: 1 / -1; }
+.bar { position: relative; height: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--gold); transition: width 60ms linear; }
+.ticks { position: relative; height: 14px; font: 10px var(--mono); color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.readout { font: 15px var(--mono); font-variant-numeric: tabular-nums; min-width: 8ch; text-align: right; }
+/* sequencer */
+.seqhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+select { font: 14px var(--body); color: var(--ink); background: var(--mask); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; min-height: 40px; max-width: 100%; min-width: 0; }
+select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.steps { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 5px; }
+.step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--mask); color: var(--ink); cursor: pointer; min-width: 0; min-height: 0; font: inherit; }
+.step .led { width: 8px; height: 8px; border-radius: 50%; background: var(--led-off); }
+.step.playing .led { background: var(--led); box-shadow: 0 0 6px var(--led); }
+.step .note { font: 600 15px var(--display); letter-spacing: 0.02em; }
+.step .num { font: 10px var(--mono); color: var(--muted); }
+.step .marks { display: flex; gap: 3px; height: 12px; font: 9px var(--mono); }
+.step .marks b { font-weight: 400; padding: 0 2px; border-radius: 2px; }
+.step .acc { background: var(--gold); color: var(--mask); }
+.step .sl { border: 1px solid var(--muted); }
+.step.rest .note { color: var(--muted); }
+.step.sel { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.keys { position: relative; height: 92px; max-width: 520px; width: 100%; }
+.key { position: absolute; top: 0; border: 1px solid var(--line); border-radius: 0 0 4px 4px; cursor: pointer; padding: 0; min-height: 0; font: 10px var(--mono); display: flex; align-items: end; justify-content: center; padding-bottom: 4px; text-transform: none; letter-spacing: 0; }
+.key.w { height: 100%; background: var(--key); color: #5a625e; z-index: 1; }
+.key.b { height: 58%; background: var(--key-black); color: #a7aeaa; z-index: 2; border-color: var(--key-black); }
+.key.on { background: var(--gold); color: #1b1406; border-color: var(--gold); }
+.flags { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; }
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.notes > div { min-width: 0; }
+.notes h2 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0 0 6px; letter-spacing: 0.02em; }
+.notes p, .notes li { margin: 0 0 6px; max-width: 62ch; }
+.notes ul { margin: 0; padding-left: 18px; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+th { font: 600 12px var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.status { min-height: 1.4em; }
+/* drums: one column per step on the pattern's grid, the kick above the hat */
+.drumctl { grid-column: span 6; align-self: center; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.dsteps { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 5px; }
+.dstep { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.dstep .led { align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--led-off); }
+.dstep.playing .led { background: var(--led); box-shadow: 0 0 6px var(--led); }
+.dstep .num { font: 10px var(--mono); color: var(--muted); text-align: center; }
+.pad { min-height: 34px; padding: 0; font: 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pad.on { background: var(--ink); color: var(--mask); border-color: var(--ink); }
+.pad.hat.on { background: var(--gold); color: #1b1406; border-color: var(--gold); }
+.pad.hat.open { background: var(--gold-soft); color: var(--ink); border: 2px solid var(--gold); }
+.dsteps.off .pad { opacity: 0.45; }
+@media (max-width: 760px) {
+  .knobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .steps, .dsteps { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .drumctl { grid-column: span 2; }
+  .editor { grid-template-columns: minmax(0, 1fr); }
+  .notes { grid-template-columns: minmax(0, 1fr); }
+  .circuit { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>x0xb0x VCF Bench</h1>
+      <p>The filter from the revision 30 board, played in real time from a model fitted to the ngspice study of its schematic. No real unit has been measured.</p>
+    </div>
+    <div class="transport">
+      <button id="play" class="primary" type="button" aria-pressed="false">Play</button>
+      <div class="tempo" role="group" aria-label="Tempo">
+        <button id="bpmDown" type="button" aria-label="Slower">−</button>
+        <input id="bpm" type="number" inputmode="numeric" min="60" max="200" value="120" aria-label="Tempo in BPM">
+        <button id="bpmUp" type="button" aria-label="Faster">+</button>
+        <span class="small">BPM</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="board" aria-label="Panel">
+    <div class="knobs" id="knobs"></div>
+    <div class="meter">
+      <span class="legend">Ladder current, peak over 30 ms</span>
+      <span class="readout" id="uaVal">– µA</span>
+      <div class="bar" aria-hidden="true"><i id="uaBar"></i></div>
+      <div class="ticks" id="uaTicks" aria-hidden="true"></div>
+    </div>
+    <div class="small status" id="status">Press Play. Sound starts after the first press, as browsers require.</div>
+  </section>
+
+  <section class="board" aria-label="Circuit">
+    <div class="fxhead">
+      <span class="legend">Circuit</span>
+      <span class="small">Parts of the board to try. Each choice is a change the study made, and the model was checked against it there; several changes at once go past what was checked.</span>
+    </div>
+    <div class="circuit">
+      <label class="ctl" for="cHfe"><span class="small">Q21 hFE, the part that moves the resonance most</span>
+        <select id="cHfe">
+          <option value="100">100</option><option value="150">150</option><option value="200">200</option>
+          <option value="250">250, the datasheet minimum</option><option value="400">400, the study's baseline</option>
+          <option value="800">800, the datasheet maximum</option>
+        </select></label>
+      <label class="ctl" for="cR97"><span class="small">R97, the resonance feedback</span>
+        <select id="cR97">
+          <option value="22000">22K, about half</option><option value="10000">10K, stock</option>
+          <option value="3900">3.9K, double, as the Devil Fish</option>
+        </select></label>
+      <label class="ctl" for="cR108"><span class="small">R108, Q21's current: how strong the loop is</span>
+        <select id="cR108">
+          <option value="3300">3.3K, less current</option><option value="2200">2.2K, stock</option>
+          <option value="1500">1.5K, more current</option>
+        </select></label>
+      <label class="ctl" for="cC18"><span class="small">C18, the ladder's bottom capacitor</span>
+        <select id="cC18">
+          <option value="10">10 nF</option><option value="16.5">16.5 nF, exactly half</option>
+          <option value="18">18 nF, stock</option><option value="33">33 nF, all four equal</option>
+        </select></label>
+      <label class="ctl" for="cLadder"><span class="small">All four ladder capacitors</span>
+        <select id="cLadder">
+          <option value="0.5">× 0.5, about an octave up</option><option value="1">× 1, stock</option>
+          <option value="2">× 2, about an octave down</option>
+        </select></label>
+      <label class="ctl" for="cCouplers"><span class="small">Loop couplers: the high-pass that thins the bass</span>
+        <select id="cCouplers">
+          <option value="stock">Stock</option>
+          <option value="c25big">C25, C27 0.1 → 1 µF</option><option value="c25small">C25, C27 0.1 → 0.047 µF</option>
+          <option value="c23big">C23 1 → 10 µF</option><option value="c23small">C23 1 → 0.22 µF</option>
+          <option value="c14big">C14, C15 1 → 10 µF</option>
+          <option value="large">All four large: no high-pass</option>
+        </select></label>
+      <label class="ctl" for="cR62"><span class="small">R62, how hard the VCO drives the ladder</span>
+        <select id="cR62">
+          <option value="2200000">2.2M, × 0.1, 20 dB quieter</option><option value="880000">880K, × 0.25, 12 dB quieter</option>
+          <option value="440000">440K, × 0.5, 6 dB quieter</option><option value="220000">220K, stock</option>
+          <option value="110000">110K, × 2, 5 dB louder</option><option value="55000">55K, × 4, 10 dB louder</option>
+          <option value="27500">27.5K, × 8, 14 dB louder</option>
+        </select></label>
+      <label class="ctl" for="cTaper"><span class="small">Cutoff pot taper, TM3 retrimmed to 500 Hz</span>
+        <select id="cTaper">
+          <option value="0.2">20 % at half turn, the study's guess</option><option value="0.1">10 % at half turn</option>
+        </select></label>
+      <div class="ctl"><span class="small" aria-hidden="true">&nbsp;</span>
+        <button id="cStock" type="button">All parts stock</button></div>
+    </div>
+    <div class="cread" id="cRead" aria-live="polite"></div>
+  </section>
+
+  <section class="board" aria-label="Effects">
+    <div class="fxhead">
+      <span class="legend">Effects</span>
+      <span class="small">Distortion, delay and reverb added on this page. The x0xb0x has none of them, and the checks against the study leave them out.</span>
+    </div>
+    <div class="knobs" id="fxknobs"></div>
+  </section>
+
+  <section class="board" aria-label="Sequencer">
+    <div class="seqhead">
+      <span class="legend" id="patTitle">Pattern, 16 steps</span>
+      <div class="transport">
+        <label class="small" for="preset">Preset</label>
+        <select id="preset"></select>
+        <button id="presetClear" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="editor">
+      <div class="keys" id="keys" aria-label="Note for the selected step"></div>
+      <div class="flags">
+        <button id="octDown" type="button" aria-pressed="false">Down</button>
+        <button id="octUp" type="button" aria-pressed="false">Up</button>
+        <button id="rest" type="button" aria-pressed="false">Rest</button>
+        <button id="accent" type="button" aria-pressed="false">Accent</button>
+        <button id="slide" type="button" aria-pressed="false">Slide</button>
+        <button id="quality" type="button" aria-pressed="false" title="Oversampling of the filter">4x</button>
+      </div>
+    </div>
+    <div class="small">Tap a step, then a key. A key sets the note and moves to the next step; with the sequencer stopped it also plays the note once. If it crackles, set 4x to 2x: the filter then runs at half the rate and needs about half the processor.</div>
+  </section>
+
+  <section class="board" aria-label="Drums">
+    <div class="fxhead">
+      <span class="legend" id="drumTitle">Drums</span>
+      <span class="small">A kick and a hi-hat to play along with, added on this page. The x0xb0x has no drums, and the checks against the study leave them out.</span>
+    </div>
+    <div class="knobs" id="drumknobs"></div>
+    <div class="dsteps" id="dsteps"></div>
+    <div class="small">Each column is a step of the pattern above, the kick on top and the hat below. Tap the kick to turn it on or off, and the hat for closed, open, then off. A closed hat cuts an open one short.</div>
+  </section>
+
+  <section class="board notes" aria-label="About the model">
+    <div>
+      <h2>How close it is to the study</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Check</th><th>Difference</th></tr></thead>
+          <tbody>
+            <tr><td>Peak frequency, 25 Cutoff and Resonance settings</td><td class="n">≤ 0.027 oct</td></tr>
+            <tr><td>Response, 30 Hz to 5 kHz, RMS per setting</td><td class="n">0.13 dB median, 0.27 max</td></tr>
+            <tr><td>Q at full Resonance, Cutoff 0 / 50 / 100 %</td><td class="n">model 2.55 / 5.91 / 23.6, study 2.46 / 5.86 / 26.1</td></tr>
+            <tr><td>Loop margin, settings not used in the fit</td><td class="n">≤ 0.18 dB</td></tr>
+            <tr><td>Self-oscillates or not, 66 settings</td><td class="n">66 agree</td></tr>
+            <tr><td>Envelope and accent peaks, 12 cases</td><td class="n">≤ 0.036 oct</td></tr>
+            <tr><td>VCA current peaks with accent</td><td class="n">≤ 1.7 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h2>What it is</h2>
+      <ul>
+        <li>A model of a model: it copies the ngspice simulation, which copies the KiCad schematic. It is not fitted to a real TB-303 or x0xb0x.</li>
+        <li>The four-rung diode ladder, Q12, Q21 and the whole feedback loop are solved together each sample, with the coupling capacitors, the output tap, the MEG, Env Mod, the accent circuit with C13, and the VCA.</li>
+        <li>The VCO is the study's ideal saw and the square shaper as ngspice drew it. The Cutoff taper is the study's assumption, 20 % at half rotation.</li>
+        <li>Left out: noise, hum, drift, the headphone amp and pair mismatch.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="dsp.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('x0xbench.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('x0xbench.' + k, JSON.stringify(v)); } catch (e) { /* storage may be off */ } },
+  };
+
+  // ---------- knobs ----------
+  const KNOBS = [
+    { id: 'tune', label: 'Tune', def: 0.5 },
+    { id: 'cut', label: 'Cut off freq', def: 0.35 },
+    { id: 'res', label: 'Reso­nance', def: 0.85 },
+    { id: 'env', label: 'Env mod', def: 0.6 },
+    { id: 'decay', label: 'Decay', def: 0.35 },
+    { id: 'acc', label: 'Accent', def: 0.8 },
+    { id: 'vol', label: 'Volume', def: 0.75 },
+  ];
+  // the delay's and the reverb's knobs: not part of the circuit
+  const DIVS = [[1, '1/16'], [2, '1/8'], [3, '3/16'], [4, '1/4'], [6, '3/8'], [8, '1/2']];   // sixteenths
+  const divOf = (v) => DIVS[Math.round(v * (DIVS.length - 1))];
+  const FX = [
+    { id: 'drive', label: 'Drive', def: 0, fmt: (v) => (v < 0.005 ? 'off' : (v * 10).toFixed(1)) },
+    { id: 'color', label: 'Color', def: 0.5 },
+    { id: 'delay', label: 'Delay', def: 0.3 },
+    { id: 'time', label: 'Time', def: 0.4, fmt: (v) => divOf(v)[1] },
+    { id: 'fdbk', label: 'Feed\u00adback', def: 0.4 },
+    { id: 'space', label: 'Space', def: 0.5 },
+    { id: 'size', label: 'Size', def: 0.55, fmt: (v) => (1.2 * Math.pow(10, v)).toFixed(1) + ' s' },
+    { id: 'tone', label: 'Tone', def: 0.5 },
+  ];
+  // the drums' levels, also outside the circuit. At 6 a kick on every beat is about as loud as the
+  // voice at its default knobs; the kick starts near 8.5, some 6 dB over that.
+  const drumLevel = (v) => (v / 0.6) ** 2;
+  const DRUM_KNOBS = [
+    { id: 'kick', label: 'Kick', def: 0.85 },
+    { id: 'hat', label: 'Hat', def: 0.6 },
+  ];
+  const isFx = (id) => FX.some(k => k.id === id);
+  const isDrum = (id) => DRUM_KNOBS.some(k => k.id === id);
+  const ALL_KNOBS = [...KNOBS, ...FX, ...DRUM_KNOBS];
+  const knobState = Object.assign(Object.fromEntries(ALL_KNOBS.map(k => [k.id, k.def])), store.get('knobs', {}));
+  const KNOB_DEF = Object.fromEntries(ALL_KNOBS.map(k => [k.id, k]));
+  let wave = store.get('wave', 'saw');
+  const SWEEP = 300, START = -150;   // degrees, 0 at twelve o'clock
+
+  function knobSVG() {
+    const ticks = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = (START + SWEEP * i / 10) * Math.PI / 180;
+      const r1 = 44, r2 = i % 5 === 0 ? 49 : 47;
+      ticks.push(`<line x1="${50 + r1 * Math.sin(a)}" y1="${50 - r1 * Math.cos(a)}" x2="${50 + r2 * Math.sin(a)}" y2="${50 - r2 * Math.cos(a)}" stroke="var(--ink)" stroke-width="${i % 5 === 0 ? 1.6 : 1}"/>`);
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${ticks.join('')}
+      <path class="arc" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="36" fill="var(--bg)" stroke="var(--line)" stroke-width="1"/>
+      <circle cx="50" cy="50" r="29" fill="var(--mask)" stroke="var(--line)" stroke-width="1"/>
+      <line class="ptr" x1="50" y1="50" x2="50" y2="24" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+  }
+  function arcPath(v) {
+    const r = 40, a0 = START * Math.PI / 180, a1 = (START + SWEEP * v) * Math.PI / 180;
+    const p = (a) => `${50 + r * Math.sin(a)} ${50 - r * Math.cos(a)}`;
+    return v <= 0.001 ? '' : `M ${p(a0)} A ${r} ${r} 0 ${SWEEP * v > 180 ? 1 : 0} 1 ${p(a1)}`;
+  }
+
+  const knobsEl = $('knobs');
+  const knobEls = {};
+  function makeKnob(container, k) {
+    const cell = document.createElement('div');
+    cell.className = 'knobcell';
+    cell.innerHTML = `<div class="knob" id="knob-${k.id}" role="slider" tabindex="0" aria-label="${k.label.replace('­', '')}" aria-valuemin="0" aria-valuemax="10">${knobSVG()}</div>
+      <span class="knobval" id="val-${k.id}"></span><span class="legend">${k.label}</span>`;
+    container.appendChild(cell);
+    const el = cell.querySelector('.knob');
+    knobEls[k.id] = el;
+    let startY = 0, startV = 0, dragging = false;
+    el.addEventListener('pointerdown', (e) => { dragging = true; startY = e.clientY; startV = knobState[k.id]; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+    el.addEventListener('pointermove', (e) => { if (dragging) setKnob(k.id, startV + (startY - e.clientY) / (e.shiftKey ? 600 : 180)); });
+    const end = () => { dragging = false; store.set('knobs', knobState); };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('dblclick', () => { setKnob(k.id, k.def); end(); });
+    el.addEventListener('keydown', (e) => {
+      const step = { ArrowUp: 0.01, ArrowRight: 0.01, ArrowDown: -0.01, ArrowLeft: -0.01, PageUp: 0.1, PageDown: -0.1 }[e.key];
+      if (step !== undefined) { e.preventDefault(); setKnob(k.id, knobState[k.id] + step); store.set('knobs', knobState); }
+      if (e.key === 'Home') { e.preventDefault(); setKnob(k.id, 0); }
+      if (e.key === 'End') { e.preventDefault(); setKnob(k.id, 1); }
+    });
+  }
+  for (const k of KNOBS) makeKnob(knobsEl, k);
+  for (const k of FX) makeKnob($('fxknobs'), k);
+  for (const k of DRUM_KNOBS) makeKnob($('drumknobs'), k);
+  // the drums' switch and beat list sit beside their knobs
+  const dctl = document.createElement('div');
+  dctl.className = 'drumctl';
+  dctl.innerHTML = `<button id="drumOn" type="button" aria-pressed="true">Drums on</button>
+    <select id="drumPreset" aria-label="Beat"></select>
+    <button id="drumClear" type="button">Clear</button>`;
+  $('drumknobs').appendChild(dctl);
+  // the SAW / SQR switch sits in the eighth cell
+  const sw = document.createElement('div');
+  sw.className = 'knobcell';
+  sw.innerHTML = `<div class="switch" role="group" aria-label="Waveform"><button id="wSaw" type="button">Saw</button><button id="wSqr" type="button">Sqr</button></div>
+    <span class="knobval">&nbsp;</span><span class="legend">Waveform</span>`;
+  knobsEl.appendChild(sw);
+
+  function drawKnob(id) {
+    const v = knobState[id], el = knobEls[id];
+    el.querySelector('.ptr').setAttribute('transform', `rotate(${START + SWEEP * v} 50 50)`);
+    el.querySelector('.arc').setAttribute('d', arcPath(v));
+    const shown = KNOB_DEF[id].fmt ? KNOB_DEF[id].fmt(v) : (v * 10).toFixed(1);
+    el.setAttribute('aria-valuenow', (v * 10).toFixed(1));
+    el.setAttribute('aria-valuetext', shown);
+    $('val-' + id).textContent = shown;
+  }
+  function setKnob(id, v) {
+    knobState[id] = Math.min(1, Math.max(0, v));
+    drawKnob(id);
+    if (isFx(id)) updateFx(id);
+    else if (isDrum(id)) send({ type: 'drumLevel', level: drumLevels() });
+    else send({ type: 'knob', name: id, value: knobState[id] });
+    if (id === 'cut' || id === 'res' || id === 'env') scheduleAnalysis();
+  }
+  function setWave(w) {
+    wave = w;
+    $('wSaw').setAttribute('aria-pressed', String(w === 'saw'));
+    $('wSqr').setAttribute('aria-pressed', String(w === 'square'));
+    store.set('wave', w);
+    send({ type: 'knob', name: 'wave', value: w });
+  }
+  $('wSaw').addEventListener('click', () => setWave('saw'));
+  $('wSqr').addEventListener('click', () => setWave('square'));
+
+  // ladder-current meter, log scale 2 to 300 uA
+  const UA_LO = Math.log(2), UA_HI = Math.log(300);
+  const uaPos = (ua) => Math.min(1, Math.max(0, (Math.log(Math.max(ua, 2)) - UA_LO) / (UA_HI - UA_LO)));
+  $('uaTicks').innerHTML = [3, 10, 30, 100, 300].map(u => `<span style="left:${(uaPos(u) * 100).toFixed(1)}%">${u}</span>`).join('');
+  $('uaTicks').lastElementChild.style.transform = 'translateX(-100%)';
+
+  // ---------- pattern ----------
+  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C'];
+  const blank = () => ({ note: 0, oct: 0, accent: false, slide: false, rest: false });
+  // The study's demo pattern (fullchain.py): semitones above C, accent, slide
+  const STUDY = [[0, 1, 0], [0, 0, 0], [12, 0, 0], [0, 0, 1], [3, 1, 0], [0, 0, 0], [10, 0, 1], [12, 1, 0],
+                 [0, 0, 0], [0, 1, 0], [7, 0, 0], [0, 0, 0], [3, 0, 1], [5, 1, 1], [7, 1, 0], [0, 0, 0]];
+  const LINE = [[0, 0, 0, 0], [0, 0, 0, 1], [12, 1, 1, 0], [0, 0, 0, 0], [3, 0, 0, 0], [0, 0, 0, 1], [3, 1, 0, 0], [5, 0, 1, 0],
+                [7, 0, 0, 0], [0, 1, 0, 0], [10, 0, 0, 1], [0, 0, 0, 0], [8, 1, 1, 0], [7, 0, 0, 0], [12, 0, 0, 0], [0, 1, 0, 0]];
+  const fromStudy = () => STUDY.map(([n, a, s]) => ({ note: n, oct: 0, accent: !!a, slide: !!s, rest: false }));
+  const fromLine = () => LINE.map(([n, a, s, r]) => ({ note: n, oct: n === 12 ? 0 : 0, accent: !!a, slide: !!s, rest: !!r }));
+  let steps = store.get('steps', null);
+  if (!Array.isArray(steps) || steps.length !== 16) steps = fromStudy();
+  let sel = 0, playing = false, current = -1;
+
+  const stepsEl = $('steps');
+  const stepEls = [];
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'step';
+    b.setAttribute('aria-label', `Step ${i + 1}`);
+    b.innerHTML = `<span class="led"></span><span class="note"></span><span class="marks"></span><span class="num">${i + 1}</span>`;
+    b.addEventListener('click', () => { sel = i; render(); });
+    stepsEl.appendChild(b);
+    stepEls.push(b);
+  }
+  const keysEl = $('keys');
+  const keyEls = [];
+  const whites = [0, 2, 4, 5, 7, 9, 11, 12];
+  NAMES.forEach((n, i) => {
+    const k = document.createElement('button');
+    k.type = 'button';
+    const isW = whites.includes(i);
+    k.className = 'key ' + (isW ? 'w' : 'b');
+    const wi = whites.indexOf(i);
+    const ww = 100 / whites.length;
+    if (isW) { k.style.left = `${wi * ww}%`; k.style.width = `${ww}%`; }
+    else { const prev = whites.filter(x => x < i).length; k.style.left = `${prev * ww - ww * 0.32}%`; k.style.width = `${ww * 0.64}%`; }
+    k.textContent = i === 12 ? "C'" : n;
+    k.setAttribute('aria-label', i === 12 ? 'C, octave up' : n);
+    k.addEventListener('click', () => setNote(i));
+    keysEl.appendChild(k);
+    keyEls.push(k);
+  });
+
+  function render() {
+    steps.forEach((s, i) => {
+      const b = stepEls[i];
+      b.classList.toggle('sel', i === sel);
+      b.classList.toggle('rest', s.rest);
+      b.classList.toggle('playing', i === current);
+      const name = s.rest ? '–' : (s.note === 12 ? 'C' : NAMES[s.note]);
+      b.querySelector('.note').textContent = name;
+      const hi = s.note === 12 ? 1 : 0;
+      const oc = s.oct + hi;
+      b.querySelector('.marks').innerHTML = (oc > 0 ? '<b>↑' + (oc > 1 ? '2' : '') + '</b>' : oc < 0 ? '<b>↓</b>' : '') +
+        (s.accent ? '<b class="acc">A</b>' : '') + (s.slide && !s.rest ? '<b class="sl">S</b>' : '');
+      b.setAttribute('aria-pressed', String(i === sel));
+    });
+    const s = steps[sel];
+    keyEls.forEach((k, i) => k.classList.toggle('on', !s.rest && s.note === i));
+    $('octDown').setAttribute('aria-pressed', String(s.oct < 0));
+    $('octUp').setAttribute('aria-pressed', String(s.oct > 0));
+    $('rest').setAttribute('aria-pressed', String(s.rest));
+    $('accent').setAttribute('aria-pressed', String(s.accent));
+    $('slide').setAttribute('aria-pressed', String(s.slide));
+  }
+  let presetName = store.get('presetName', ''), edited = store.get('presetEdited', false);
+  function commit() {
+    store.set('steps', steps); send({ type: 'pattern', steps }); render();
+    if (presetName && !edited) { edited = true; store.set('presetEdited', true); showTitle(); }
+  }
+  function setNote(n) {
+    const s = steps[sel];
+    s.note = n; s.rest = false;
+    if (!playing) audition(s);
+    sel = (sel + 1) % 16;
+    commit();
+  }
+  $('octDown').addEventListener('click', () => { const s = steps[sel]; s.oct = s.oct < 0 ? 0 : -1; commit(); });
+  $('octUp').addEventListener('click', () => { const s = steps[sel]; s.oct = s.oct > 0 ? 0 : 1; commit(); });
+  $('rest').addEventListener('click', () => { const s = steps[sel]; s.rest = !s.rest; commit(); });
+  $('accent').addEventListener('click', () => { const s = steps[sel]; s.accent = !s.accent; commit(); });
+  $('slide').addEventListener('click', () => { const s = steps[sel]; s.slide = !s.slide; commit(); });
+  // Presets, all written for this page; none copies a record. A token is a note name, then ' for
+  // each octave up or , for one down, then a (accent) and s (slide); - is a rest. The range is C
+  // one octave below the kit's C1 to C two octaves above it.
+  const NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+  // a lead wants the filter open, a longer decay, and more delay and room
+  const LEAD_SOUND = { cut: 0.55, res: 0.75, env: 0.45, decay: 0.45, acc: 0.7, delay: 0.45, time: 0.4, fdbk: 0.5, space: 0.6, size: 0.6 };
+  const PRESETS = [
+    { g: 'From the study', n: 'Study demo pattern', bpm: 120, fn: () => fromStudy() },
+    { g: 'From the study', n: 'Bass line', bpm: 120, fn: () => fromLine() },
+    // classic acid: Chicago and warehouse styles, 118 to 132 BPM
+    { g: 'Classic acid', n: 'Chicago walk', bpm: 124, p: "A,a A, A A,   C A, A,s A   G A,a A, E   A,s A Ca A," },
+    { g: 'Classic acid', n: 'Octave bounce', bpm: 126, p: "Ca C' C C'a   C C's C' C   Ca C' C D#'   C Ca C's C'" },
+    { g: 'Classic acid', n: 'Squelch box', bpm: 128, p: "Cas C Gs G,   Cas D#s C -   Ca C' A#,s C   G,a Cs C' -" },
+    { g: 'Classic acid', n: 'Warehouse', bpm: 126, p: "E,a - E E,   - E,a G, E,   E,a - D E,s   E A,a G, B," },
+    { g: 'Classic acid', n: 'Minor stab', bpm: 122, p: "Da - D -   Fa - D Cs   D - Fa D   A,a - D -" },
+    { g: 'Classic acid', n: 'Rubber', bpm: 125, p: "F,a F, F F,s   F G#,s F, -   F,a C F, F   D#s F, Ga F," },
+    { g: 'Classic acid', n: 'Chromatic creep', bpm: 128, p: "Ca C# D Ca   C# Ds D# Ca   D D#s E Ca   D# E's F Ca" },
+    { g: 'Classic acid', n: 'Pentatonic run', bpm: 127, p: "A,a C D E   Ga E D C   A,a C D Es   G A Ga E" },
+    { g: 'Classic acid', n: 'Phrygian dark', bpm: 124, p: "E,a F, E, E,s   F, E, Ga F,   E,a E A#, E,s   F,a E, D E," },
+    { g: 'Classic acid', n: 'Slide city', bpm: 120, p: "Cs Cs C's Ca   G,s G,s Gs G,a   A#,s A#,s A#s A#,a   F,s Fs G,s Ga" },
+    { g: 'Classic acid', n: 'Accent machine', bpm: 130, p: "Ca C C Ca   C Ca C C   Ca C C Ca   C C Ca C" },
+    { g: 'Classic acid', n: 'Bouncing fifth', bpm: 126, p: "C,a G, C G,   C,a G,s C G,   C,a G, C G,   D#a C G, C," },
+    { g: 'Classic acid', n: 'Off-beat', bpm: 128, p: "- Ca - C   - Cas - G,   - Ca - D#   - Cs - C'a" },
+    { g: 'Classic acid', n: 'Dub acid', bpm: 118, p: "Cas C - -   G,s G, - C   - D#as D# -   C's C' A#, -" },
+    { g: 'Classic acid', n: 'Rising', bpm: 128, p: "C,a C C, C   D,a D D, D   D#,a D# D#, D#   F,a F Gs G'a" },
+    { g: 'Classic acid', n: 'Seven loop', bpm: 126, p: "Ca D# G C'   A#, G Ca D#   G C' A#, Ga   C D# G A#" },
+    { g: 'Classic acid', n: 'House shuffle', bpm: 122, p: "Ga G, G G,   A#,a G, - G   Ga G, D#s D   C G,a G A#," },
+    { g: 'Classic acid', n: 'Tweaker', bpm: 132, p: "Ca C C' Cs   C C'a C D#   Ca C C' G,s   C C'a A#, C" },
+    { g: 'Classic acid', n: 'Late night', bpm: 120, p: "D,a - D D,   F,s G, - D,   A,a - C D,s   D - Fa D," },
+    { g: 'Classic acid', n: 'Gate', bpm: 130, p: "Ca - C -   C' - Ca -   D#a - D# -   G - C'a -" },
+    // Goa, in E phrygian and E harmonic minor
+    { g: 'Goa, in E', n: 'Goa roll', bpm: 145, p: "- Ea E E   - Ea E E   - Ea E E'   - Fa E G" },
+    { g: 'Goa, in E', n: 'Gallop', bpm: 145, p: "Ea - E E   Ea - E E'   Ga - F E   Ea - D' E's" },
+    { g: 'Goa, in E', n: 'Goa acid', bpm: 145, p: "Ea E' F Es   G Ea F's E'   D' B C's B   Ga Fs E E'a" },
+    { g: 'Goa, in E', n: 'Squelch', bpm: 145, p: "Eas F E E'a   D#s E F's E   Eas G E A#'s   B Ea F's E" },
+    { g: 'Goa leads, brighter sound', n: 'Sunrise', bpm: 145, sound: LEAD_SOUND, p: "E'a G' B' E'   D#'a E' F#' G'   A'a G' F#' E'   D#'s E' B'a G'" },
+    { g: 'Goa leads, brighter sound', n: 'Call', bpm: 145, sound: LEAD_SOUND, p: "E'a - F's E'   G'a F's E' -   B'a C''s B' G'   F'a E's D' E'" },
+    { g: 'Goa leads, brighter sound', n: 'Spiral', bpm: 145, sound: LEAD_SOUND, p: "E'a G' B'  E'a G' B'  E'a G' C''  E'a G' C''  B's A' G' F#'" },
+    { g: 'Goa leads, brighter sound', n: 'Temple', bpm: 145, sound: LEAD_SOUND, p: "E's E' G's G'   F#'as F#' E' -   D#'s D#' E's F#'   G'as F#'s E' -" },
+  ];
+  function parsePattern(txt) {
+    return txt.trim().split(/\s+/).map((tok) => {
+      if (tok === '-') return { ...blank(), rest: true };
+      const m = /^([A-G]#?)('{0,2}|,?)([as]*)$/.exec(tok);
+      if (!m) return blank();
+      const semis = NOTE[m[1]] + 12 * (m[2] === ',' ? -1 : m[2].length);   // above the kit's C1
+      const oct = semis >= 24 ? 1 : Math.max(-1, Math.floor(semis / 12));
+      return { note: semis - 12 * oct, oct, accent: m[3].includes('a'), slide: m[3].includes('s'), rest: false };
+    });
+  }
+  // the list box: groups of presets; the title names what is loaded, and says so once it is edited
+  const presetEl = $('preset');
+  presetEl.innerHTML = '<option value="">Load a pattern…</option>' + [...new Set(PRESETS.map(p => p.g))].map(g =>
+    `<optgroup label="${g}">` + PRESETS.map((p, i) => (p.g === g ? `<option value="${i}">${p.n}${p.bpm !== 120 ? ` · ${p.bpm}` : ''}</option>` : '')).join('') + '</optgroup>').join('');
+  function showTitle() { $('patTitle').textContent = 'Pattern, 16 steps' + (presetName ? ` · ${presetName}${edited ? ', edited' : ''}` : ''); }
+  presetEl.addEventListener('change', () => {
+    if (presetEl.value === '') return;
+    const p = PRESETS[+presetEl.value];
+    steps = p.fn ? p.fn() : parsePattern(p.p);
+    presetName = p.n;
+    commit();
+    edited = false;
+    store.set('presetName', presetName); store.set('presetEdited', false);
+    showTitle();
+    setBpm(p.bpm);
+    if (p.sound) { for (const [k, v] of Object.entries(p.sound)) setKnob(k, v); store.set('knobs', knobState); }
+  });
+  $('presetClear').addEventListener('click', () => {
+    steps = Array.from({ length: 16 }, blank); commit();
+    presetName = ''; edited = false; store.set('presetName', ''); store.set('presetEdited', false);
+    presetEl.value = ''; showTitle();
+  });
+
+  // ---------- drums (outside the model) ----------
+  // Beats written for this page. x is a kick; c a closed hat, o an open one; . nothing.
+  const BEATS = [
+    { n: 'Four on the floor', k: 'x...x...x...x...', h: '..c...c...c...c.' },
+    { n: 'Open hats', k: 'x...x...x...x...', h: 'c.o.c.o.c.o.c.o.' },
+    { n: 'Sixteenths', k: 'x...x...x...x...', h: 'ccoc'.repeat(4) },
+    { n: 'Goa', k: 'x...x...x...x...', h: '.coc'.repeat(4) },
+    { n: 'Broken', k: 'x.....x...x..x..', h: 'c.c.c.c.c.c.c.o.' },
+  ];
+  const beatOf = (b) => ({ kick: [...b.k].map(ch => (ch === 'x' ? 1 : 0)), hat: [...b.h].map(ch => (ch === 'c' ? 1 : ch === 'o' ? 2 : 0)) });
+  const drums = { on: true, name: BEATS[0].n, edited: false, ...beatOf(BEATS[0]), ...store.get('drums', {}) };
+  if (![drums.kick, drums.hat].every(a => Array.isArray(a) && a.length === 16)) Object.assign(drums, beatOf(BEATS[0]), { name: BEATS[0].n, edited: false });
+  const drumLevels = () => ({ kick: drumLevel(knobState.kick), hat: drumLevel(knobState.hat) });
+  const drumPattern = () => (drums.on ? { kick: drums.kick, hat: drums.hat } : null);
+  const dstepEls = [];
+  for (let i = 0; i < 16; i++) {
+    const col = document.createElement('div');
+    col.className = 'dstep';
+    col.innerHTML = `<span class="led"></span><button type="button" class="pad kick">K</button><button type="button" class="pad hat">H</button><span class="num">${i + 1}</span>`;
+    col.querySelector('.kick').addEventListener('click', () => { drums.kick[i] = drums.kick[i] ? 0 : 1; drumEdit(); });
+    col.querySelector('.hat').addEventListener('click', () => { drums.hat[i] = (drums.hat[i] + 1) % 3; drumEdit(); });
+    $('dsteps').appendChild(col);
+    dstepEls.push(col);
+  }
+  function renderDrums() {
+    dstepEls.forEach((col, i) => {
+      const k = col.querySelector('.kick'), h = col.querySelector('.hat'), hv = drums.hat[i];
+      k.classList.toggle('on', !!drums.kick[i]);
+      k.setAttribute('aria-pressed', String(!!drums.kick[i]));
+      k.setAttribute('aria-label', `Kick, step ${i + 1}`);
+      h.classList.toggle('on', hv === 1);
+      h.classList.toggle('open', hv === 2);
+      h.textContent = hv === 2 ? 'OH' : 'H';
+      h.setAttribute('aria-label', `Hat, step ${i + 1}, ${['off', 'closed', 'open'][hv]}`);
+      col.classList.toggle('playing', drums.on && i === current);
+    });
+    $('dsteps').classList.toggle('off', !drums.on);
+    $('drumOn').setAttribute('aria-pressed', String(drums.on));
+    $('drumOn').textContent = drums.on ? 'Drums on' : 'Drums off';
+    $('drumTitle').textContent = 'Drums' + (drums.name ? ` · ${drums.name}${drums.edited ? ', edited' : ''}` : '');
+  }
+  function drumCommit() { store.set('drums', drums); send({ type: 'drums', pattern: drumPattern() }); renderDrums(); }
+  function drumEdit() { if (drums.name) drums.edited = true; drumCommit(); }
+  const beatEl = $('drumPreset');
+  beatEl.innerHTML = '<option value="">Load a beat…</option>' + BEATS.map((b, i) => `<option value="${i}">${b.n}</option>`).join('');
+  beatEl.addEventListener('change', () => {
+    if (beatEl.value === '') return;
+    const b = BEATS[+beatEl.value];
+    Object.assign(drums, beatOf(b), { name: b.n, edited: false, on: true });
+    drumCommit();
+  });
+  $('drumOn').addEventListener('click', () => { drums.on = !drums.on; drumCommit(); });
+  $('drumClear').addEventListener('click', () => {
+    Object.assign(drums, { kick: Array(16).fill(0), hat: Array(16).fill(0), name: '', edited: false });
+    beatEl.value = '';
+    drumCommit();
+  });
+
+  // tempo
+  let bpm = store.get('bpm', 120);
+  function setBpm(v) {
+    bpm = Math.round(Math.min(200, Math.max(60, Number(v) || 120)));
+    $('bpm').value = bpm;
+    store.set('bpm', bpm);
+    send({ type: 'tempo', bpm });
+    setDelay(false);   // the echoes follow the tempo
+  }
+  $('bpm').addEventListener('change', (e) => setBpm(e.target.value));
+  $('bpmDown').addEventListener('click', () => setBpm(bpm - 2));
+  $('bpmUp').addEventListener('click', () => setBpm(bpm + 2));
+
+  // ---------- the circuit panel ----------
+  const CIRC_DEF = { hfe21: 400, r97: 10000, cutTaper: 0.2, r108: 2200, c18: 18, ladder: 1, couplers: 'stock', r62: 220000 };
+  // the study's coupler cases, C25 standing for C25 and C27, C14 for C14 and C15
+  const COUPLERS = {
+    stock: { c25: 0.1e-6, c23: 1e-6, c14: 1e-6 },
+    c25big: { c25: 1e-6, c23: 1e-6, c14: 1e-6 }, c25small: { c25: 47e-9, c23: 1e-6, c14: 1e-6 },
+    c23big: { c25: 0.1e-6, c23: 10e-6, c14: 1e-6 }, c23small: { c25: 0.1e-6, c23: 0.22e-6, c14: 1e-6 },
+    c14big: { c25: 0.1e-6, c23: 1e-6, c14: 10e-6 },
+    large: { c25: 100e-6, c23: 1e-3, c14: 1e-3 },
+  };
+  const circ = { ...CIRC_DEF, ...store.get('circuit', {}) };
+  if (!(circ.couplers in COUPLERS)) circ.couplers = 'stock';
+  const circEls = {
+    hfe21: $('cHfe'), r97: $('cR97'), r108: $('cR108'), c18: $('cC18'), ladder: $('cLadder'),
+    couplers: $('cCouplers'), r62: $('cR62'), cutTaper: $('cTaper'),
+  };
+  /** The page's choices as dsp.js part values. */
+  const circParts = () => ({
+    hfe21: circ.hfe21, r97: circ.r97, cutTaper: circ.cutTaper, r108: circ.r108, r62: circ.r62,
+    c18: circ.c18 * 1e-9, ladder: circ.ladder, ...COUPLERS[circ.couplers],
+  });
+  function circChanged() {
+    store.set('circuit', circ);
+    send({ type: 'circuit', ...circParts() });
+    scheduleAnalysis();
+  }
+  for (const [k, el] of Object.entries(circEls)) {
+    el.value = String(circ[k]);
+    if (el.selectedIndex < 0) { circ[k] = CIRC_DEF[k]; el.value = String(circ[k]); }
+    el.addEventListener('change', () => {
+      circ[k] = k === 'couplers' ? el.value : +el.value;
+      circChanged();
+    });
+  }
+  $('cStock').addEventListener('click', () => {
+    Object.assign(circ, CIRC_DEF);
+    for (const [k, el] of Object.entries(circEls)) el.value = String(circ[k]);
+    circChanged();
+  });
+  // The same dsp.js, run here without sound: its small-signal analysis at the knobs' resting
+  // point gives the peak, its Q and the loop margin for the chosen parts.
+  let anTimer = 0;
+  function scheduleAnalysis() { clearTimeout(anTimer); anTimer = setTimeout(analyse, 120); }
+  function analyse() {
+    const out = $('cRead');
+    if (typeof X0xVoice === 'undefined') { out.textContent = ''; return; }
+    const v = new X0xVoice(48000, { os: 1 });
+    v.setCircuit(circParts());
+    Object.assign(v.knob, { cut: knobState.cut, res: knobState.res, env: knobState.env, decay: knobState.decay, acc: knobState.acc });
+    v._controlInit();
+    const grid = (a, b, k) => { const f = []; for (let x = a; x < b; x *= k) f.push(x); return f; };
+    const mag = (z) => Math.hypot(z[0], z[1]);
+    const coarse = grid(30, 20000, 1.015), rc = v.smallSignal(coarse);
+    let fosc = 0, margin = -Infinity;
+    for (let i = 1; i < rc.length; i++) {
+      const a0 = Math.atan2(rc[i - 1].T[1], rc[i - 1].T[0]), a1 = Math.atan2(rc[i].T[1], rc[i].T[0]);
+      if (coarse[i] > 40 && a0 * a1 <= 0 && Math.abs(a0 - a1) < 1) {
+        const m = 20 * Math.log10(mag(rc[i].T));
+        if (m > margin) { margin = m; fosc = coarse[i]; }
+      }
+    }
+    let ip = 0;
+    rc.forEach((x, i) => { if (coarse[i] > 40 && mag(x.vca) > mag(rc[ip].vca)) ip = i; });
+    // Q from the -3 dB width: on a fine grid around the peak, or the coarse one for a broad peak
+    const qOf = (f, db) => {
+      let jp = 0;
+      db.forEach((d, j) => { if (d > db[jp]) jp = j; });
+      let lo = jp, hi = jp;
+      while (lo > 0 && db[lo] > db[jp] - 3) lo--;
+      while (hi < db.length - 1 && db[hi] > db[jp] - 3) hi++;
+      return [f[jp], lo > 0 && hi < db.length - 1 ? f[jp] / (f[hi] - f[lo]) : null];
+    };
+    const fine = grid(coarse[ip] / 1.6, coarse[ip] * 1.6, 1.002), rf = v.smallSignal(fine);
+    let [fp, q] = qOf(fine, rf.map(x => 20 * Math.log10(mag(x.vca))));
+    if (q === null) q = qOf(coarse, rc.map(x => 20 * Math.log10(mag(x.vca))))[1];
+    const osc = margin >= 0;
+    out.classList.toggle('osc', osc);
+    out.textContent = osc
+      ? `Between notes at these knobs the loop gain is ${margin.toFixed(1)} dB above unity at ${Math.round(fosc)} Hz: the filter oscillates by itself.`
+      : `Between notes at these knobs: peak ${Math.round(fp)} Hz, Q ${q ? q.toFixed(1) : 'under 1'}, ` +
+        (margin < -40 ? 'the resonance loop is open.' : `loop margin ${margin.toFixed(2)} dB (at 0 dB it oscillates).`);
+  }
+
+  // ---------- audio ----------
+  let ctx = null, node = null, starting = null;
+  let os = store.get('os', 4);
+  const loads = [];
+  let lateTotal = 0, lateSince = 0, playStart = 0, fallback = false;
+  function send(m) { if (node) node.port.postMessage(m); }
+
+  // ---------- distortion, delay and reverb (Web Audio, outside the model) ----------
+  // The voice first meets the distortion: a clean path and a WaveShaper path (tanh with a little
+  // asymmetry, 4x oversampled, then a Color low-pass and a DC block), crossfaded by Drive, so
+  // Drive 0 is a true bypass. The makeup gain, g^-0.7 for a curve gain g, holds the loudness
+  // within about 3 dB, since saturation lifts the quiet parts far more than the peaks.
+  // dry, a delay send and a reverb send from the voice. The delay is a ping-pong pair synced to
+  // the tempo, each repeat through a 250 Hz to 3.5 kHz band so it darkens, and its echoes go to
+  // the reverb too. The reverb send is high-passed, delayed 35 ms and convolved with a generated
+  // stereo tail. A soft limiter on the sum keeps big settings off the rails.
+  let fx = null;
+  const rt60 = () => 1.2 * Math.pow(10, knobState.size);           // 1.2 s to 12 s
+  function makeTail(c) {
+    const sr = c.sampleRate, T = rt60(), n = Math.ceil(Math.min(T * 1.15, 14) * sr);
+    const buf = c.createBuffer(2, n, sr);
+    const fc0 = 2500 * Math.pow(6, knobState.tone), fc1 = fc0 / 6;   // the tail darkens as it decays
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let lp = 0, a = 0, e2 = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        if ((i & 63) === 0) a = Math.exp(-2 * Math.PI * fc0 * Math.pow(fc1 / fc0, Math.min(t / T, 1)) / sr);
+        lp = (1 - a) * (Math.random() * 2 - 1) + a * lp;
+        const v = lp * (1 - Math.exp(-t / 0.05)) * Math.exp(-6.91 * t / T);
+        d[i] = v;
+        e2 += v * v;
+      }
+      const k = 1 / Math.sqrt(e2 || 1);
+      for (let i = 0; i < n; i++) d[i] *= k;
+    }
+    return buf;
+  }
+  function buildFx(c) {
+    const master = c.createDynamicsCompressor();
+    master.threshold.value = -3; master.knee.value = 3; master.ratio.value = 12;
+    master.attack.value = 0.002; master.release.value = 0.2;
+    master.connect(c.destination);
+    const dry = c.createGain(), send = c.createGain(), hp = c.createBiquadFilter(), pre = c.createDelay(0.2);
+    hp.type = 'highpass'; hp.frequency.value = 160; pre.delayTime.value = 0.035;
+    dry.connect(master); send.connect(hp); hp.connect(pre);
+    const dsend = c.createGain(), dhp = c.createBiquadFilter(), dl = c.createDelay(2.5), dr = c.createDelay(2.5);
+    const fbLR = c.createGain(), fbRL = c.createGain(), merge = c.createChannelMerger(2), dout = c.createGain();
+    dhp.type = 'highpass'; dhp.frequency.value = 120;
+    const band = (from, to) => {
+      const h = c.createBiquadFilter(), l = c.createBiquadFilter();
+      h.type = 'highpass'; h.frequency.value = 250; l.type = 'lowpass'; l.frequency.value = 3500;
+      from.connect(h); h.connect(l); l.connect(to);
+    };
+    dsend.connect(dhp); dhp.connect(dl);
+    band(dl, fbLR); fbLR.connect(dr);          // left echo feeds the right
+    band(dr, fbRL); fbRL.connect(dl);          // and the right feeds the left
+    dl.connect(merge, 0, 0); dr.connect(merge, 0, 1);
+    merge.connect(dout); dout.connect(master); dout.connect(send);
+    const inp = c.createGain(), clean = c.createGain(), shaper = c.createWaveShaper(), color = c.createBiquadFilter();
+    const dcb = c.createBiquadFilter(), dist = c.createGain(), post = c.createGain();
+    shaper.oversample = '4x';
+    color.type = 'lowpass'; color.Q.value = 0.7;
+    dcb.type = 'highpass'; dcb.frequency.value = 25;
+    inp.connect(clean); clean.connect(post);
+    inp.connect(shaper); shaper.connect(color); color.connect(dcb); dcb.connect(dist); dist.connect(post);
+    post.connect(dry); post.connect(send); post.connect(dsend);
+    fx = { c, master, dry, send, pre, conv: null, out: null, timer: 0, dsend, dl, dr, fbLR, fbRL, inp, clean, shaper, color, dist, driveDrawn: -1 };
+    setDrive(true);
+    swapTail();
+    setWet(true);
+    setDelay(true);
+  }
+  function setDrive(now) {
+    if (!fx) return;
+    const d = knobState.drive, t = fx.c.currentTime;
+    const g = 1 + 40 * d * d;   // gain into the curve
+    const shape = (x) => Math.tanh(g * (x + 0.12 * x * x));
+    if (Math.abs(d - fx.driveDrawn) > 0.002) {
+      const n = 2048, curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) curve[i] = shape(2 * i / (n - 1) - 1);
+      fx.shaper.curve = curve;
+      fx.driveDrawn = d;
+    }
+    // the two paths differ in phase (Color, DC block), so cross over within the first 5 % of Drive
+    const w = Math.min(1, d * 20), makeup = Math.pow(g, -0.7);
+    const set = (prm, v) => { if (now) prm.value = v; else prm.setTargetAtTime(v, t, 0.02); };
+    set(fx.clean.gain, 1 - w);
+    set(fx.dist.gain, w * makeup);
+    set(fx.color.frequency, 1500 * Math.pow(12, knobState.color));
+  }
+  function setDelay(now) {
+    if (!fx) return;
+    const t = fx.c.currentTime, T = divOf(knobState.time)[0] * 60 / bpm / 4;
+    const mix = 0.9 * Math.pow(knobState.delay, 1.2), fb = 0.85 * knobState.fdbk;
+    const set = (prm, v, tc) => { if (now) prm.value = v; else prm.setTargetAtTime(v, t, tc); };
+    set(fx.dl.delayTime, T, 0.05); set(fx.dr.delayTime, T, 0.05);   // a tempo change glides, like tape
+    set(fx.dsend.gain, mix, 0.02); set(fx.fbLR.gain, fb, 0.02); set(fx.fbRL.gain, fb, 0.02);
+  }
+  function setWet(now) {
+    if (!fx) return;
+    const sp = knobState.space, t = fx.c.currentTime;
+    const wet = 1.2 * Math.pow(sp, 1.5), dry = 1 - 0.35 * sp;
+    if (now) { fx.send.gain.value = wet; fx.dry.gain.value = dry; return; }
+    fx.send.gain.setTargetAtTime(wet, t, 0.02);
+    fx.dry.gain.setTargetAtTime(dry, t, 0.02);
+  }
+  function swapTail() {
+    const c = fx.c, t = c.currentTime;
+    const conv = c.createConvolver(), out = c.createGain();
+    conv.normalize = false;
+    conv.buffer = makeTail(c);
+    out.gain.value = fx.conv ? 0 : 1;
+    fx.pre.connect(conv); conv.connect(out); out.connect(fx.master);
+    if (fx.conv) {   // fade the new tail in and the old one out, so a turn of Size does not cut the sound
+      const oldConv = fx.conv, oldOut = fx.out;
+      out.gain.setTargetAtTime(1, t, 0.05);
+      oldOut.gain.setTargetAtTime(0, t, 0.05);
+      setTimeout(() => { fx.pre.disconnect(oldConv); oldConv.disconnect(); oldOut.disconnect(); }, 400);
+    }
+    fx.conv = conv; fx.out = out;
+  }
+  function updateFx(id) {
+    store.set('knobs', knobState);
+    if (!fx) return;
+    if (id === 'space') setWet(false);
+    else if (id === 'drive' || id === 'color') setDrive(false);
+    else if (id === 'delay' || id === 'time' || id === 'fdbk') setDelay(false);
+    else { clearTimeout(fx.timer); fx.timer = setTimeout(swapTail, 150); }
+  }
+  function status(t) { $('status').textContent = t; }
+
+  async function loadModule(c) {
+    // dsp.js is the same file the offline checks render. Load it as a blob first, which works
+    // where the page's own origin is not allowed to serve worklet modules, then directly.
+    try {
+      const src = await (await fetch('dsp.js', { cache: 'no-cache' })).text();
+      if (!src.includes('registerProcessor')) throw new Error('dsp.js did not load');
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      await c.audioWorklet.addModule(url);
+      return;
+    } catch (e) { /* fall through */ }
+    await c.audioWorklet.addModule('dsp.js');
+  }
+  async function makeNode() {
+    if (node) { node.port.onmessage = null; node.disconnect(); }
+    // output 0 is the voice, into the effects; output 1 the drums, straight to the master
+    node = new AudioWorkletNode(ctx, 'x0x-vcf', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [2, 2],
+      processorOptions: { os: ctx.sampleRate >= 88200 ? Math.min(os, 2) : os, knobs: { ...knobState }, wave, steps, bpm, circuit: circParts(),
+        drums: { pattern: drumPattern(), level: drumLevels() } } });
+    node.connect(fx.inp, 0);
+    node.connect(fx.master, 1);
+    node.port.onmessage = (e) => onState(e.data);
+    for (const k of KNOBS) send({ type: 'knob', name: k.id, value: knobState[k.id] });
+    send({ type: 'knob', name: 'wave', value: wave });
+    send({ type: 'tempo', bpm });
+    send({ type: 'pattern', steps });
+  }
+  async function ensureAudio() {
+    if (ctx) { if (ctx.state !== 'running') await ctx.resume(); return; }
+    if (starting) return starting;
+    starting = (async () => {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !('audioWorklet' in AC.prototype)) throw new Error('This browser has no AudioWorklet. Chrome, Firefox and Safari 14.1 or later have it.');
+      ctx = new AC({ latencyHint: 'playback' });
+      buildFx(ctx);
+      await loadModule(ctx);
+      await makeNode();
+      await ctx.resume();
+    })();
+    return starting;
+  }
+  function onState(m) {
+    if (m.type !== 'state') return;
+    if (m.step !== current) { current = m.step; render(); renderDrums(); }
+    $('uaBar').style.width = (uaPos(m.ua) * 100).toFixed(1) + '%';
+    $('uaVal').textContent = (m.ua < 10 ? m.ua.toFixed(1) : m.ua.toFixed(0)) + ' µA';
+    loads.push(m.load);
+    if (loads.length > 30) loads.shift();
+    // blocks that took longer than real time are what you hear as crackle
+    lateTotal += m.late;
+    if (playing && performance.now() - playStart > 3000) lateSince += m.late;
+    if (lateSince >= 4 && os === 4) { lateSince = 0; fallback = true; setOs(2); }
+  }
+  setInterval(() => {
+    if (!ctx || !loads.length) return;
+    const avg = loads.reduce((a, b) => a + b, 0) / loads.length;
+    status(`${playing ? 'Playing' : 'Stopped'} · ${ctx.sampleRate / 1000} kHz, filter at ${os}x · DSP ${(avg * 100).toFixed(0)} % of the time` +
+      (lateTotal ? ` · ${lateTotal} late block${lateTotal > 1 ? 's' : ''}` : '') +
+      (fallback ? ' · switched to 2x because this device fell behind at 4x' : ''));
+  }, 700);
+
+  function audition(s) {
+    ensureAudio().then(() => send({ type: 'audition', step: s })).catch(err => status(err.message));
+  }
+  $('play').addEventListener('click', async () => {
+    try {
+      await ensureAudio();
+      playing = !playing;
+      if (playing) { playStart = performance.now(); lateSince = 0; }
+      send({ type: playing ? 'play' : 'stop' });
+      $('play').textContent = playing ? 'Stop' : 'Play';
+      $('play').setAttribute('aria-pressed', String(playing));
+      if (!playing) { current = -1; render(); renderDrums(); }
+    } catch (err) { status(err.message || String(err)); }
+  });
+  async function setOs(n) {
+    os = n;
+    store.set('os', os);
+    $('quality').textContent = os + 'x';
+    $('quality').setAttribute('aria-pressed', String(os === 2));
+    if (ctx) { await makeNode(); if (playing) { playStart = performance.now(); send({ type: 'play' }); } }
+  }
+  $('quality').addEventListener('click', () => { fallback = false; setOs(os === 4 ? 2 : 4); });
+  $('quality').textContent = os + 'x';
+  $('quality').setAttribute('aria-pressed', String(os === 2));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('play').click(); }
+  });
+
+  for (const k of ALL_KNOBS) drawKnob(k.id);
+  renderDrums();
+  showTitle();
+  scheduleAnalysis();
+  setWave(wave);
+  setBpm(bpm);
+  render();
+})();
+</script>

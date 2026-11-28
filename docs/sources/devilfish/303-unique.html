@@ -1,0 +1,200 @@
+<!doctype html public "-//w3c//dtd html 4.0 transitional//en">
+<html>
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+   <meta name="GENERATOR" content="Mozilla/4.7 [en-gb] (Win98; U) [Netscape]">
+   <meta name="Author" content="Robin Whittle">
+   <title>TB-303's unique characteristics</title>
+</head>
+<body text="#FF9194" bgcolor="#000000" link="#33CCFF" vlink="#FF99FF" alink="#FFCCCC" &gt <P>
+<img SRC="../rwi.gif" LOWSRC="../bl10x10.gif" ALT="Real World Interfaces logo" BORDER=0 height=40 width=578>
+<br>&nbsp;
+<h1>
+<i><font face="Arial,Helvetica"><font color="#FF0000"><font size=+2>Investigating
+some Unique aspects of the TB-303's sound</font></font></font></i></h1>
+A few years ago I wrote for the&nbsp; <a href="http://machines.hyperreal.org/Analogue-Heaven/">Analogue
+Heaven</a> mailing list on the unique aspects of the TB-303.
+<br>This concentrates on the Accent Sweep Circuit, rather than on the filter
+and the special Env Mod
+<br>circuit which also have some unique characteristics.
+<p>Robin Whittle 1 June 1999
+<p><a href="index.html">Back</a> to the main<font color="#FF6666"> </font><b><i><font color="#FF0000">Devil
+Fish</font></i></b> page.
+<p>
+<hr SIZE=1 WIDTH="100%">
+<pre><font size=+1>Tony Clark ( clark@andrews.edu, http://www.andrews.edu/~clark ) wrote
+something that is often said in respect of the TB-303: that it does
+not do anything unique.
+
+> I think that the whole point is that other equipment will rule the&nbsp;
+> dancefloor just as well as the 303.&nbsp; A good "anything" track will get&nbsp;
+> everyone dancing.&nbsp; The whole discussion of "it's easier to use", "has a&nbsp;
+> better sequencer", "has a unique sound" is stupid simply because there&nbsp;
+> are an infinite number of ways to accomplish the same thing that the&nbsp;
+> little silver box does.&nbsp;&nbsp;
+
+There are a number of things that only the TB-303 can do - which cannot&nbsp;
+be done with a modular synth using standard modules.
+
+Ignoring for a moment the exact sonic nature of the filter, which may&nbsp;
+be unique, I want to concentrate on the accent system.&nbsp; I really&nbsp;
+need a block diagram for this.
+
+There are two envelope generators in the TB-303.&nbsp; I have named them:
+
+The Volume Envelope Generator (VEG)
+
+&nbsp;&nbsp;&nbsp; Sharp attack, exponential decay, fixed decay and rather long&nbsp;
+&nbsp;&nbsp;&nbsp; time.&nbsp; (In the Devil Fish it can be altered between very short,&nbsp;
+&nbsp;&nbsp;&nbsp; normal and infinite sustain.)
+
+&nbsp;&nbsp;&nbsp; Drives the VCA and does nothing else.
+
+
+The Main Envelope Generator (MEG)
+
+&nbsp;&nbsp;&nbsp; This primarily controls the filter frequency.&nbsp; It too has sharp&nbsp;
+&nbsp;&nbsp;&nbsp; attack and exponential decay.&nbsp;&nbsp;
+
+&nbsp;&nbsp;&nbsp; MEG has two possible times.&nbsp; On normal notes, there is a variable
+&nbsp;&nbsp;&nbsp; time, controlled by the Decay pot.&nbsp; On accented notes, this is&nbsp;
+&nbsp;&nbsp;&nbsp; shorted out and MEG runs to the relatively short time which is&nbsp;
+&nbsp;&nbsp;&nbsp; the same as when the Decay pot is fully anti-clockwise.&nbsp;
+&nbsp;&nbsp;&nbsp; (The Devil Fish provides independent control of MEG time for
+&nbsp;&nbsp;&nbsp; both normal and accented notes.)
+
+&nbsp;&nbsp;&nbsp; For both normal and accented notes, the MEG affects the filter
+&nbsp;&nbsp;&nbsp; frequency via the Env Mod pot.&nbsp; However the circuitry does not
+&nbsp;&nbsp;&nbsp; allow this effect to be turned down to zero even when the pot is
+&nbsp;&nbsp;&nbsp; fully anti-clockwise. (The Devil Fish allows this and extends the&nbsp;
+&nbsp;&nbsp;&nbsp; amount of Env Mod when the pot is fully clockwise.)
+
+&nbsp;&nbsp;&nbsp; On an accented note, the MEG performs two other functions. In&nbsp;
+&nbsp;&nbsp;&nbsp; both cases the MEG voltage goes through a switch (which is only
+&nbsp;&nbsp;&nbsp; on during accented notes) and then through the Accent pot:
+
+&nbsp;&nbsp;&nbsp; 1 - It adds to the control current of the VCA.&nbsp; (Via an RC
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; network of a 47k and a 0.033uF to soften the attack a
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; little.)&nbsp; This is the primary reason why accented notes
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; are louder.&nbsp; Note that in a TB-303, the MEG time is&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; fixed and short for accented notes.
+
+&nbsp;&nbsp;&nbsp; 2 - Via an "Accent Sweep Circuit" it adds to the filter
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; control current.&nbsp; Basically this raises the filter
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; frequency on accented notes, to a degree controlled
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; by the Accent pot.
+
+&nbsp;&nbsp;&nbsp; All the above is unique to the TB-303. It would be impossible
+&nbsp;&nbsp;&nbsp; to implement such things on any synthesizer I know of - except&nbsp;
+&nbsp;&nbsp;&nbsp; by building special additional circuitry.
+
+
+The real fun is in the "Accent Sweep Circuit" (my name).
+
+This involves a diode and a 47k resistor in series driving
+the ACW (anti-clockwise) end of a 100k pot, and a
+1uF capacitor (to ground) hanging off the CW end.&nbsp; The wiper&nbsp;
+of the pot goes via a 100k mixing resistor to one of the two&nbsp;
+summing nodes for filter frequency.
+
+If the pot is ACW, then the filter is driven largely with the
+output of the MEG, but the capacitor must always drain via the&nbsp;
+100k, since it gets some charge and this is via the diode.
+This means that the filter gets a sudden hit of control current
+to increase its frequency - largely a direct copy of the output
+of the MEG.&nbsp; (It is basically 100/147 of the MEG voltage
+minus the capacitor voltage. The capacitor voltage does
+not change a lot when the pot is ACW, since most of the&nbsp;
+current goes out via the wiper of the pot rather than through
+the pot to the cap.)
+
+If the pot is fully CW, then the pulse of voltage driving the
+filter is smoothed by coming from the 1uF cap as it is charged&nbsp;
+via the diode and 147k of resistance.
+
+&nbsp;&nbsp; !!! This pot is the second section of the Resonance pot. !!!
+
+What this means with a single accented note:
+
+The filter goes "Wow."&nbsp; It rises and falls in a quick, smooth curve.
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ***&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; **&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ******
+&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *********
+&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *******************&nbsp;&nbsp;&nbsp;&nbsp;
+
+This is rather unique - is is not the angular response you would get
+with a ADSR envelope generator.
+
+
+The real fun happens when you have multiple accented notes in&nbsp;
+quick succession.&nbsp; Since the capacitor has not discharged
+fully from the one before, the second and subsequent response&nbsp;
+curves go *higher*:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; **&nbsp;&nbsp;&nbsp;&nbsp; ***
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ***&nbsp;&nbsp;&nbsp;&nbsp; ****&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; **&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; **&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ****&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ****&nbsp;&nbsp;&nbsp; *
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ***&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ****
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; **&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *****&nbsp;&nbsp;&nbsp; *
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ****
+&nbsp;&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&nbsp;&nbsp; *&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+
+
+Human listeners - and probably a few furry quadrupeds - interpret this&nbsp;
+output of increasingly high pitched audio signals as sounding like&nbsp;
+the cry of a living creature becoming increasingly distressed,&nbsp;
+apparently in response to quickly repeated bursts of stimulus.
+
+Whole essays could develop from this, in terms of how a few simple
+passive components in the TB-303 mimic the distress cry of a living,
+sentient creature.&nbsp; This is especially important in the context of
+the effect happening more as the filter's resonance is increased.&nbsp;
+There could be speculation as to how this audio response to distress
+evolved, both in nature and in the TB-303.&nbsp; From there, it is&nbsp;
+relatively simple to postulate that humans and other intelligent&nbsp;
+forms of life would evolve to develop an analagous emotional&nbsp;
+response when hearing such sounds.&nbsp;&nbsp;
+
+All these are left as exercises for the reader.&nbsp; Meanwhile,&nbsp;
+instinctually, many people are putting the TB-303 to use and millions&nbsp;
+more are dancing as if possessed.&nbsp;&nbsp;
+
+A few people are staring at computer screens and writing that the
+TB-303 has no unique characteristics - and quite a few more beleive
+them.&nbsp; It may well be that the TB-303 has become a fashion statement
+and so has become over-rated.&nbsp; However there is a very real basis for
+its popularity amongst musicians and listeners.&nbsp; It has a fluidity,
+uniqueness and a somewhat animal quality which is lacking in most
+other electronic instruments.&nbsp; The bubbly little sequencer helps.&nbsp;
+The accents and to a lesser extent the slides have no parallel in
+other gear.&nbsp;
+
+Like any other form of music which becomes popular, there is an
+increasing number of empty-heads doing it and a great deal of
+reductionism and "monkey-see monkey-do" generic product - leading to
+boredom and saturation.&nbsp; We have had a few years of that in techno, a
+few decades in rock and a few centuries in earlier forms of western
+music.
+
+To experience a truly inspired, minimal, energetic, abstract TB-303&nbsp;
+acid romp, check out Hardfloor's 1992 "Aceperience 1".&nbsp;&nbsp;
+
+I think that acid music has a lot to do with these curves of filter
+response rising with repeated accents.&nbsp; Reverb and slowing the thing
+down (via a playing it on a sampler at a lower pitch) probably has
+quite a bit to do with it too.&nbsp; However there are many other relevant
+musical elements - most of which resist scientific analysis.
+
+- Robin</font>
+
+
+</pre>
+<a href=".">Return to the main Devil Fish page.</a>
+</body>
+</html>
