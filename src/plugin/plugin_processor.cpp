@@ -113,6 +113,13 @@ namespace lyserginum
             setSound (preset->values);
             presetName = preset->name;
             presetIndex = index;
+            // the ARP tab's pattern that goes with the sound; ON and LATCH stay as they are (the preset has none)
+            if (preset->arp.isNotEmpty())
+                if (const auto arp = juce::parseXML (preset->arp))
+                {
+                    sequencer.fromXml (*arp);
+                    stateVersion.fetch_add (1);
+                }
         }
     }
 
@@ -125,7 +132,7 @@ namespace lyserginum
 
     void LyserginumProcessor::savePreset (const juce::String& name)
     {
-        presetIndex = store.savePreset (name, sound());
+        presetIndex = store.savePreset (name, sound(), arpForPreset (*sequencer.toXml()));
         presetName = name;
     }
 

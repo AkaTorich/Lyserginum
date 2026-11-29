@@ -23,12 +23,15 @@ namespace lyserginum::vitalfit
     constexpr double kFilterDrive = 1.0;          // Vital's DRIVE, as a gain: 0 dB
     constexpr double kFilterBlend = 0.0;          // Vital's BLEND for the diode filter: the low cut at its lowest
     // The oscillator's volts (C33's sawtooth through Q28, 5.3 ... 11.2 V; the square 5.3 ... 9 V) about their middle,
-    // so that the sawtooth reaches Vital's filter at about +-1, as a Vital oscillator would
+    // so that the sawtooth reaches Vital's filter at about +-0.2. At +-1 the filter's input stage (a tanh after a gain
+    // that grows with the resonance) was held at its stops for most of every cycle and the resonance could not act:
+    // the sound was a plain sawtooth with the bass on top, where a recording of the instrument has the filter's
+    // peak on top and the bass under it (LyserginumTest --compare).
     constexpr double kOscillatorMiddle = 8.3;
-    constexpr double kOscillatorHalfSwing = 2.95;
+    constexpr double kOscillatorHalfSwing = 14.75;
     // The filter's output into IC15, so that the VCA's output volts stand where the TB-303's do (a few tenths of a
     // volt for a plain note at VOLUME's middle)
-    constexpr double kVcaInput = 0.2;
+    constexpr double kVcaInput = 1.0;
 }
 
 namespace lyserginum::fit

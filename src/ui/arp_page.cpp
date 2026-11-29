@@ -13,6 +13,7 @@
 #include "tab_look.h"
 #include "arp/arp_articulation.h"
 #include "arp/arp_dynamics.h"
+#include "arp/arp_generate.h"
 #include "melody_atoms/ArpGen.h"
 #include "melody_atoms/ArpTurnaround.h"
 #include "melody_atoms/ArpsyGen.h"
@@ -67,8 +68,7 @@ namespace lyserginum::ui
 
         mg::MusicData& arpMusicData()
         {
-            static mg::MusicData data;
-            return data;
+            return arp_generate::musicData();
         }
 
         int arpWrap (int value, int size)
@@ -254,78 +254,32 @@ namespace lyserginum::ui
 
     void ArpPage::generate()
     {
-        const auto& categories = arpMusicData().categories();
-        if (scaleGroup >= categories.size() || scale >= categories.getReference (scaleGroup).scales.size())
-            return;
+        // the melody itself is made in arp/arp_generate.cpp, which the factory presets' patterns come from too
+        arp_generate::Request request;
+        request.mode = mode;
+        request.key = key;
+        request.scaleGroup = scaleGroup;
+        request.scale = scale;
+        for (int i = 0; i < 4; ++i)
+            request.params[i] = params[i];
+        request.harmonic = harmonic;
+        request.chordCount = chordCount;
+        request.dynamics = dynamics;
+        request.accents = accents;
+        request.slides = slides;
+        request.accentVelocity = accentVelocity();
 
-        const mg::Scale& theScale = categories.getReference (scaleGroup).scales.getReference (scale);
-        const juce::String tonality = mg::MusicData::tonalities()[key];
         juce::Random random (juce::Random::getSystemRandom().nextInt64());
-        juce::StringArray lines;
-        mg::Clip clip;
-        const int bars = std::max (1, params[1]);
-        const int repeats = juce::jlimit (0, bars - 1, params[2]);
-
-        if (mode == kPsyArp)
-            clip = mg::generateArpsy (tonality, theScale.steps, params[0], bars, juce::jlimit (1, 3, params[2]), params[3], random, lines);
-        else if (mode == kArpRiff)
-            clip = mg::generateArpRiff (tonality, theScale.steps, params[0], 2, bars, repeats, random, lines, params[3]);
-        else if (mode == kArpStyled)
-        {
-            const juce::String genre = mg::arpGenreNames()[params[3]];
-            clip = mg::generateArpStyled (tonality, theScale.name, theScale.steps, genre, juce::jlimit (1, 3, params[0]), bars,
-                                          repeats, random, lines);
-        }
-        else if (mode == kBass)
-        {
-            const juce::String pattern = mg::bassPatternNames()[params[3]];
-            clip = mg::generateBass (tonality, theScale.name, theScale.steps, pattern, params[0], bars - repeats, repeats,
-                                     random, lines);
-        }
-        else
-        {
-            mg::Scale padScale = theScale;
-            lines = mg::generateProgression (tonality, padScale, params[0], params[1], random);
-            clip = mg::renderClip (mg::Mode::Pad, lines);
-        }
-
-        // HARMONIC: the chords share the melody equally, the melody is bent onto them
-        patternChords = 0;
-        if (harmonic && hasHarmony() && ! clip.isEmpty())
-        {
-            int clipEnd = 0;
-            for (const mg::NoteEvent& event : clip)
-                clipEnd = std::max (clipEnd, event.startSixteenth + std::max (1, event.lengthSixteenth));
-            const int total = std::max (16, ((clipEnd + 15) / 16) * 16);
-            const juce::StringArray chords = mg::harmonyProgression (tonality, theScale, chordCount, random);
-            if (! chords.isEmpty())
-            {
-                clip = mg::fitToChords (clip, chords, total, mode == kBass);
-                patternChords = chords.size();
-                lines.insert (0, "Chords: " + chords.joinIntoString (" "));
-            }
-        }
-
-        std::vector<ArpSequencer::Note> notes;
-        int end = 0;
-        for (const mg::NoteEvent& event : clip)
-        {
-            notes.push_back ({ event.midi, event.startSixteenth, std::max (1, event.lengthSixteenth), 100 });
-            end = std::max (end, event.startSixteenth + event.lengthSixteenth);
-        }
-        if (notes.empty())
+        arp_generate::Result result;
+        if (! arp_generate::generate (request, random, result))
             return;
-
-        const int length = std::max (16, ((end + 15) / 16) * 16);
-        arp_dynamics::apply (notes, length, (float) dynamics / 100.0f, patternChords);
-        articulate (notes);
-        const int root = 60 + key % 12;
-        info = lines.joinIntoString ("  ");
+        patternChords = result.patternChords;
+        info = result.info;
         midiStatus.clear();
 
-        pianoRoll.setPattern (notes, length, true);
+        pianoRoll.setPattern (result.notes, result.length, true);
         pianoRoll.fitToPattern();
-        sequencer.setPattern (notes, length, root);
+        sequencer.setPattern (result.notes, result.length, result.root);
         saveUiState();
         repaint();
     }

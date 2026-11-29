@@ -11,6 +11,7 @@
 # and how far its envelope carries it, and "LyserginumTest --levels data/banks/01_Factory.lyserginumbank" evens out their
 # loudness by rewriting the VOLUME values.
 import os
+import random
 from xml.sax.saxutils import quoteattr
 
 KNOBS = ["tune", "cutoff", "resonance", "envmod", "decay", "accent", "volume"]
@@ -115,6 +116,318 @@ CATEGORIES = [
 ]
 
 
+# The bank as it is written now: one bank without groups, every preset under its own name and set by hand
+# (name, CUT OFF, RESONANCE, ENV MOD, DECAY, ACCENT). It replaces the list above.
+# The 64 were not chosen by eye. "LyserginumTest --spread <bank> 64" played about a thousand settings of the panel
+# with one line, kept each one's sound as a picture (third-octave bands against time) and took, one after another,
+# the setting farthest from all taken before: no two here are nearer than 4.9 dB, which is how far a sawtooth is
+# from a square at the same knobs. They stand in the order they were taken: the most unlike first.
+# (name, wave, CUT OFF, RESONANCE, ENV MOD, DECAY); ACCENT is 0.8 for all.
+SETTINGS = [
+    ("Acid Line", SAW, .50, .90, .60, .25), ("High Wire", SAW, .80, 1.0, .60, 1.0),
+    ("Muted Bass", SQUARE, .00, .20, .20, .00), ("Hollow Pipe", SQUARE, .70, 1.0, .20, .30),
+    ("Slow Burn", SAW, .25, 1.0, .90, 1.0), ("Laser", SAW, .55, 1.0, .90, .00),
+    ("Cellar", SAW, .00, 1.0, .20, .60), ("Drip", SQUARE, .00, .85, .90, .00),
+    ("Siren", SQUARE, .55, 1.0, .90, .60), ("Deep Dive", SQUARE, .00, .85, .80, 1.0),
+    ("Tick", SQUARE, .55, 1.0, .70, .00), ("Glass", SAW, .80, 1.0, .60, .00),
+    ("Nasal", SAW, .62, 1.0, .20, .30), ("Whistle", SQUARE, .80, 1.0, .50, .60),
+    ("Rubber", SQUARE, .25, 1.0, .50, .60), ("Zap", SAW, .25, 1.0, .90, .00),
+    ("Robot", SQUARE, .55, .85, .90, .30), ("Picked Bass", SAW, .00, .20, .90, .00),
+    ("Warm Bass", SAW, .00, .20, .80, 1.0), ("Sunrise", SAW, .70, 1.0, .50, 1.0),
+    ("Bubble", SAW, .00, 1.0, .70, .00), ("Long Wave", SAW, .55, 1.0, .90, 1.0),
+    ("Organ Pipe", SQUARE, .55, 1.0, .70, 1.0), ("Liquid", SAW, .25, 1.0, .80, .60),
+    ("Pulse Dive", SQUARE, .00, 1.0, .90, .30), ("Clarinet", SQUARE, .55, 1.0, .20, .60),
+    ("Warehouse", SAW, .55, 1.0, .80, .30), ("Neon", SAW, .62, 1.0, .70, 1.0),
+    ("Mercury", SAW, .25, 1.0, .90, .30), ("Basement", SQUARE, .00, 1.0, .20, .00),
+    ("Tunnel", SQUARE, .25, 1.0, .80, 1.0), ("Open Saw", SAW, .70, .20, .60, 1.0),
+    ("Sub Line", SAW, .00, .20, .20, .60), ("Square Pluck", SQUARE, .62, .20, .70, .00),
+    ("Dark Drone", SAW, .25, .85, .20, 1.0), ("Round Square", SQUARE, .00, .20, .70, 1.0),
+    ("Blip", SQUARE, .45, 1.0, .90, .00), ("Slow Acid", SAW, .00, 1.0, .70, 1.0),
+    ("Machine", SQUARE, .00, 1.0, .70, .30), ("Long Square", SQUARE, .45, 1.0, .90, 1.0),
+    ("Strobe", SQUARE, .62, 1.0, .70, .00), ("Soft Square", SQUARE, .55, .20, .90, 1.0),
+    ("High Square", SQUARE, .80, 1.0, .60, 1.0), ("After Hours", SAW, .45, 1.0, .60, 1.0),
+    ("Bright Tick", SQUARE, .80, .85, .60, .00), ("Full Sweep", SAW, .55, 1.0, .90, .60),
+    ("Chicago", SAW, .62, 1.0, .50, 1.0), ("Square Sweep", SQUARE, .45, 1.0, .90, .30),
+    ("Wood", SQUARE, .00, .60, .70, .00), ("Midnight", SQUARE, .55, 1.0, .90, 1.0),
+    ("Spark", SAW, .00, 1.0, .90, .00), ("Vox", SQUARE, .25, 1.0, .60, .60),
+    ("Night Drive", SAW, .00, .85, .80, .30), ("Saw Pluck", SAW, .55, .20, .90, .00),
+    ("Reed", SQUARE, .55, 1.0, .60, .60), ("Needle", SAW, .70, 1.0, .60, .00),
+    ("Plain Saw", SAW, .55, .20, .20, .00), ("Pressure", SAW, .55, 1.0, .80, .60),
+    ("Pulse Drive", SQUARE, .45, 1.0, .70, .00), ("Tight Acid", SAW, .55, .85, .70, .00),
+    ("Deep Acid", SAW, .25, 1.0, .90, .60), ("Square Laser", SQUARE, .55, 1.0, .90, .00),
+    ("Dark Square", SQUARE, .25, .85, .20, .00), ("Wide Square", SQUARE, .45, 1.0, .90, .60),
+]
+
+# Three more banks of 64: the same choosing carried on to 256 (wave, CUT OFF, RESONANCE, ENV MOD, DECAY, one line a
+# preset, in the order taken). The farther down, the nearer to one taken before: from 4.8 dB at the first of these
+# to 2.9 dB at the last.
+MORE = """
+square 0.62 1.00 0.70 1.00
+square 0.62 1.00 0.50 0.00
+saw 0.55 1.00 0.90 0.30
+saw 0.55 1.00 0.70 0.60
+saw 0.70 0.20 0.20 0.00
+saw 0.80 1.00 0.50 1.00
+saw 0.00 0.60 0.90 0.60
+square 0.70 1.00 0.50 1.00
+saw 0.00 0.85 0.90 1.00
+square 0.00 0.20 0.90 0.00
+square 0.00 0.60 0.80 0.60
+square 0.00 1.00 0.20 1.00
+square 0.25 0.85 0.90 0.00
+saw 0.62 1.00 0.60 0.00
+saw 0.80 1.00 0.20 0.00
+square 0.25 0.85 0.90 0.30
+saw 0.55 1.00 0.50 0.30
+square 0.62 1.00 0.70 0.30
+saw 0.00 1.00 0.90 0.30
+saw 0.70 1.00 0.20 0.00
+saw 0.45 1.00 0.50 0.00
+saw 0.00 1.00 0.80 1.00
+saw 0.55 0.60 0.90 1.00
+saw 0.45 1.00 0.50 1.00
+square 0.45 1.00 0.70 0.30
+square 0.00 1.00 0.90 0.60
+saw 0.00 0.85 0.50 0.00
+square 0.55 1.00 0.70 0.30
+square 0.55 0.85 0.50 0.00
+saw 0.45 1.00 0.90 1.00
+saw 0.55 0.60 0.90 0.00
+square 0.80 1.00 0.60 0.30
+saw 0.00 1.00 0.60 0.30
+square 0.70 0.20 0.20 1.00
+square 0.25 1.00 0.90 0.60
+square 0.55 0.60 0.90 1.00
+square 0.25 1.00 0.90 1.00
+square 0.80 0.60 0.60 1.00
+saw 0.45 1.00 0.70 1.00
+saw 0.55 1.00 0.80 0.00
+saw 0.45 1.00 0.90 0.00
+saw 0.25 1.00 0.80 0.00
+saw 0.70 1.00 0.60 0.60
+square 0.25 1.00 0.70 0.60
+saw 0.80 0.60 0.60 1.00
+square 0.00 0.60 0.90 0.30
+square 0.55 0.60 0.90 0.00
+saw 0.45 1.00 0.90 0.30
+square 0.70 0.60 0.50 1.00
+square 0.45 0.20 0.20 0.00
+saw 0.55 1.00 0.60 0.30
+saw 0.00 0.85 0.70 0.60
+square 0.45 0.20 0.90 0.00
+square 0.62 1.00 0.20 1.00
+square 0.80 1.00 0.20 0.00
+square 0.25 0.60 0.70 0.00
+square 0.62 0.85 0.70 0.60
+square 0.25 1.00 0.60 0.30
+square 0.55 0.85 0.70 0.60
+square 0.55 0.20 0.50 1.00
+saw 0.55 0.60 0.90 0.30
+saw 0.00 0.20 0.60 1.00
+square 0.55 1.00 0.80 0.00
+square 0.25 1.00 0.70 0.00
+saw 0.00 1.00 0.80 0.60
+saw 0.45 0.20 0.80 0.00
+square 0.55 0.60 0.70 0.30
+saw 0.45 0.20 0.90 1.00
+saw 0.62 0.60 0.70 1.00
+saw 0.00 1.00 0.80 0.00
+saw 0.25 0.60 0.90 0.30
+saw 0.55 0.60 0.20 1.00
+saw 0.62 1.00 0.70 0.00
+saw 0.80 1.00 0.60 0.30
+saw 0.55 1.00 0.70 1.00
+square 0.62 1.00 0.60 0.30
+square 0.45 1.00 0.20 0.00
+saw 0.45 1.00 0.70 0.30
+saw 0.25 1.00 0.70 0.00
+square 0.45 1.00 0.70 0.60
+square 0.70 0.60 0.60 0.00
+saw 0.55 0.60 0.80 0.60
+square 0.00 1.00 0.70 1.00
+square 0.00 0.20 0.90 1.00
+saw 0.00 0.85 0.50 1.00
+square 0.00 0.85 0.60 0.60
+square 0.55 1.00 0.80 0.30
+square 0.45 1.00 0.80 0.00
+saw 0.25 0.20 0.60 0.00
+square 0.00 1.00 0.80 0.30
+saw 0.80 0.60 0.60 0.30
+saw 0.25 1.00 0.20 0.30
+saw 0.45 1.00 0.80 0.00
+square 0.45 1.00 0.20 0.60
+saw 0.62 0.60 0.70 0.00
+saw 0.62 0.60 0.20 1.00
+square 0.62 1.00 0.60 0.60
+square 0.25 0.60 0.90 0.60
+saw 0.55 1.00 0.60 0.60
+square 0.00 0.60 0.20 0.60
+saw 0.25 0.85 0.60 0.00
+saw 0.45 0.60 0.70 1.00
+saw 0.00 1.00 0.60 0.60
+saw 0.70 1.00 0.60 0.30
+saw 0.62 1.00 0.60 0.30
+saw 0.70 1.00 0.20 0.60
+saw 0.80 0.60 0.20 0.00
+square 0.00 1.00 0.60 0.00
+square 0.55 0.60 0.60 1.00
+square 0.70 1.00 0.60 0.00
+square 0.45 1.00 0.60 1.00
+saw 0.62 1.00 0.70 0.30
+saw 0.25 0.60 0.80 0.00
+saw 0.45 1.00 0.90 0.60
+saw 0.80 1.00 0.20 0.60
+saw 0.45 1.00 0.60 0.00
+saw 0.45 1.00 0.70 0.00
+square 0.45 0.60 0.60 1.00
+saw 0.25 0.60 0.90 1.00
+square 0.25 1.00 0.70 0.30
+square 0.55 1.00 0.50 1.00
+saw 0.55 0.20 0.50 1.00
+saw 0.45 1.00 0.20 0.60
+saw 0.25 0.60 0.90 0.60
+saw 0.55 1.00 0.70 0.30
+square 0.55 1.00 0.60 0.00
+square 0.45 1.00 0.80 0.30
+square 0.00 0.85 0.90 1.00
+square 0.00 1.00 0.60 1.00
+saw 0.55 1.00 0.50 0.60
+square 0.62 1.00 0.60 0.00
+square 0.00 1.00 0.80 0.00
+saw 0.80 1.00 0.60 0.60
+saw 0.00 1.00 0.60 0.00
+saw 0.55 0.60 0.90 0.60
+saw 0.00 0.60 0.70 0.00
+saw 0.62 0.60 0.70 0.30
+saw 0.00 0.60 0.70 0.30
+square 0.70 1.00 0.60 0.30
+square 0.00 0.20 0.20 1.00
+saw 0.55 1.00 0.20 0.00
+saw 0.80 0.60 0.50 1.00
+square 0.45 1.00 0.80 1.00
+square 0.00 1.00 0.70 0.00
+square 0.80 1.00 0.60 0.60
+square 0.55 0.20 0.50 0.00
+saw 0.70 0.60 0.50 0.00
+square 0.25 1.00 0.60 0.00
+saw 0.62 1.00 0.60 0.60
+square 0.25 1.00 0.50 0.30
+square 0.45 1.00 0.70 1.00
+saw 0.45 1.00 0.80 1.00
+square 0.25 0.60 0.70 0.30
+saw 0.55 1.00 0.60 0.00
+square 0.25 1.00 0.80 0.00
+saw 0.70 0.60 0.50 1.00
+saw 0.25 1.00 0.80 1.00
+square 0.00 0.60 0.90 0.60
+saw 0.55 0.60 0.60 0.30
+saw 0.25 0.60 0.70 0.60
+saw 0.25 0.60 0.20 0.00
+square 0.62 0.60 0.20 0.30
+saw 0.55 0.60 0.70 0.60
+square 0.55 1.00 0.60 0.30
+square 0.80 1.00 0.50 0.30
+square 0.55 0.60 0.80 1.00
+square 0.55 0.60 0.70 0.00
+saw 0.00 0.60 0.60 1.00
+square 0.00 1.00 0.50 0.30
+saw 0.55 0.20 0.70 0.60
+square 0.00 1.00 0.70 0.60
+square 0.00 1.00 0.60 0.30
+saw 0.45 1.00 0.80 0.60
+saw 0.45 1.00 0.60 0.60
+square 0.80 0.20 0.60 0.60
+saw 0.45 1.00 0.80 0.30
+saw 0.00 1.00 0.70 0.30
+square 0.25 0.85 0.80 0.30
+square 0.70 0.85 0.20 0.00
+square 0.00 0.85 0.50 1.00
+square 0.00 0.20 0.80 0.30
+saw 0.55 0.20 0.90 0.30
+square 0.00 1.00 0.80 0.60
+square 0.00 0.60 0.60 0.30
+saw 0.00 0.60 0.90 0.00
+saw 0.25 0.85 0.80 0.30
+saw 0.55 0.60 0.20 0.00
+square 0.45 1.00 0.80 0.60
+square 0.25 0.60 0.60 0.60
+saw 0.25 0.85 0.60 0.30
+square 0.55 1.00 0.60 1.00
+square 0.45 1.00 0.50 1.00
+"""
+MORE_NAMES = """
+Voltage, Copper, Night Shift, Afterglow, Static, Horizon, Undertow, Hologram, Riptide, Flint, Marble, Echo Park,
+Driftwood, Chrome, Vapor, Ember, Cobalt, Signal, Monsoon, Quartz, Tremor, Lantern, Velvet, Asphalt, Circuit, Halo,
+Moth, Granite, Prism, Dynamo, Furnace, Tidal, Mirage, Bronze, Cascade, Orbit, Fever, Icicle, Shadow, Turbine,
+Carbon, Lagoon, Thunder, Feather, Magnet, Lowrider, Sandstorm, Hush, Citrus, Pylon, Dusk, Comet, Amber, Gravel,
+Sonar, Tangle, Blacktop, Nightfall, Harbor, Fuse, Radium, Outpost, Meadow, Kiln,
+Overpass, Lumen, Rust, Cyclone, Morning Fog, Detour, Phosphor, Bedrock, Glider, Tin Roof, Moonroof, Switchback,
+Gasoline, Paper Moon, Ricochet, Sawdust, Low Tide, Brass, Antenna, Borealis, Limelight, Cinder, Pendulum,
+Wavelength, Sidewalk, Foghorn, Ironwork, Skylight, Backroom, Coil, Runway, Sediment, Tracer, Dial Tone, Nocturne,
+Pipeline, Flare, Spindle, Undercut, Shortwave, Ballast, Daybreak, Crosswind, Rotor, Sublevel, Flicker, Rivet,
+Catacomb, Solstice, Hydrant, Varnish, Longshore, Pinwheel, Motor City, Graphite, Blowtorch, Seawall, Tripwire, Vent,
+Lodestone, Uptown, Paraffin, Keel, Zenith,
+Third Rail, Night Bus, Smokestack, Aqueduct, Filament, Roundhouse, Black Ice, Cable Car, Dry Dock, Substation,
+Night Market, Tollgate, Wind Tunnel, Loading Bay, Back Alley, Rooftop, Stairwell, Crane, Depot, Viaduct, Turnstile,
+Freight, Signal Box, Canal, Lighthouse, Gantry, Boiler Room, Quarry, Sluice, Underpass, Breakwater, Switchyard,
+Flywheel, Pump House, Scaffold, Silo, Trestle, Causeway, Furrow, Embankment, Junction, Outflow, Reservoir, Workshop,
+Foundry, Shipyard, Terminal, Platform, Mainline, Spillway, Culvert, Bulkhead, Dockside, Mill Race, Tailrace,
+Headlamp, Steam Pipe, Drawbridge, Night Train, Last Stop, Powerline, Greenhouse, Tower Block, Cold Storage
+"""
+NAME_FIRST = ["Silver", "Night", "Neon", "Iron", "Velvet", "Electric", "Hollow", "Crimson", "Frozen", "Golden",
+              "Midnight", "Solar", "Lunar", "Rusty", "Liquid", "Broken", "Hidden", "Burning", "Silent", "Wild",
+              "Distant", "Heavy", "Lucid", "Violet", "Copper", "Acid", "Deep", "Lost", "Rapid", "Cosmic", "Blue",
+              "Mellow"]
+NAME_SECOND = ["Harbor", "Circuit", "Tunnel", "Engine", "Mirror", "Signal", "Garden", "Spiral", "Voltage", "Canyon",
+               "Furnace", "Station", "Shadow", "Current", "Reactor", "Bridge", "Lantern", "Machine", "Desert",
+               "Vortex", "Temple", "Runner", "Planet", "Cable", "Motor", "Wave", "Tower", "River", "Factory", "Pulse",
+               "Echo", "Dream"]
+
+
+def all_rows():
+    rows = list(SETTINGS)
+    names = [n.strip() for n in MORE_NAMES.replace("\n", " ").split(",") if n.strip()]
+    lines = [line.split() for line in MORE.strip().splitlines()]
+    if len(names) != len(lines):
+        raise SystemExit("%d names for %d settings" % (len(names), len(lines)))
+    for name, (wave, cutoff, resonance, envmod, decay) in zip(names, lines):
+        rows.append((name, SQUARE if wave == "square" else SAW, float(cutoff), float(resonance), float(envmod), float(decay)))
+
+    # Presets 257 ... 1024: chosen the same way from a finer grid of the panel, going on from the 256 above
+    # ("LyserginumTest --spread <candidates> 768 <the four banks>"). Its lines are kept in tools/factory_more.txt:
+    # wave, CUT OFF, RESONANCE, ENV MOD, DECAY, then how far the setting is from the nearest one taken before it (dB).
+    # Their names are pairs of words drawn by lot (always the same lot), none repeating a name above.
+    taken = set(r[0] for r in rows)
+    pairs = ["%s %s" % (a, b) for a in NAME_FIRST for b in NAME_SECOND]
+    random.Random(303).shuffle(pairs)
+    pairs = [p for p in pairs if p not in taken]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "factory_more.txt"), encoding="ascii") as f:
+        more = [line.split() for line in f if line.strip()]
+    if len(pairs) < len(more):
+        raise SystemExit("%d names for %d more settings" % (len(pairs), len(more)))
+    for name, line in zip(pairs, more):
+        wave, cutoff, resonance, envmod, decay = line[:5]
+        rows.append((name, SQUARE if wave == "square" else SAW, float(cutoff), float(resonance), float(envmod), float(decay)))
+
+    if len(set(r[0] for r in rows)) != len(rows):
+        raise SystemExit("two presets share a name")
+    return rows
+
+
+# The banks: 64 presets each, without groups (a bank's own name is its only group)
+def banks():
+    rows = all_rows()
+    out = []
+    for at in range(0, len(rows), 64):
+        presets = []
+        for row in rows[at:at + 64]:
+            full = dict(PLAIN)
+            full.update(sound(row[1], *row[2:], 0.8))
+            presets.append((row[0], "", full))
+        out.append(("Factory %d" % (at // 64 + 1), presets))
+    return out
+
+
 def turned(base, word):
     p = dict(base)
     if word == "Square":
@@ -145,10 +458,10 @@ def make_presets():
     return presets
 
 
-def write_bank(path, presets):
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<LyserginumBank name="Factory">']
+def write_bank(path, bank, presets):
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<LyserginumBank name=%s>' % quoteattr(bank)]
     for name, category, p in presets:
-        lines.append("  <Preset name=%s category=%s>" % (quoteattr(name), quoteattr(category)))
+        lines.append("  <Preset name=%s%s>" % (quoteattr(name), " category=%s" % quoteattr(category) if category else ""))
         for key in KNOBS + SWITCHES:
             if abs(p[key] - PLAIN[key]) > 1e-6:
                 lines.append('    <p id="%s" v="%s"/>' % (key, ("%.4f" % p[key]).rstrip("0").rstrip(".")))
@@ -220,7 +533,9 @@ def write_patterns(folder):
 if __name__ == "__main__":
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     os.makedirs(os.path.join(here, "data", "banks"), exist_ok=True)
-    presets = make_presets()
-    write_bank(os.path.join(here, "data", "banks", "01_Factory.lyserginumbank"), presets)
+    count = 0
+    for index, (bank, presets) in enumerate(banks()):
+        write_bank(os.path.join(here, "data", "banks", "%02d_Factory.lyserginumbank" % (index + 1)), bank, presets)
+        count += len(presets)
     write_patterns(os.path.join(here, "data", "patterns"))
-    print(len(presets), "presets,", len(PATTERNS), "patterns")
+    print(count, "presets in", index + 1, "banks,", len(PATTERNS), "patterns")

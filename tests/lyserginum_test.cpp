@@ -32,6 +32,7 @@ int compareWithRecording (const juce::File& file, const juce::File& sheet, const
 int pictureOfRecording (const juce::File& file, const juce::File& png, double fromSeconds, double lengthSeconds); // compare.cpp
 int heldNotes (const juce::StringArray& files);                                                                 // held_note.cpp
 int windowLoad (double seconds, bool awake);            // window_load.cpp
+int presetArps (const juce::File& file);                // preset_arps.cpp
 
 namespace
 {
@@ -617,6 +618,195 @@ namespace
         return out;
     }
 
+    // ---- which presets sound alike ----
+    // Every preset of a bank file plays the same line (playLine); its sound is kept as a picture: third-octave bands
+    // from 50 Hz against time, in dB under its own loudest point (so loudness does not count), nothing under -50.
+    // The distance of two presets is the rms difference of their pictures, in dB.
+    void transform (std::vector<double>& re, std::vector<double>& im)
+    {
+        const int n = (int) re.size();
+        static std::vector<double> cosines, sines;
+        if ((int) cosines.size() != n / 2)
+        {
+            cosines.resize ((size_t) n / 2);
+            sines.resize ((size_t) n / 2);
+            for (int k = 0; k < n / 2; ++k)
+            {
+                cosines[(size_t) k] = std::cos (-2.0 * juce::MathConstants<double>::pi * k / n);
+                sines[(size_t) k] = std::sin (-2.0 * juce::MathConstants<double>::pi * k / n);
+            }
+        }
+        for (int i = 1, j = 0; i < n; ++i)
+        {
+            int bit = n >> 1;
+            for (; j & bit; bit >>= 1)
+                j ^= bit;
+            j ^= bit;
+            if (i < j)
+            {
+                std::swap (re[(size_t) i], re[(size_t) j]);
+                std::swap (im[(size_t) i], im[(size_t) j]);
+            }
+        }
+        for (int len = 2; len <= n; len <<= 1)
+            for (int i = 0; i < n; i += len)
+                for (int k = 0; k < len / 2; ++k)
+                {
+                    const double c = cosines[(size_t) (k * (n / len))], s = sines[(size_t) (k * (n / len))];
+                    const size_t a = (size_t) (i + k), b = (size_t) (i + k + len / 2);
+                    const double xr = re[b] * c - im[b] * s, xi = re[b] * s + im[b] * c;
+                    re[b] = re[a] - xr;
+                    im[b] = im[a] - xi;
+                    re[a] += xr;
+                    im[a] += xi;
+                }
+    }
+
+    std::vector<float> soundPicture (const Settings& settings)
+    {
+        const auto audio = playLine (settings, 2, 1.8);
+        constexpr int size = 2048, hop = size / 2, bands = 24;
+        std::vector<float> picture;
+        std::vector<double> re ((size_t) size), im ((size_t) size);
+        for (int start = 0; start + size <= (int) audio.size(); start += hop)
+        {
+            for (int i = 0; i < size; ++i)
+            {
+                re[(size_t) i] = audio[(size_t) (start + i)] * (0.5 - 0.5 * std::cos (2.0 * juce::MathConstants<double>::pi * i / size));
+                im[(size_t) i] = 0.0;
+            }
+            transform (re, im);
+            double band[bands] = {};
+            for (int k = 1; k < size / 2; ++k)
+            {
+                const int b = (int) std::floor (3.0 * std::log2 (k * kRate / size / 50.0));
+                if (b >= 0 && b < bands)
+                    band[b] += re[(size_t) k] * re[(size_t) k] + im[(size_t) k] * im[(size_t) k];
+            }
+            for (double energy : band)
+                picture.push_back ((float) (10.0 * std::log10 (energy + 1e-12)));
+        }
+        const float top = *std::max_element (picture.begin(), picture.end());
+        for (auto& v : picture)
+            v = std::max (v - top, -50.0f);
+        return picture;
+    }
+
+    double pictureDistance (const std::vector<float>& a, const std::vector<float>& b)
+    {
+        double sum = 0.0;
+        for (size_t i = 0; i < a.size(); ++i)
+            sum += (double) (a[i] - b[i]) * (a[i] - b[i]);
+        return std::sqrt (sum / (double) a.size());
+    }
+
+    // LyserginumTest --spread <bank>: for every preset, the one nearest to it and how far that is.
+    // LyserginumTest --spread <bank> <keep>: starting from the first preset, the one farthest from all taken so far
+    // is taken next, until `keep` are taken: a set in which no two are alike, printed with the knobs of each.
+    // With bank files named after `keep`, what they hold counts as taken already and the choosing goes on from there.
+    int spread (const juce::File& file, int keep, const juce::StringArray& takenFiles)
+    {
+        const auto xml = juce::parseXML (file);
+        if (xml == nullptr)
+        {
+            std::printf ("cannot read %s\n", file.getFullPathName().toRawUTF8());
+            return 1;
+        }
+        auto pictureOf = [] (const Preset& preset)
+        {
+            const auto& v = preset.values;
+            Settings s;
+            s.tune = v[kTune];
+            s.cutoff = v[kCutoff];
+            s.resonance = v[kResonance];
+            s.envMod = v[kEnvMod];
+            s.decay = v[kDecay];
+            s.accent = v[kAccent];
+            s.square = v[kWave] > 0.5f;
+            return soundPicture (s);
+        };
+        std::vector<Preset> presets;
+        std::vector<std::vector<float>> pictures;
+        for (auto* e : xml->getChildWithTagNameIterator ("Preset"))
+        {
+            presets.push_back (presetFromXml (*e));
+            pictures.push_back (pictureOf (presets.back()));
+        }
+        const int count = (int) presets.size();
+        auto show = [&] (int i, double far, const char* against)
+        {
+            const auto& v = presets[(size_t) i].values;
+            std::printf ("%-26s %-6s cut %.2f res %.2f env %.2f dec %.2f acc %.2f   %5.1f dB from %s\n",
+                         presets[(size_t) i].name.toRawUTF8(), v[kWave] > 0.5f ? "square" : "saw",
+                         v[kCutoff], v[kResonance], v[kEnvMod], v[kDecay], v[kAccent], far, against);
+        };
+        if (keep <= 0)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                int nearest = -1;
+                double least = 1e9;
+                for (int j = 0; j < count; ++j)
+                    if (j != i)
+                    {
+                        const double d = pictureDistance (pictures[(size_t) i], pictures[(size_t) j]);
+                        if (d < least)
+                        {
+                            least = d;
+                            nearest = j;
+                        }
+                    }
+                show (i, least, nearest >= 0 ? presets[(size_t) nearest].name.toRawUTF8() : "-");
+            }
+            return 0;
+        }
+        std::vector<double> least ((size_t) count, 1e9);
+        std::vector<juce::String> from ((size_t) count);
+        auto nearer = [&] (const std::vector<float>& picture, const juce::String& name)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                if (least[(size_t) i] < 0.0)
+                    continue;
+                const double d = pictureDistance (pictures[(size_t) i], picture);
+                if (d < least[(size_t) i])
+                {
+                    least[(size_t) i] = d;
+                    from[(size_t) i] = name;
+                }
+            }
+        };
+        auto farthest = [&]
+        {
+            int next = 0;
+            for (int i = 0; i < count; ++i)
+                if (least[(size_t) i] > least[(size_t) next])
+                    next = i;
+            return next;
+        };
+
+        int alreadyTaken = 0;
+        for (const auto& name : takenFiles)
+            if (const auto other = juce::parseXML (juce::File::getCurrentWorkingDirectory().getChildFile (name)))
+                for (auto* e : other->getChildWithTagNameIterator ("Preset"))
+                {
+                    const Preset preset = presetFromXml (*e);
+                    nearer (pictureOf (preset), preset.name);
+                    ++alreadyTaken;
+                }
+
+        int taken = alreadyTaken > 0 ? farthest() : 0;
+        for (int n = 0; n < keep && n < count && least[(size_t) taken] >= 0.0; ++n)
+        {
+            show (taken, least[(size_t) taken] > 1e8 ? 0.0 : least[(size_t) taken],
+                  from[(size_t) taken].isEmpty() ? "-" : from[(size_t) taken].toRawUTF8());
+            least[(size_t) taken] = -1.0;
+            nearer (pictures[(size_t) taken], presets[(size_t) taken].name);
+            taken = farthest();
+        }
+        return 0;
+    }
+
     // The same line stepped 8, 4, 2 times and once a sample: how far each is from the finest, against the line's level
     void quality()
     {
@@ -1157,6 +1347,14 @@ int main (int argc, char* argv[])
     }
     if (args.size() >= 2 && args[0] == "--describe")
         return describe (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+    if (args.size() >= 2 && args[0] == "--arps")
+        return presetArps (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+    if (args.size() >= 2 && args[0] == "--spread")
+    {
+        juce::StringArray taken (args);
+        taken.removeRange (0, 3);
+        return spread (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]), args.size() >= 3 ? args[2].getIntValue() : 0, taken);
+    }
     if (args.size() >= 2 && args[0] == "--held")
     {
         juce::StringArray files (args);
