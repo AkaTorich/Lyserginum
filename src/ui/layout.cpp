@@ -64,23 +64,10 @@ namespace acidum::ui
                 list.push_back (p);
             }
 
-            // ---- the middle: TEMPO and VOLUME where the instrument has them, the additions between
+            // ---- the middle: TEMPO and VOLUME where the instrument has them
             control (kTempo, Kind::BigKnob, 190.0f, 232.0f, 84.0f, 84.0f, "TEMPO");
             control (kSync, Kind::Lever, 285.0f, 246.0f, 22.0f, 38.0f, "");
             control (kVolume, Kind::BigKnob, 1140.0f, 232.0f, 84.0f, 84.0f, "VOLUME");
-
-            control (kOverdrive, Kind::ModKnob, 345.0f, 186.0f, 40.0f, 40.0f, "OVERDRIVE");
-            control (kAmpDecay, Kind::ModKnob, 445.0f, 186.0f, 40.0f, 40.0f, "AMP DECAY");
-            control (kAccentDecay, Kind::ModKnob, 545.0f, 186.0f, 40.0f, 40.0f, "ACCENT DECAY");
-            control (kTracking, Kind::ModKnob, 700.0f, 186.0f, 40.0f, 40.0f, "FILTER TRACKING");
-            control (kSoftAttack, Kind::ModKnob, 800.0f, 186.0f, 40.0f, 40.0f, "SOFT ATTACK");
-            control (kMuffler, Kind::Lever, 915.0f, 188.0f, 22.0f, 38.0f, "MUFFLER");
-            control (kSlideTime, Kind::ModKnob, 345.0f, 274.0f, 40.0f, 40.0f, "SLIDE TIME");
-            control (kSweepSpeed, Kind::Lever, 445.0f, 272.0f, 22.0f, 38.0f, "SWEEP SPEED");
-            control (kAccentSweep, Kind::Lever, 545.0f, 272.0f, 22.0f, 38.0f, "ACC SWEEP");
-            control (kHiResonance, Kind::Lever, 630.0f, 272.0f, 22.0f, 38.0f, "HI RESO");
-            control (kFilterFm, Kind::ModKnob, 740.0f, 274.0f, 40.0f, 40.0f, "FILTER FM");
-            control (kRange, Kind::Lever, 850.0f, 272.0f, 22.0f, 38.0f, "RANGE");
 
             // ---- the bottom: the sequencer's keys
             button ("clear", Kind::Button, kClearPattern, 0, 95.0f, 415.0f, 72.0f, 34.0f, "PATTERN CLEAR");

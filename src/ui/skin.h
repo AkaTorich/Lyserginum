@@ -15,9 +15,8 @@
 //                                                         up, turned by the program; more: a strip of frames, top
 //                                                         to bottom, from the knob's left end to its right end
 //     <bigknob image="knob_big.png"/>                     TEMPO and VOLUME
-//     <modknob image="knob_mod.png"/>                     the additions' knobs
-//     <lever positions="2" image="lever2.png"/>           a strip of frames, top to bottom, one for each position,
-//     <lever positions="3" image="lever3.png"/>           the first frame being the lowest position
+//     <lever positions="2" image="lever2.png"/>           a strip of two frames, top to bottom, the lower position
+//                                                         first
 //     <button up="button_up.png" down="button_down.png"/> the buttons; the program draws an arrow over the four
 //                                                         of the memory
 //     <whitekey up=".." down=".."/>  <blackkey up=".." down=".."/>     the keys
@@ -70,7 +69,7 @@ namespace acidum::ui
         float width = (float) kWidth, height = (float) kHeight;
 
         juce::Image panel;
-        Picture knob, bigKnob, modKnob, lever2, lever3;
+        Picture knob, bigKnob, lever2;
         juce::Image buttonUp, buttonDown, whiteUp, whiteDown, blackUp, blackDown, lampOff, lampOn, stepOff, stepOn, stepRun;
         juce::Colour displayGround { 0xff150606 }, displayInk { 0xffff3b30 };
         std::map<juce::String, PartLook> looks;     // by a part's name

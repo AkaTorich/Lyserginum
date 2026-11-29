@@ -52,11 +52,10 @@ namespace acidum
 
         // constants that follow the knobs
         double dischargeNormal_ = 0, dischargeAccent_ = 0;
-        double rth7On_ = 0, k7On_ = 0, rth7Off_ = 0, rs1_ = 0, rbd_ = 0, r36_ = 0, c13_ = 1e-6;
-        double r1_ = 0, rse5_ = 0, rp5_ = 0, rt5_ = 0, envDepth_ = 0;
+        double rth7On_ = 0, k7On_ = 0, rth7Off_ = 0, rs1_ = 0, rbd_ = 0, r36_ = 0;
+        double r1_ = 0, rse5_ = 0, rp5_ = 0, rt5_ = 0;
         double r3_ = 0, rse3_ = 0, rp3_ = 0, rt3_ = 0;
-        double wideExponent_ = 1.0;
-        double slideStep_ = 0, softStep_ = 1.0, r123_ = 1.5e6, vegFloor_ = 0;
+        double slideStep_ = 0;
 
         // capacitors and nodes
         double c72_ = 0, c54_ = 0, c41_ = 0, c42_ = 12.0, c55_ = 12.0, gateVolts_ = 0, strike_ = 0;

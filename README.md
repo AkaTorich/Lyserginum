@@ -27,24 +27,8 @@ lamps. The instrument's controls do what the circuit does, with its quirks:
 TEMPO, RUN/STOP and the HOST / INT switch beside TEMPO belong to the step sequencer (below). Three lamps at the
 left of the keys show GATE, ACCENT and SLIDE.
 
-**Between TEMPO and VOLUME: the additions**, in the spirit of the well known modification of the instrument and
-placed as it places its own (black knobs and levers on the silver plate). Each one stands at the stock circuit when
-you start, so with them untouched the sound is the plain instrument's.
-
-| Control | What it does | Stock |
-|---|---|---|
-| OVERDRIVE | the oscillator's level into the filter: none, stock, up to 66.6 times | x1 |
-| ACCENT DECAY | lengthens the filter envelope of accented notes | 0 (short) |
-| SOFT ATTACK | the note starts at once and rises in 0.3 to 30 ms | 0 (the stock start) |
-| AMP DECAY | below the middle: a shorter note, down to 16 ms; above it: the note holds | middle |
-| SLIDE TIME | a slower slide, up to six times | 0 |
-| TRACKING | the cutoff follows the pitch (linearly, in hertz) | 0 |
-| FILTER FM | the output moves the cutoff | 0 |
-| SWEEP SPEED | the accent capacitor: FAST (no climbing), NORMAL, SLOW (climbs further, cools slower) | NORMAL |
-| ACC SWEEP | OFF takes the accent away from the filter and the VCA | ON |
-| HI RESO | twice the feedback | OFF |
-| MUFFLER | clips what is above the bass, softly or hard | OFF |
-| RANGE | WIDE: CUT OFF reaches an octave further each way, ENV MOD is three times as deep and starts at none | STOCK |
+There is nothing else on the panel: no added controls of any modification. The filter squeals at full RESONANCE but
+does not sing by itself, as on the instrument.
 
 **The display** (top right; the instrument has none) shows the preset and the pattern, and a control's value while
 it is moved. A click on it opens the memory's menu: presets (the factory bank of 256 in eight categories, and your
@@ -93,8 +77,8 @@ arrangement or lay the instrument out entirely anew: the picture decides, and `s
 picture has them.
 
 1. **Export Skin** (the display's menu) writes the built-in look to `Skins\Template` (`Template 2`, ... when it
-   exists): `panel.png` (the panel without its moving parts), `knob.png`, `knob_big.png`, `knob_mod.png`,
-   `lever2.png` and `lever3.png` (a strip of frames, one a position, the lowest first), `button_up/down.png`,
+   exists): `panel.png` (the panel without its moving parts), `knob.png`, `knob_big.png`,
+   `lever2.png` (a strip of two frames, the lower position first), `button_up/down.png`,
    `key_white_up/down.png`, `key_black_up/down.png`, `lamp_off/on.png`, `step_off/on/run.png`, a `skin.xml` with a
    line for every part, `guide.png` (the panel with every part's place and name marked) and `README.txt` (what to
    draw, written for whoever draws it: a person or a picture-making program).
@@ -117,7 +101,7 @@ Everything collected about the circuit is kept in `docs/sources`:
 |---|---|
 | `service_notes/` | the instrument's service notes of 1982 with the schematic (the 8-sheet scan and a 3-sheet one), board photos |
 | `stinchcombe/` | Tim Stinchcombe's analysis of the filter: two pages with the circuit and its transfer function, his paper on ladder filters |
-| `devilfish/` | Robin Whittle on the accent circuit and on slide and gate timing; the manual of his modification, from which the second row's ranges are taken |
+| `devilfish/` | Robin Whittle on the accent circuit and on slide and gate timing; the manual of his modification, for what it says of the stock instrument (none of the modification is in Acidum) |
 | `ladyada_wiki/` | the x0xb0x wiki (from the web archive): oscillator, filter, envelopes, VCA, modifications |
 | `open_projects/x0xb0x-master`, `x0xb0x.github.io-master` | x0xb0x, the open clone: board schematics, firmware, build notes, recordings of the instrument and of clones |
 | `open_projects/x0xb0x-vcf-bench-main` | an open (CC0) model of the same board fitted to a circuit simulation: the source of the fitted constants here |
@@ -131,11 +115,10 @@ How the model follows the circuit:
   print reads "2.2K" and the cleaned copy of the sheet "22K", and only 22 k fits the sheet's own figures (the
   5.2 ... 5.8 V at Q19's emitter, and a loop that rings at all). CUT OFF FREQ carries no value on the sheet: it is
   the parts list that gives it (50 k, taper A, the same part as ENV MOD).
-- **`src/engine/calibration.h`** holds every number that is neither a part value nor a device figure, in three
-  groups: `fit::` (what the schematic does not settle and a simulation of this board did: the trimmers' settings,
-  the operating point of the cutoff's converter, tapers; from the CC0 model), `line::` (the plugin's output level)
-  and `mod::` (the additions; the modification's schematic is not public, so its ranges are the manual's and the
-  rest is chosen there).
+- **`src/engine/calibration.h`** holds every number that is neither a part value nor a device figure, in two
+  groups: `fit::` (what the schematic does not settle: the trimmers' settings, the operating point of the cutoff's
+  converter, the pots' law, the loop amplifier's current; mostly from the CC0 model, each with its reason) and
+  `line::` (the plugin's output level, how finely the model is stepped).
 - The oscillator (`oscillator.h`): C33 discharged by the converter's current down to the 5.333 V reference and
   snapped back by the latch Q25 / Q27 to where that path can take it, the rail less one junction and a saturated
   transistor (11.25 V; the sheet prints the wave as 12 V down to 5.5 V); the buffer Q28 (a JFET on R105) bends it a
@@ -147,12 +130,13 @@ How the model follows the circuit:
   C55 behind R150) strikes C62 and, through D36 and R134, Q32, which empties C42; R123 fills it again and Q31
   passes into the VCA a current that falls as it fills. So the note starts 5 to 6 ms after its gate, holds level
   for about 0.1 s and dies in about 3.6 s.
-- The resonance loop's gain follows from Q21's tail current. The figure used is the one the circuit simulation of
-  the board gives (0.467 mA, `fit::kQ21Tail`), not the 0.53 mA of the plain divider: with it the filter does what
-  the service notes draw at the FREQ adjustment (ripples 2 ms apart, each about 0.6 of the one before: a Q near 6)
-  and never sings by itself, as the instrument does not. With RESONANCE full the loop's gain is 0.47 at the bottom
-  of CUT OFF, 0.70 in the middle and 0.91 at the top (1 would be self-oscillation; HI RESO, an addition, doubles
-  the feedback and gets there).
+- The resonance loop's gain follows from Q21's tail current, and it grows with the ladder's current: at the top of a
+  strong sweep of the envelope the plain divider's 0.50 mA would put it over 1, and the filter would sing by itself
+  at the top of every such note, which the instrument does not do (its filter squeals, it does not sing). The
+  figure used, 0.45 mA (`fit::kQ21Tail`), keeps it under 1 everywhere: with RESONANCE full it is 0.55 at the bottom
+  of CUT OFF, 0.70 in the middle, 0.91 at the top and at most 0.97 wherever a sweep takes the filter, and the filter
+  does what the service notes draw at the FREQ adjustment (ripples about 2 ms apart, each about 0.6 of the one
+  before).
 - The filter (`diode_ladder.*`): Q12's differential pair bends the input, four rungs of diode-connected transistors
   each pass `I * tanh(dv / 2Vt)` (the bottom capacitor is 18 nF against 33 nF, which is why the fourth pole stands
   higher), Q21 amplifies the top rung, and the signal returns through RESONANCE and a chain of coupling capacitors.
@@ -164,8 +148,9 @@ How the model follows the circuit:
   turn them into the ladder's current; the volume envelope as the VCA's control current; the slide's 100 k and 0.22 uF.
 - CUT OFF is a taper A pot (Roland's parts list; the schematic prints nothing beside it), and the FREQ trimmer is
   found as the service notes set it (CUT OFF at half, RESONANCE full, ENV MOD least: the filter rings at 500 Hz),
-  which puts the trimmer near the middle of its track. So the knob alone moves the filter from about 210 Hz
-  through 500 Hz at half to about 1.8 kHz; the envelope takes it from there up to forty times higher. The knob
+  with the pot's law taken as 10 % of the track at half rotation. So the knob alone moves the filter from about
+  280 Hz through 500 Hz at half to about 2.5 kHz at the top: an octave under the top of the Devil Fish, as its
+  manual puts the instrument's typical maximum. The envelope takes it from there up to forty times higher. The knob
   sets a current (through R73 and the trimmer into Q10), so its law is the pot's; the envelope and the accent
   act on the voltage across R71, so theirs is exponential.
 - The mixer (`voice.cpp`): VOLUME's wiper feeds it through R155, its gain is R153 over that path, and its output
@@ -184,9 +169,9 @@ How the model follows the circuit:
 | `src/engine/circuit_math.h` | a diode behind a resistor, pots and tapers, small linear networks stepped by the trapezoidal rule |
 | `src/engine/networks.*` | the two networks of coupling capacitors around the filter |
 | `src/engine/diode_ladder.*` | the filter and its feedback loop; its own frequency response for the checks |
-| `src/engine/control_path.*` | envelopes, accent, cutoff control, slide, and the second row's changes to them |
+| `src/engine/control_path.*` | the gate, the envelopes, the accent, the cutoff control, the slide |
 | `src/engine/oscillator.h` | sawtooth and the square made from it |
-| `src/engine/voice.*` | the voice: oversampling, the VCA, FILTER FM, MUFFLER, output, and when nothing is computed |
+| `src/engine/voice.*` | the voice: oversampling, the VCA, the mixer and the output, and when nothing is computed |
 | `src/engine/engine.*`, `settings.h` | the engine the plugin talks to: knob positions (glided), the four lines as events |
 | `src/seq/pattern.h`, `player.*` | the step pattern; keys or the pattern turned into gate, accent, slide and pitch |
 | `src/arp/`, `src/melody_atoms/`, `data/scales.json` | the ARP tab's sequencer, the strength of its notes, its accents and slides; the melody generators and their scales |
@@ -194,7 +179,7 @@ How the model follows the circuit:
 | `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
 | `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Acidum` |
 | `data/banks/01_Factory.acidumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
-| `tools/make_factory.py` | writes the factory bank and patterns. Eight categories of 32, each of four sounds set by hand and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT). Bass, Acid Saw, Acid Square, Squelch and Scream use the instrument's own controls only; Overdrive, Glide and Hold, and Wild add the second row. The sixteen patterns are written out step by step in the same file |
+| `tools/make_factory.py` | writes the factory bank and patterns. Eight categories of 32 (Bass, Acid Saw, Acid Square, Squelch, Scream, Rolling, Talking, Plucks), each of four sounds set by hand on the instrument's own panel and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT, Low / High TUNING). The sixteen patterns are written out step by step in the same file |
 | `tools/crop_page.py` | cuts a region of a PDF page into close-up pictures: how the service notes' schematic was read part by part |
 | `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
 | `src/ui/art.*` | the built-in look |
@@ -222,8 +207,8 @@ the oscillator's phase moves) and they wake as soon as a gate comes, before the 
 run out nothing is computed at all.
 
 `AcidumTest --profile` measures it as a host would load it: a line of sixteenths at 140 with accents and slides, in
-blocks of 128, in four settings (plain; full resonance and sweep; HI RESO with overdrive and FM; wide range with the
-muffler), then the whole plugin with every preset of the memory switched in turn while it plays. It prints the
+blocks of 128, in four settings (plain; full resonance and sweep; the same with the square; everything at the top),
+then the whole plugin with every preset of the memory switched in turn while it plays. It prints the
 average, the worst single block and how many passes the filter's solver took. As measured on the author's machine:
 1.4 % of one core at plain settings, 1.5 to 3.9 % in the hard ones, 1.7 % over all 256 presets (the heaviest 3.1 %,
 the worst single block 6.3 %), 0.7 % after a note while the envelope runs out, nothing in silence. With Precision

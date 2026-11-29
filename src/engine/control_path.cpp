@@ -58,10 +58,6 @@ namespace acidum
     void ControlPath::prepare (double sampleRate)
     {
         h_ = 1.0 / sampleRate;
-        // RANGE WIDE stretches CUT OFF's span of current about its middle until the top is that much higher
-        const double top = r73Current (1.0, fit::kV561, fit::kV561, 8e-6);
-        const double middle = r73Current (0.5, fit::kV561, fit::kV561, 8e-6);
-        wideExponent_ = 1.0 + mod::kWideCutoffOctaves * fastLog (2.0) / fastLog (top / middle);
         setSettings (settings_);
         reset();
     }
@@ -69,8 +65,9 @@ namespace acidum
     void ControlPath::setSettings (const Settings& s)
     {
         settings_ = s;
+        // DECAY: R138 and VR6 (a rheostat) empty C62; on an accent a switch of IC12 shorts VR6
         dischargeNormal_ = kR138 + kVR6 * taperA (s.decay, fit::kTaperA);
-        dischargeAccent_ = kR138 + kRon4066 + mod::kAccentDecayPot * taperA (s.accentDecay, fit::kTaperA);
+        dischargeAccent_ = kR138 + kRon4066;
 
         double ra, rb;                            // RESONANCE section b: R46's side to the wiper, the wiper to C13
         potHalves (kVR4b, s.resonance, ra, rb);
@@ -81,8 +78,7 @@ namespace acidum
         k7On_ = lower7 / (lower7 + ru);
         rth7Off_ = lower7;
         rs1_ = kR46 + ra;
-        c13_ = s.sweepSpeed == 0 ? mod::kSweepFastC13 : s.sweepSpeed == 2 ? mod::kSweepSlowC13 : kC13;
-        rbd_ = rb + h_ / c13_;
+        rbd_ = rb + h_ / kC13;
         r36_ = h_ / kC36;
 
         double ras5;
@@ -90,7 +86,6 @@ namespace acidum
         r1_ = ras5 + kR61;
         rp5_ = 1.0 / (1.0 / r1_ + 1.0 / rse5_);
         rt5_ = rp5_ + kR63;
-        envDepth_ = mod::kWideEnvMod * taperA (s.envMod, fit::kTaperA);
 
         double ras3;
         potHalves (kVR3, taperA (s.cutoff, fit::kCutoffTaper), ras3, rse3_);
@@ -98,23 +93,8 @@ namespace acidum
         rp3_ = 1.0 / (1.0 / r3_ + 1.0 / rse3_);
         rt3_ = rp3_ + trimmedTM3() + kR73;
 
-        const double slideTau = (kRslide + mod::kSlidePot * s.slideTime) * kC35;
-        slideStep_ = 1.0 - fastExp (-h_ / slideTau);
-        const double softTau = mod::kSoftAttackMin * std::pow (mod::kSoftAttackMax / mod::kSoftAttackMin, s.softAttack);
-        softStep_ = 1.0 - fastExp (-h_ / softTau);
-
-        // AMP DECAY: below the middle a smaller R123 (the note dies sooner), above it C42 is kept from filling
-        const double stock = kR123 * kC42 * fastLog (kVcc / (kVcc - kVegCeiling));     // the stock time to silence
-        if (s.ampDecay <= 0.5)
-        {
-            r123_ = kR123 * mod::kAmpDecayMin * std::pow (stock / mod::kAmpDecayMin, s.ampDecay * 2.0) / stock;
-            vegFloor_ = 0.0;
-        }
-        else
-        {
-            r123_ = kR123;
-            vegFloor_ = (s.ampDecay - 0.5) * 2.0;
-        }
+        // the slide: the D/A ladder's 100 k into C35
+        slideStep_ = 1.0 - fastExp (-h_ / (kRslide * kC35));
     }
 
     void ControlPath::reset()
@@ -175,8 +155,7 @@ namespace acidum
             else
                 i148 = std::max (0.0, drive / (kR148 + kR149));
             c54_ += h * i148 / kC54;
-            // SOFT ATTACK takes the gate's delay away, as the modification does
-            i143 = (kVcc - c72_ - kLineLow) / kR143 * (settings_.softAttack > 0.0 ? 20.0 : 1.0);
+            i143 = (kVcc - c72_ - kLineLow) / kR143;
         }
         else
         {
@@ -269,19 +248,12 @@ namespace acidum
                 c41_ = junctionDrain (c41_, e / kBetaNpn, h, kC41);
             }
             // Q31: its emitter from the gate through D35, R133 and R131, its base on C42
-            const double filled = std::min (c42_, (1.0 - vegFloor_) * kVegCeiling);
-            const double veg = std::max (0.0, (gateVolts_ - kDiodeDrop - 0.58 - filled) / (kR133 + kR131));
-            c42_ += h * ((kVcc - c42_) / r123_ + veg / kBetaPnp - ic32) / kC42;
+            veg_ = std::max (0.0, (gateVolts_ - kDiodeDrop - 0.58 - std::min (c42_, kVegCeiling)) / (kR133 + kR131));
+            c42_ += h * ((kVcc - c42_) / kR123 + veg_ / kBetaPnp - ic32) / kC42;
             c42_ = std::clamp (c42_, 0.0, kVcc);
-            // SOFT ATTACK: a plain note's current rises gently
-            if (settings_.softAttack > 0.0 && ! accent_ && veg > veg_)
-                veg_ += (veg - veg_) * softStep_;
-            else
-                veg_ = veg;
         }
 
         // ---- the accent network (backward Euler): unknowns a (ACCENT's wiper), c (RESONANCE b's wiper), e (C36)
-        const bool sweep = settings_.accentSweep;
         const double rth7 = accent_ ? rth7On_ : rth7Off_;
         const double vth7 = accent_ ? v53_ * k7On_ : 0.0;
         double a = v35_, c = v152_, e = v34_;
@@ -292,11 +264,8 @@ namespace acidum
             c = (v134_ / kR72 + v161_ / rbd_) / (1.0 / kR72 + 1.0 / rbd_);
         for (int it = 0; it < 30 && ! atRest; ++it)
         {
-            if (sweep)
-            {
-                i24 = diodeSeries (a - c, rs1_, kNvt, w24_, g24);
-                i27 = diodeSeries (e - fit::kV69, kR120, kNvt, w27_, g27);
-            }
+            i24 = diodeSeries (a - c, rs1_, kNvt, w24_, g24);
+            i27 = diodeSeries (e - fit::kV69, kR120, kNvt, w27_, g27);
             const double fa = (vth7 - a) / rth7 + (e - a) / kR119 - i24;
             const double fc = i24 + (v134_ - c) / kR72 + (v161_ - c) / rbd_;
             const double fe = (a - e) / kR119 + (v34_ - e) / r36_ - i27;
@@ -312,7 +281,7 @@ namespace acidum
             if (std::abs (da) < 1e-10)
                 break;
         }
-        v161_ += (c - v161_) / rbd_ * (h / c13_);
+        v161_ += (c - v161_) / rbd_ * (h / kC13);
         v35_ = a;
         v152_ = c;
         v34_ = e;
@@ -321,13 +290,8 @@ namespace acidum
 
         // ---- ENV MOD: VR5 between R61 (to Q9's emitter) and the MEG, its wiper through R63 into the summing node
         const double v561 = v561_;
-        double vth5 = (v561 / r1_ + v53_ / rse5_) * rp5_;
-        double rt5 = rt5_;
-        if (settings_.wide)
-        {
-            vth5 = v561 + envDepth_ * (v53_ - fit::kMegMin);     // none at rest, three times the stock depth at full
-            rt5 = kR63;
-        }
+        const double vth5 = (v561 / r1_ + v53_ / rse5_) * rp5_;
+        const double rt5 = rt5_;
         const double vs = kR71 * ((vth5 - v561) / rt5 + iR72) / (1.0 + kR71 / rt5);
         v134_ = v561 + vs;
 
@@ -340,9 +304,7 @@ namespace acidum
             i = (vth3 - v147) / rt3_;
         }
         iR73_ = i;
-        double iq10 = std::max (i, 1e-9);
-        if (settings_.wide)
-            iq10 = fit::kVeb10RefI * fastExp (wideExponent_ * fastLog (iq10 / fit::kVeb10RefI));
+        const double iq10 = std::max (i, 1e-9);
         // Q11's collector current is K * I(Q10) * exp(Vs / Vt), and I(Q10) is R73's current less Q11's base current
         const double ke = fit::kExpGain * fastExp (vs / kVt);
         double ladder = ke * iq10 / (1.0 + ke / kBetaNpn);
@@ -353,7 +315,7 @@ namespace acidum
 
         // Q9 sinks the CUT OFF divider, the ENV MOD path, R71, Q10 and Q11: its Veb, and so its emitter, follow
         const double iR63 = (vth5 - v134_) / rt5;
-        const double i61 = settings_.wide ? 0.0 : (vth5 - iR63 * rp5_ - v561) / r1_;
+        const double i61 = (vth5 - iR63 * rp5_ - v561) / r1_;
         const double i47 = (vth3 - i * rp3_ - v561) / r3_;
         const double iE9 = std::max (i47 + i61 + vs / kR71 + i + ladder, 1e-6);
         const double rBase = kR64 * kR65 / (kR64 + kR65);
@@ -366,12 +328,9 @@ namespace acidum
         else
             cv_ = cvDac_;
 
-        // FILTER TRACKING adds a current that follows the pitch voltage, linearly
-        if (settings_.tracking > 0.0)
-            ladder += settings_.tracking * mod::kTrackHertzPerVolt / mod::kHertzPerAmp * (cv_ - mod::kTrackZeroVolts);
-        ladderCurrent_ = std::clamp (ladder, 1e-9, ceiling);
+        ladderCurrent_ = std::max (ladder, 1e-9);
 
         // ---- IC15's control current: Q31's, plus the accent's through D27
-        vcaCurrent_ = veg_ + (sweep ? i27_ : 0.0);
+        vcaCurrent_ = veg_ + i27_;
     }
 }

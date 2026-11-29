@@ -17,6 +17,7 @@
 //                                  played for that long (15 s), then the step sequencer (window_load.cpp).
 //                                  With "awake" after it the sound's thread does not sleep between blocks: what
 //                                  the same work costs when the processor is not let to slow down
+#include "engine/calibration.h"
 #include "plugin/plugin_processor.h"
 #include "ui/plugin_editor.h"
 
@@ -66,6 +67,30 @@ namespace
         for (size_t i = from; i < x.size(); ++i)
             sum += (double) x[i] * x[i];
         return std::sqrt (sum / (double) std::max<size_t> (1, x.size() - from));
+    }
+
+    // The filter alone with this ladder current and RESONANCE: a short kick at its input (up, then as far down, so
+    // that the input's coupling capacitor is left as it was) and then nothing. What is left of its ringing after a
+    // second, against the ringing just after the kick: nearly nothing for a filter that only rings, one or more for
+    // one that sings by itself
+    double ringLeft (double ladderCurrent, double resonance)
+    {
+        DiodeLadder ladder;
+        ladder.prepare (1.0 / 96000.0);
+        ladder.setResonance (resonance);
+        const double rest = 0.5 * (part::kSawTop + part::kVref);           // where reset() leaves the input's capacitor
+        const int total = 96000, kick = 20;
+        double early = 0.0, late = 0.0;
+        for (int i = 0; i < total; ++i)
+        {
+            ladder.step (rest + (i < kick / 2 ? 1.0 : i < kick ? -1.0 : 0.0), ladderCurrent);
+            const double v = std::abs (ladder.vcaInput());
+            if (i > kick && i < kick + 9600)
+                early = std::max (early, v);
+            if (i > total - 9600)
+                late = std::max (late, v);
+        }
+        return late / std::max (early, 1e-12);
     }
 
     // The pitch of a steady tone, from its upward zero crossings
@@ -137,6 +162,21 @@ namespace
             const double above = engine.voice().filter().response (bestHz * 8.0, current);
             const double slope = 20.0 * std::log10 (above / below);
             check (slope < -15.0 && slope > -26.0, "the slope above the cutoff is the ladder's", juce::String (slope, 1) + " dB per octave");
+        }
+        {
+            // the instrument's filter rings but does not sing by itself, wherever CUT OFF and the envelope take it
+            double worst = 0.0, worstAt = 0.0;
+            for (double ua = 2.0; ua <= 610.0; ua *= 1.35)
+            {
+                const double left = ringLeft (ua * 1e-6, 1.0);
+                if (left > worst)
+                {
+                    worst = left;
+                    worstAt = ua;
+                }
+            }
+            check (worst < 0.01, "the filter does not sing by itself at full RESONANCE",
+                   "the most left of a kick after a second " + juce::String (worst, 4) + " (at " + juce::String (worstAt, 0) + " uA)");
         }
         {
             // the envelope: the service notes give 200 ms at DECAY's least and 2.5 s at its most (to a tenth)
@@ -384,14 +424,14 @@ namespace
         const Step third = processor.pattern().step (2), fourth = processor.pattern().step (3);
         check (third.note == 7 && third.gate == Step::kNote && processor.chosenStep.load() == 3 && fourth.accent,
                "the keys write the pattern", "step 3 is " + juce::String (ui::noteName (third.note)));
-        check ((int) ui::parts().size() > 90, "the panel is a list of parts", juce::String ((int) ui::parts().size()));
+        check ((int) ui::parts().size() > 70, "the panel is a list of parts", juce::String ((int) ui::parts().size()));
 
         // a skin: the built-in look written out, read back and put on
         const auto skins = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("AcidumTestSkin");
         skins.deleteRecursively();
         const bool written = ui::exportSkin (skins);
         const auto loaded = ui::Skin::load (skins);
-        check (written && loaded != nullptr && loaded->panel.isValid() && loaded->knob.valid() && loaded->lever3.valid()
+        check (written && loaded != nullptr && loaded->panel.isValid() && loaded->knob.valid() && loaded->lever2.valid()
                    && loaded->whiteUp.isValid() && loaded->stepRun.isValid() && loaded->looks.size() == ui::parts().size()
                    && skins.getChildFile ("guide.png").existsAsFile() && skins.getChildFile ("README.txt").existsAsFile(),
                "a skin is written and read back, every part in it");
@@ -419,12 +459,12 @@ namespace
         cases[0].name = "plain settings          ";
         cases[1].name = "full resonance and sweep";
         cases[1].settings.resonance = 1.0; cases[1].settings.cutoff = 0.8; cases[1].settings.envMod = 1.0; cases[1].settings.accent = 1.0;
-        cases[2].name = "HI RESO, overdrive, FM  ";
+        cases[2].name = "square, the same        ";
         cases[2].settings = cases[1].settings;
-        cases[2].settings.hiResonance = true; cases[2].settings.overdrive = 0.8; cases[2].settings.filterFm = 0.7; cases[2].settings.square = true;
-        cases[3].name = "wide range, muffler     ";
+        cases[2].settings.square = true;
+        cases[3].name = "everything at the top   ";
         cases[3].settings = cases[1].settings;
-        cases[3].settings.wide = true; cases[3].settings.muffler = 2; cases[3].settings.cutoff = 1.0;
+        cases[3].settings.cutoff = 1.0; cases[3].settings.decay = 1.0;
 
         constexpr int kBlock = 128;
         std::vector<float> block (kBlock);
@@ -596,9 +636,8 @@ namespace
         hard.accent = 1.0;
         Settings square = hard;
         square.square = true;
-        square.overdrive = 0.6;
         const Settings* cases[3] = { &plain, &hard, &square };
-        const char* const names[3] = { "plain settings", "full resonance and sweep", "square, overdrive, full resonance" };
+        const char* const names[3] = { "plain settings", "full resonance and sweep", "square, full resonance and sweep" };
         for (int c = 0; c < 3; ++c)
         {
             const auto reference = playLine (*cases[c], 8, 4.0);
@@ -676,6 +715,16 @@ namespace
             peakOf (engine.voice().filter(), engine.voice().lines().ladderCurrent(), hz, db);
             std::printf ("  %.1f: %7.1f Hz (%.2f uA), the loop's gain %.3f\n", cut * 10.0, hz, engine.voice().lines().ladderCurrent() * 1e6,
                          engine.voice().filter().loopGain (engine.voice().lines().ladderCurrent()));
+        }
+        {
+            // higher up, where the envelope takes the filter
+            DiodeLadder ladder;
+            ladder.prepare (1.0 / 96000.0);
+            ladder.setResonance (1.0);
+            std::printf ("  higher, RESONANCE full: the loop's gain");
+            for (double ua : { 50.0, 100.0, 200.0, 400.0, 600.0 })
+                std::printf ("  %.0f uA %.3f", ua, ladder.loopGain (ua * 1e-6));
+            std::printf ("\n");
         }
 
         std::printf ("the envelope's sweep: the ladder current at rest and at the top of a note (uA; about 67 Hz to a uA)\n");
@@ -971,30 +1020,12 @@ namespace
             std::printf ("\n");
         }
 
-        // does the filter sing by itself? The oscillator is taken away (OVERDRIVE at nought), RESONANCE is full, a
-        // key is held, and what still comes out a second later is the filter's own oscillation
-        std::printf ("the filter alone, no oscillator, RESONANCE 10, a key held: what sounds after a second (rms; its pitch)\n");
-        for (double cutoff : { 0.5, 0.75, 1.0 })
-            for (double envMod : { 0.0, 1.0 })
-            {
-                Engine engine;
-                engine.prepare (kRate);
-                Settings s;
-                s.cutoff = cutoff;
-                s.resonance = 1.0;
-                s.envMod = envMod;
-                s.decay = 1.0;
-                s.overdrive = 0.0;
-                engine.setSettings (s);
-                const auto out = render (engine, 1.6, { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0) });
-                const size_t from = (size_t) (1.0 * kRate);
-                std::vector<float> tail (out.begin() + (long) from, out.end());
-                int crossings = 0;
-                for (size_t i = 1; i < tail.size(); ++i)
-                    crossings += (tail[i - 1] < 0.0f && tail[i] >= 0.0f) ? 1 : 0;
-                std::printf ("  CUT OFF %4.1f, ENV MOD %4.1f: rms %.6f, %5.0f Hz\n", cutoff * 10.0, envMod * 10.0, rms (tail),
-                             crossings / ((double) tail.size() / kRate));
-            }
+        // does the filter sing by itself? Nothing at its input but a short kick, RESONANCE full: what is left of
+        // its ringing a second later, against the ringing just after the kick
+        std::printf ("the filter alone, RESONANCE 10, a kick and then nothing: what is left after a second\n ");
+        for (double ua : { 3.0, 7.0, 15.0, 26.0, 43.0, 100.0, 200.0, 400.0, 600.0 })
+            std::printf ("  %.0f uA %.2g", ua, ringLeft (ua * 1e-6, 1.0));
+        std::printf ("\n");
     }
 
     // ---- equal loudness for a bank ----
@@ -1035,7 +1066,7 @@ namespace
             std::printf ("cannot read %s\n", file.getFullPathName().toRawUTF8());
             return 1;
         }
-        const double halfTaper = 0.2;
+        const double halfTaper = fit::kTaperA;
         auto taper = [=] (double x) { return x <= 0.5 ? 2.0 * halfTaper * x : halfTaper + 2.0 * (1.0 - halfTaper) * (x - 0.5); };
         auto untaper = [=] (double g) { return g <= halfTaper ? g / (2.0 * halfTaper) : 0.5 + (g - halfTaper) / (2.0 * (1.0 - halfTaper)); };
 
@@ -1186,12 +1217,18 @@ int main (int argc, char* argv[])
     juce::StringArray all (argv + 1, argc - 1);
     // "loop=0.9" anywhere: a trial with the filter's feedback scaled (for --probe, --held, --compare)
     for (int i = all.size(); --i >= 0;)
+    {
         if (all[i].startsWith ("loop="))
-        {
             DiodeLadder::trialFeedback = all[i].substring (5).getDoubleValue();
-            std::printf ("a trial: the filter's feedback times %.3f\n", DiodeLadder::trialFeedback);
-            all.remove (i);
-        }
+        else if (all[i].startsWith ("tail="))
+            DiodeLadder::trialTail = all[i].substring (5).getDoubleValue() * 1e-3;     // in mA
+        else if (all[i].startsWith ("hfe="))
+            DiodeLadder::trialHfe = all[i].substring (4).getDoubleValue();
+        else
+            continue;
+        std::printf ("a trial: %s\n", all[i].toRawUTF8());
+        all.remove (i);
+    }
     const juce::StringArray args (all);
 
     if (args.size() >= 1 && args[0] == "--window")

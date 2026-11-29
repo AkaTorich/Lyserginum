@@ -28,27 +28,16 @@ namespace acidum
         reset();
     }
 
-    void DiodeLadder::setLoop (double inputScale, double feedback)
-    {
-        if (inputScale == inputScale_ && feedback == feedback_)
-            return;
-        inputScale_ = inputScale;
-        feedback_ = feedback;
-        rebuildInput();
-        const double resonance = resonance_;
-        resonance_ = -1.0;
-        setResonance (resonance);
-    }
-
-    // The loop's constants. The states stay as they are: they are capacitor voltages.
+    // The loop's constants
     void DiodeLadder::rebuildInput()
     {
-        r97_ = (kR97 + kR98) / (feedback_ * trialFeedback) - kR98;
-        r62_ = inputScale_ > 1e-6 ? kR62 / inputScale_ : 1e12;
+        r97_ = (kR97 + kR98) / trialFeedback - kR98;
+        r62_ = kR62;
         // Q21's tail current, from Q20 (its base on the divider R116 / R112 / R109 off the 5.333 V reference, its
         // emitter on R108): see calibration.h for the figure
-        const double tail = fit::kQ21Tail;
-        rin_ = 1.0 / (1.0 / kR114 + tail / (2.0 * kHfeQ21 * kVt));             // per side: Q21's base || R114
+        const double tail = trialTail > 0.0 ? trialTail : fit::kQ21Tail;
+        const double hfe = trialHfe > 0.0 ? trialHfe : kHfeQ21;
+        rin_ = 1.0 / (1.0 / kR114 + tail / (2.0 * hfe * kVt));                 // per side: Q21's base || R114
         a21_ = kR110 * tail / 2.0;                                              // Q21's collector swing
         g19_ = kR96 / (kR96 + kVt / (kQ19EmitterVolts / kR96));                 // the emitter followers
         const double load18 = kR94 * (r97_ + kR98) / (kR94 + r97_ + kR98);

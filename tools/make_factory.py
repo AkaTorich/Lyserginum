@@ -4,20 +4,17 @@
 # Nothing here is scattered by a formula. Every category holds four sounds set by hand, as one sets them on the
 # instrument, and seven deliberate turns of each: the name of a preset says what was turned (Dark and Bright are
 # CUT OFF down and up, Short and Long are DECAY, Soft and Sharp are ENV MOD, Dry and Wet are RESONANCE, Mild and
-# Hard are ACCENT). The first five categories use the instrument's own controls only: the additions stand where the
-# stock circuit is. The last three are the same instrument with the additions in the manner of the Devil Fish.
+# Hard are ACCENT, Low and High are TUNING). Only the instrument's own panel is used.
 # After a build, "AcidumTest --describe data/banks/01_Factory.acidumbank" prints where each preset's filter rests
 # and how far its envelope carries it, and "AcidumTest --levels data/banks/01_Factory.acidumbank" evens out their
 # loudness by rewriting the VOLUME values.
 import os
 from xml.sax.saxutils import quoteattr
 
-KNOBS = ["tune", "cutoff", "resonance", "envmod", "decay", "accent", "volume", "overdrive", "accdecay", "softattack",
-         "ampdecay", "slidetime", "tracking", "filterfm"]
-SWITCHES = ["wave", "sweepspeed", "accsweep", "hires", "muffler", "range"]
+KNOBS = ["tune", "cutoff", "resonance", "envmod", "decay", "accent", "volume"]
+SWITCHES = ["wave"]
 PLAIN = {"tune": 0.5, "cutoff": 0.5, "resonance": 0.5, "envmod": 0.5, "decay": 0.5, "accent": 0.5, "volume": 0.75,
-         "overdrive": 0.25, "accdecay": 0.0, "softattack": 0.0, "ampdecay": 0.5, "slidetime": 0.0, "tracking": 0.0,
-         "filterfm": 0.0, "wave": 0, "sweepspeed": 1, "accsweep": 1, "hires": 0, "muffler": 0, "range": 0}
+         "wave": 0}
 SAW, SQUARE = 0, 1
 
 # What a word in a preset's name turns, and by how much (of the knob's whole rotation)
@@ -28,13 +25,6 @@ TURNS = {
     "Dry": {"resonance": -0.2}, "Wet": {"resonance": +0.12},
     "Mild": {"accent": -0.3}, "Hard": {"accent": +0.25},
     "Low": {"tune": -0.25}, "High": {"tune": +0.3},
-    # the additions
-    "Hot": {"overdrive": +0.15}, "Cool": {"overdrive": -0.1},
-    "Smooth": {"slidetime": +0.25}, "Quick": {"slidetime": -0.2},
-    "Slow": {"softattack": +0.25}, "Tight": {"ampdecay": -0.12}, "Held": {"ampdecay": +0.25},
-    "Ring": {"accdecay": +0.3},
-    "Deep": {"filterfm": +0.2}, "Shallow": {"filterfm": -0.15},
-    "Close": {"tracking": +0.2}, "Loose": {"tracking": -0.2},
 }
 
 
@@ -102,39 +92,38 @@ CATEGORIES = [
         ("Siren", sound(SAW, 0.80, 1.00, 0.70, 1.00, 1.0),
          ["Dark", "Bright", "Short", "Soft", "Dry", "Mild", "Square"]),
     ]),
-    # the additions: the oscillator pushed hard into the filter, the muffler after the amplifier
-    ("Overdrive", [
-        ("Crunch", sound(SAW, 0.40, 0.80, 0.65, 0.35, 0.8, overdrive=0.45),
-         ["Dark", "Bright", "Short", "Long", "Hot", "Cool", "Square"]),
-        ("Grind", sound(SQUARE, 0.35, 0.85, 0.70, 0.30, 0.9, overdrive=0.60),
-         ["Dark", "Bright", "Short", "Long", "Hot", "Cool", "Saw"]),
-        ("Fuzz", sound(SAW, 0.50, 0.90, 0.60, 0.45, 0.8, overdrive=0.55, muffler=1),
-         ["Dark", "Bright", "Short", "Long", "Hot", "Dry", "Square"]),
-        ("Burn", sound(SAW, 0.45, 1.00, 0.80, 0.50, 1.0, overdrive=0.80, muffler=2),
-         ["Dark", "Bright", "Short", "Long", "Cool", "Dry", "Square"]),
+    # the low rolling line under a kick: the filter low, RESONANCE half way, short notes
+    ("Rolling", [
+        ("Rolling Bass", sound(SAW, 0.25, 0.55, 0.45, 0.15, 0.7),
+         ["Dark", "Bright", "Short", "Long", "Sharp", "Wet", "Square"]),
+        ("Deep Roll", sound(SQUARE, 0.20, 0.60, 0.50, 0.25, 0.6),
+         ["Bright", "Short", "Long", "Soft", "Sharp", "Wet", "Saw"]),
+        ("Dub Roll", sound(SAW, 0.30, 0.70, 0.35, 0.50, 0.5),
+         ["Dark", "Bright", "Short", "Long", "Sharp", "Dry", "Square"]),
+        ("Pulse Roll", sound(SQUARE, 0.35, 0.50, 0.60, 0.10, 0.8),
+         ["Dark", "Bright", "Long", "Soft", "Sharp", "Wet", "Saw"]),
     ]),
-    # the additions: notes that glide, swell, stop short or hang on
-    ("Glide and Hold", [
-        ("Glide", sound(SAW, 0.40, 0.80, 0.60, 0.50, 0.7, slidetime=0.50),
-         ["Dark", "Bright", "Long", "Smooth", "Quick", "Wet", "Square"]),
-        ("Swell", sound(SAW, 0.35, 0.75, 0.55, 0.70, 0.6, softattack=0.50, ampdecay=0.80),
-         ["Dark", "Bright", "Short", "Slow", "Held", "Wet", "Square"]),
-        ("Stab", sound(SAW, 0.45, 0.85, 0.75, 0.15, 0.9, ampdecay=0.20),
-         ["Dark", "Bright", "Long", "Tight", "Sharp", "Dry", "Square"]),
-        ("Hold", sound(SQUARE, 0.40, 0.85, 0.55, 0.80, 0.8, accdecay=0.70, ampdecay=1.00),
-         ["Dark", "Bright", "Short", "Ring", "Soft", "Dry", "Saw"]),
-    ]),
-    # the additions: twice the feedback (here the filter does sing), the output turned back onto the cutoff, the
-    # filter following the notes, the wide range
-    ("Wild", [
-        ("Singing Filter", sound(SAW, 0.55, 0.85, 0.55, 0.60, 0.8, hires=1),
+    # RESONANCE high and the envelope deep and slow enough to be heard moving: the filter speaks
+    ("Talking", [
+        ("Talker", sound(SAW, 0.30, 0.90, 0.75, 0.35, 0.9),
          ["Dark", "Bright", "Short", "Long", "Soft", "Dry", "Square"]),
-        ("Talking Filter", sound(SAW, 0.45, 0.80, 0.60, 0.45, 0.8, filterfm=0.50),
-         ["Dark", "Bright", "Short", "Long", "Deep", "Shallow", "Square"]),
-        ("Tracking Filter", sound(SAW, 0.35, 0.90, 0.50, 0.40, 0.8, tracking=0.60),
-         ["Dark", "Bright", "Short", "Long", "Close", "Loose", "Square"]),
-        ("Wide Sweep", sound(SAW, 0.40, 0.85, 0.50, 0.45, 0.9, range=1, sweepspeed=2),
-         ["Dark", "Bright", "Short", "Long", "Soft", "Wet", "Square"]),
+        ("Wah", sound(SQUARE, 0.35, 0.90, 0.70, 0.45, 0.8),
+         ["Dark", "Bright", "Short", "Long", "Soft", "Dry", "Saw"]),
+        ("Yoi", sound(SAW, 0.25, 1.00, 0.80, 0.25, 1.0),
+         ["Dark", "Bright", "Short", "Long", "Soft", "Mild", "Square"]),
+        ("Growl", sound(SQUARE, 0.15, 0.85, 0.90, 0.30, 0.9),
+         ["Bright", "Short", "Long", "Soft", "Dry", "Mild", "Saw"]),
+    ]),
+    # short and plain: plucked, muted and blipping notes
+    ("Plucks", [
+        ("Pluck", sound(SAW, 0.35, 0.40, 0.70, 0.05, 0.6),
+         ["Dark", "Bright", "Long", "Soft", "Wet", "Hard", "Square"]),
+        ("Muted", sound(SQUARE, 0.15, 0.30, 0.30, 0.20, 0.4),
+         ["Bright", "Short", "Long", "Sharp", "Wet", "Hard", "Saw"]),
+        ("Soft Square", sound(SQUARE, 0.45, 0.25, 0.25, 0.60, 0.4),
+         ["Dark", "Bright", "Short", "Long", "Sharp", "Wet", "Saw"]),
+        ("Blip", sound(SAW, 0.40, 0.70, 0.80, 0.00, 0.8, tune=0.8),
+         ["Dark", "Bright", "Long", "Soft", "Dry", "Low", "Square"]),
     ]),
 ]
 

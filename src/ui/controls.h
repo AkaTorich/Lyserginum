@@ -53,7 +53,7 @@ namespace acidum::ui
         void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
     private:
-        bool isKnob() const { return info.kind == Kind::BigKnob || info.kind == Kind::Knob || info.kind == Kind::ModKnob; }
+        bool isKnob() const { return info.kind == Kind::BigKnob || info.kind == Kind::Knob; }
         int position() const;                       // a lever's or the button's position
         void setPosition (int position);
         void setNormalised (float value);

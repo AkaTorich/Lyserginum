@@ -40,7 +40,6 @@ namespace acidum::ui
             {
                 case Kind::BigKnob:
                 case Kind::Knob:
-                case Kind::ModKnob:
                 case Kind::Lever:
                 case Kind::Toggle:
                     paramControls.push_back (std::make_unique<ParamControl> (*this, processor.state(), part));

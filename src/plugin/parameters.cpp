@@ -1,8 +1,5 @@
 #include "parameters.h"
 
-#include "engine/calibration.h"
-#include "engine/parts.h"
-
 namespace acidum
 {
     namespace
@@ -34,35 +31,6 @@ namespace acidum
             return juce::String (value, 1) + " BPM";
         if (p.kind == kNumber)
             return juce::String (juce::roundToInt (value));
-
-        switch (param)
-        {
-            case kOverdrive:
-            {
-                const double x = value;
-                const double gain = x <= mod::kOverdriveStock ? x / mod::kOverdriveStock
-                    : std::pow (mod::kOverdriveMax, (x - mod::kOverdriveStock) / (1.0 - mod::kOverdriveStock));
-                return "x" + juce::String (gain, gain < 10.0 ? 2 : 1);
-            }
-            case kSlideTime:
-            {
-                // the time to come within a twentieth of the new pitch: three time constants
-                const double tau = (part::kRslide + mod::kSlidePot * value) * part::kC35;
-                return juce::String (juce::roundToInt (tau * 3000.0)) + " ms";
-            }
-            case kSoftAttack:
-                if (value <= 0.0f)
-                    return "Stock";
-                return juce::String (1000.0 * mod::kSoftAttackMin * std::pow (mod::kSoftAttackMax / mod::kSoftAttackMin, (double) value), 1) + " ms";
-            case kAmpDecay:
-                if (value > 0.5f)
-                    return "Hold " + juce::String (juce::roundToInt ((value - 0.5f) * 200.0f)) + " %";
-                if (value == 0.5f)
-                    return "Stock";
-                return juce::String (juce::roundToInt (1000.0 * mod::kAmpDecayMin * std::pow (mod::kAmpDecayStock / mod::kAmpDecayMin, value * 2.0))) + " ms";
-            default:
-                break;
-        }
         return juce::String (value * 10.0f, 1);         // a knob's scale: 0 ... 10
     }
 
@@ -114,18 +82,6 @@ namespace acidum
         s.accent = get (kAccent);
         s.volume = get (kVolume);
         s.square = get (kWave) > 0.5f;
-        s.overdrive = get (kOverdrive);
-        s.accentDecay = get (kAccentDecay);
-        s.softAttack = get (kSoftAttack);
-        s.ampDecay = get (kAmpDecay);
-        s.slideTime = get (kSlideTime);
-        s.tracking = get (kTracking);
-        s.filterFm = get (kFilterFm);
-        s.sweepSpeed = juce::roundToInt (get (kSweepSpeed));
-        s.accentSweep = get (kAccentSweep) > 0.5f;
-        s.hiResonance = get (kHiResonance) > 0.5f;
-        s.muffler = juce::roundToInt (get (kMuffler));
-        s.wide = get (kRange) > 0.5f;
         return s;
     }
 }

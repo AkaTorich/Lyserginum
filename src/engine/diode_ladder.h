@@ -20,9 +20,6 @@ namespace acidum
     public:
         void prepare (double step);                        // seconds per (oversampled) step
         void reset();
-
-        // inputScale: the oscillator's level against stock (OVERDRIVE); feedback: 1 stock, 2 HI RESONANCE
-        void setLoop (double inputScale, double feedback);
         void setResonance (double resonance);
 
         void step (double oscillatorVolts, double ladderCurrent);
@@ -37,15 +34,16 @@ namespace acidum
 
         // For the checks: how hard the solver worked
         long steps = 0, passes = 0, unsolved = 0;
-        // For AcidumTest's trials only: the loop's feedback is multiplied by this (1 everywhere else)
-        static inline double trialFeedback = 1.0;
+        // For AcidumTest's trials only: the loop's feedback is multiplied by this (1 everywhere else), and Q21's tail
+        // current and gain are taken from these when they are not 0
+        static inline double trialFeedback = 1.0, trialTail = 0.0, trialHfe = 0.0;
 
     private:
         double analyse (double hertz, double ladderCurrent, std::complex<double>& loop) const;
         void rebuildInput();
 
         double h_ = 1.0 / 192000.0;
-        double inputScale_ = 1.0, feedback_ = 1.0, resonance_ = -1.0;
+        double resonance_ = -1.0;
         double r62_ = 0, r97_ = 0, rin_ = 0, a21_ = 0, g19_ = 0, g18_ = 0, g25_ = 0;
         Network tapNet_, inNet_;
         SteppedNetwork tap_, in_;

@@ -61,7 +61,6 @@ namespace acidum
 
         const double gh = (1.0 / sampleRate) / (2.0 * kC38 * kVR8);
         g38_ = gh / (1.0 + gh);
-        mufflerStep_ = 1.0 - std::exp (-2.0 * kPi * mod::kMufflerSplitHz * h_);
         setSettings (settings_);
         reset();
     }
@@ -78,8 +77,6 @@ namespace acidum
         fromPitch_ = toPitch_ = control_.pitchVolts();
         controlPhase_ = 0;
         s38_ = 0.0;
-        mufflerLow_ = 0.0;
-        vcaVolts_ = 0.0;
         quiet_ = 0;
         silent_ = true;
     }
@@ -88,21 +85,12 @@ namespace acidum
     {
         settings_ = s;
         control_.setSettings (s);
-
-        double scale;                             // OVERDRIVE: nothing ... stock ... 66.6 times stock
-        if (s.overdrive <= mod::kOverdriveStock)
-            scale = s.overdrive / mod::kOverdriveStock;
-        else
-            scale = std::pow (mod::kOverdriveMax, (s.overdrive - mod::kOverdriveStock) / (1.0 - mod::kOverdriveStock));
-        ladder_.setLoop (scale, s.hiResonance ? mod::kHiResonance : 1.0);
         ladder_.setResonance (s.resonance);
 
         // VOLUME's wiper feeds the mixer through R155; the mixer's gain is its feedback R153 over that path
         const double wiper = taperA (s.volume, fit::kTaperA);
         outputGain_ = wiper * kR153 / (kR155 + wiper * (1.0 - wiper) * kVR8);
         tuneOctaves_ = (s.tune - 0.5) * kVref * kTuneOctavesPerVolt;
-        fmDepth_ = s.filterFm * mod::kFmOctavesPerVolt * std::log (2.0);
-        mufflerLevel_ = s.muffler == 1 ? mod::kMufflerSoftVolts : s.muffler == 2 ? mod::kMufflerHardVolts : 0.0;
     }
 
     void Voice::render (float* out, int numSamples)
@@ -152,25 +140,15 @@ namespace acidum
                     ring_[(size_t) ringPos_] = 0.0;
                     ringPos_ = ringPos_ + 1 == taps ? 0 : ringPos_ + 1;
                 }
-                vcaVolts_ = 0.0;
             }
             else
             {
                 for (int s = 1; s <= os; ++s)
                 {
-                    double current = i0 + (i1 - i0) * ((double) s / os);
-                    if (fmDepth_ > 0.0)           // FILTER FM: the VCA's output moves the cutoff
-                        current = std::min (current * fastExp (std::clamp (fmDepth_ * vcaVolts_, -4.0, 4.0)), mod::kMaxLadderCurrent);
+                    const double current = i0 + (i1 - i0) * ((double) s / os);
                     ladder_.step (oscillator_.step (f, h_, settings_.square), current);
                     // IC15: its control current times tanh of its input, into the load at its output
-                    double v = ia * kOtaLoad * fastTanh (ladder_.vcaInput() * kInv2Vt);
-                    if (mufflerLevel_ > 0.0)      // MUFFLER: what is above the bass is clipped softly
-                    {
-                        mufflerLow_ += (v - mufflerLow_) * mufflerStep_;
-                        v = mufflerLow_ + mufflerLevel_ * fastTanh ((v - mufflerLow_) / mufflerLevel_);
-                    }
-                    vcaVolts_ = v;
-                    ring_[(size_t) ringPos_] = v;
+                    ring_[(size_t) ringPos_] = ia * kOtaLoad * fastTanh (ladder_.vcaInput() * kInv2Vt);
                     ringPos_ = ringPos_ + 1 == taps ? 0 : ringPos_ + 1;
                 }
             }

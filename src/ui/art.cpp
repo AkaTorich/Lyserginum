@@ -161,10 +161,6 @@ namespace acidum::ui
                     caption (part.label, centre.x, at.getY() - 24.0f, 12.0f, print);
                     ticks (centre, at.getWidth() * 0.5f + 5.0f, 7.0f, print);
                     break;
-                case Kind::ModKnob:
-                    caption (part.label, centre.x, at.getBottom() + 13.0f, 8.5f, print);
-                    ticks (centre, at.getWidth() * 0.5f + 2.0f, 3.5f, print.withAlpha (0.8f));
-                    break;
                 case Kind::Lever:
                 {
                     // the positions' names beside the lever, the lowest at the bottom
@@ -238,19 +234,6 @@ namespace acidum::ui
         auto disc = [&] (float radius, juce::Point<float> at) { return Place (radius * 2.0f, radius * 2.0f).withCentre (at); };
         g.setColour (juce::Colours::black.withAlpha (0.35f));
         g.fillEllipse (disc (r * 0.98f, centre.translated (0.0f, r * 0.07f)));
-
-        if (part.kind == Kind::ModKnob)
-        {
-            // the additions' knobs: black, with a white line
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4c50), centre.x, centre.y - r, juce::Colour (0xff101113), centre.x, centre.y + r, false));
-            g.fillEllipse (disc (r * 0.9f, centre));
-            g.setColour (juce::Colour (0xff1c1d1f));
-            g.fillEllipse (disc (r * 0.66f, centre));
-            g.setColour (juce::Colours::white);
-            g.drawLine (centre.x + std::sin (angle) * r * 0.2f, centre.y - std::cos (angle) * r * 0.2f,
-                        centre.x + std::sin (angle) * r * 0.86f, centre.y - std::cos (angle) * r * 0.86f, juce::jmax (1.5f, r * 0.13f));
-            return;
-        }
 
         // a silver knob: a dark skirt, a milled rim, a bright cap, a black line
         g.setColour (juce::Colour (0xff2a2b2e));

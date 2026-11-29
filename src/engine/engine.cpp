@@ -7,11 +7,10 @@ namespace acidum
         constexpr int kChunk = 32;                         // the knobs are read this often, in samples
         constexpr double kGlideSeconds = 0.004;
 
-        // the knobs that glide; the switches jump
+        // the knobs glide; the waveform switch jumps
         double Settings::* const kKnobs[] = {
             &Settings::tune, &Settings::cutoff, &Settings::resonance, &Settings::envMod, &Settings::decay,
-            &Settings::accent, &Settings::volume, &Settings::overdrive, &Settings::accentDecay, &Settings::softAttack,
-            &Settings::ampDecay, &Settings::slideTime, &Settings::tracking, &Settings::filterFm };
+            &Settings::accent, &Settings::volume };
     }
 
     void Engine::prepare (double sampleRate, int oversampling)

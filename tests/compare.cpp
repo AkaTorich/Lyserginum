@@ -208,6 +208,20 @@ namespace
             std::sort (cents.begin(), cents.end());
             line.tuneCents = cents[cents.size() / 2];
         }
+        // with the resonance on one harmonic, a note's strongest period can be a harmonic's: a line keeps within
+        // about two octaves, so a note found far above the line's lower notes is brought down by octaves
+        std::vector<double> pitches;
+        for (const auto& step : line.steps)
+            if (! step.rest)
+                pitches.push_back (step.midi);
+        if (! pitches.empty())
+        {
+            std::sort (pitches.begin(), pitches.end());
+            const double low = pitches[pitches.size() / 3];
+            for (auto& step : line.steps)
+                while (! step.rest && step.midi > low + 15.0)
+                    step.midi -= 12.0;
+        }
         for (int s = 0; s + 1 < count; ++s)
         {
             auto& step = line.steps[(size_t) s];

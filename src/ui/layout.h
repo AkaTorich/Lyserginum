@@ -22,7 +22,7 @@ namespace acidum::ui
 
     using Place = juce::Rectangle<float>;
 
-    enum class Kind { BigKnob, Knob, ModKnob, Lever, Toggle, Button, WhiteKey, BlackKey, Lamp, Step, Number, Display };
+    enum class Kind { BigKnob, Knob, Lever, Toggle, Button, WhiteKey, BlackKey, Lamp, Step, Number, Display };
 
     // What a button does
     enum Action

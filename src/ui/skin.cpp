@@ -75,10 +75,10 @@ namespace acidum::ui
             "   Keep the proportions of the template (width : height as in skin.xml) or change width and height there.\n"
             "   Any pixel size will do: a picture is stretched onto its place.\n"
             "2. The parts, each on a transparent ground, lit as they would be in that scene:\n"
-            "   knob.png, knob_big.png, knob_mod.png - a knob POINTING STRAIGHT UP; the program turns it. If the light on\n"
-            "     it must not turn with it, draw a strip of frames instead, top to bottom, from the knob's left end to\n"
-            "     its right end, and write frames=\"64\" (or how many) in its line of skin.xml.\n"
-            "   lever2.png, lever3.png - a strip of frames, top to bottom, one for each position, the lowest position first.\n"
+            "   knob.png, knob_big.png - a knob POINTING STRAIGHT UP; the program turns it. If the light on it must\n"
+            "     not turn with it, draw a strip of frames instead, top to bottom, from the knob's left end to its\n"
+            "     right end, and write frames=\"64\" (or how many) in its line of skin.xml.\n"
+            "   lever2.png - a strip of two frames, top to bottom, the lower position first.\n"
             "   button_up.png / button_down.png, key_white_up / _down, key_black_up / _down - not pressed and pressed.\n"
             "     The program writes a button's name over the common picture; a part given pictures of its own\n"
             "     (up=\"..\" down=\"..\" in its <part> line) is left as drawn.\n"
@@ -109,16 +109,14 @@ namespace acidum::ui
             "lever, a button or a key stands show the empty recess, lamps unlit, the display dark. The picture fills\n"
             "the frame edge to edge, 2600 x 1272 pixels. Save as panel.png.\n\n"
             "--- 2: the knobs ---\n"
-            "For the panel you made: three knobs, each alone on a fully transparent ground, seen from straight above,\n"
+            "For the panel you made: two knobs, each alone on a fully transparent ground, seen from straight above,\n"
             "lit by the same light, POINTING STRAIGHT UP (its line at twelve o'clock), square pictures, the knob\n"
             "touching the edges: knob.png - a small silver knob with a milled rim and a black line (the six along the\n"
-            "top), 256 x 256; knob_big.png - the same kind, larger and heavier (TEMPO, VOLUME), 384 x 384;\n"
-            "knob_mod.png - a small black knob with a white line (the added controls), 256 x 256.\n\n"
+            "top), 256 x 256; knob_big.png - the same kind, larger and heavier (TEMPO, VOLUME), 384 x 384.\n\n"
             "--- 3: the levers ---\n"
             "A small metal slide switch seen from straight above, on a transparent ground, lit the same way.\n"
             "lever2.png: two frames stacked top to bottom in one picture 88 x 304 (each frame 88 x 152): the handle\n"
-            "at the bottom of its slot in the first frame, at the top in the second. lever3.png: three frames,\n"
-            "88 x 456: the handle at the bottom, in the middle, at the top.\n\n"
+            "at the bottom of its slot in the first frame, at the top in the second.\n\n"
             "--- 4: buttons and keys ---\n"
             "On a transparent ground, from straight above, lit the same way, each not pressed and pressed (the pressed\n"
             "one a little darker and lower, its shadow shorter): button_up.png / button_down.png - a flat light grey\n"
@@ -157,8 +155,7 @@ namespace acidum::ui
         {
             case Kind::Knob:    picture = &knob; break;
             case Kind::BigKnob: picture = bigKnob.valid() ? &bigKnob : &knob; break;
-            case Kind::ModKnob: picture = modKnob.valid() ? &modKnob : &knob; break;
-            case Kind::Lever:   picture = positionsOf (part) == 3 ? &lever3 : &lever2; break;
+            case Kind::Lever:   picture = &lever2; break;
             default:            break;
         }
         return picture != nullptr && picture->valid() ? picture : nullptr;
@@ -213,13 +210,12 @@ namespace acidum::ui
             if (e->hasTagName ("panel"))            skin->panel = image (*e, "image");
             else if (e->hasTagName ("knob"))        skin->knob = picture (*e);
             else if (e->hasTagName ("bigknob"))     skin->bigKnob = picture (*e);
-            else if (e->hasTagName ("modknob"))     skin->modKnob = picture (*e);
-            else if (e->hasTagName ("lever"))
+            else if (e->hasTagName ("lever") && e->getIntAttribute ("positions", 2) == 2)
             {
                 Picture p;
                 p.image = image (*e, "image");
-                p.frames = juce::jlimit (2, 3, e->getIntAttribute ("positions", 2));
-                (p.frames == 3 ? skin->lever3 : skin->lever2) = p;
+                p.frames = 2;
+                skin->lever2 = p;
             }
             else if (e->hasTagName ("button"))      { skin->buttonUp = image (*e, "up"); skin->buttonDown = image (*e, "down"); }
             else if (e->hasTagName ("whitekey"))    { skin->whiteUp = image (*e, "up"); skin->whiteDown = image (*e, "down"); }
@@ -291,21 +287,18 @@ namespace acidum::ui
         };
         knob ("knob", "knob.png", Kind::Knob);
         knob ("bigknob", "knob_big.png", Kind::BigKnob);
-        knob ("modknob", "knob_mod.png", Kind::ModKnob);
 
-        for (int positions = 2; positions <= 3; ++positions)
         {
-            const Part& part = sample (Kind::Lever, positions);
+            const Part& part = sample (Kind::Lever, 2);
             const Place box = part.place.withZeroOrigin();
-            const juce::String file = positions == 3 ? "lever3.png" : "lever2.png";
-            ok = save (drawn (box.getWidth(), box.getHeight() * (float) positions, [&] (juce::Graphics& g)
+            ok = save (drawn (box.getWidth(), box.getHeight() * 2.0f, [&] (juce::Graphics& g)
                        {
-                           for (int p = 0; p < positions; ++p)
+                           for (int p = 0; p < 2; ++p)
                                plain.drawLever (g, box.translated (0.0f, box.getHeight() * (float) p), part, p);
-                       }), folder.getChildFile (file)) && ok;
+                       }), folder.getChildFile ("lever2.png")) && ok;
             auto* e = xml.createNewChildElement ("lever");
-            e->setAttribute ("positions", positions);
-            e->setAttribute ("image", file);
+            e->setAttribute ("positions", 2);
+            e->setAttribute ("image", "lever2.png");
         }
 
         auto pressed = [&] (const char* tag, const juce::String& stem, Kind kind)
@@ -369,7 +362,7 @@ namespace acidum::ui
             e->setAttribute ("y", juce::String (part.place.getCentreY(), 1));
             e->setAttribute ("w", juce::String (part.place.getWidth(), 1));
             e->setAttribute ("h", juce::String (part.place.getHeight(), 1));
-            if (part.kind == Kind::Knob || part.kind == Kind::BigKnob || part.kind == Kind::ModKnob)
+            if (part.kind == Kind::Knob || part.kind == Kind::BigKnob)
                 e->setAttribute ("sweep", juce::String (kSweepDegrees, 0));
         }
         // the map of the parts: every part's place and name over the panel, for whoever draws
