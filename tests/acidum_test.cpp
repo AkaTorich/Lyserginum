@@ -343,29 +343,151 @@ namespace
 
     void profile()
     {
-        Engine engine;
-        engine.prepare (kRate);
-        Settings s;
-        s.resonance = 0.8;
-        engine.setSettings (s);
-        std::vector<float> block (512);
-        auto time = [&] (int blocks, bool play)
+        // a line of sixteenths at 140, every third note accented, every fourth slid into the next, in blocks of 128
+        struct Case { const char* name; Settings settings; };
+        Case cases[4];
+        cases[0].name = "plain settings          ";
+        cases[1].name = "full resonance and sweep";
+        cases[1].settings.resonance = 1.0; cases[1].settings.cutoff = 0.8; cases[1].settings.envMod = 1.0; cases[1].settings.accent = 1.0;
+        cases[2].name = "HI RESO, overdrive, FM  ";
+        cases[2].settings = cases[1].settings;
+        cases[2].settings.hiResonance = true; cases[2].settings.overdrive = 0.8; cases[2].settings.filterFm = 0.7; cases[2].settings.square = true;
+        cases[3].name = "wide range, muffler     ";
+        cases[3].settings = cases[1].settings;
+        cases[3].settings.wide = true; cases[3].settings.muffler = 2; cases[3].settings.cutoff = 1.0;
+
+        constexpr int kBlock = 128;
+        std::vector<float> block (kBlock);
+        const double blockSeconds = kBlock / kRate;
+        for (auto& c : cases)
         {
-            const auto start = std::chrono::steady_clock::now();
+            Engine engine;
+            engine.prepare (kRate);
+            engine.setSettings (c.settings);
+            const int stepLength = (int) (kRate * 60.0 / 140.0 / 4.0), gateLength = stepLength * 7 / 12;
+            double total = 0.0, worst = 0.0;
+            long position = 0;
+            const int blocks = (int) (8.0 * kRate / kBlock);
+            bool finite = true;
             for (int b = 0; b < blocks; ++b)
             {
                 std::vector<LineEvent> events;
-                if (play && b % 12 == 0)
-                    events = { line (0, LineEvent::kPitch, 2.0 + (b % 5) / 12.0), line (0, LineEvent::kGate, 1.0), line (300, LineEvent::kGate, 0.0) };
-                engine.render (block.data(), 512, events.data(), (int) events.size());
+                for (int i = 0; i < kBlock; ++i)
+                {
+                    const long at = position + i;
+                    const int step = (int) (at / stepLength), inStep = (int) (at % stepLength);
+                    const bool slid = step % 4 == 1, slidInto = (step - 1) % 4 == 1;
+                    if (inStep == 0)
+                    {
+                        events.push_back (line (i, LineEvent::kSlide, slidInto ? 1.0 : 0.0));
+                        events.push_back (line (i, LineEvent::kAccent, step % 3 == 0 ? 1.0 : 0.0));
+                        events.push_back (line (i, LineEvent::kPitch, 2.0 + ((step * 5) % 13) / 12.0));
+                        events.push_back (line (i, LineEvent::kGate, 1.0));
+                    }
+                    else if (inStep == gateLength && ! slid)
+                        events.push_back (line (i, LineEvent::kGate, 0.0));
+                }
+                engine.setSettings (c.settings);
+                const auto start = std::chrono::steady_clock::now();
+                engine.render (block.data(), kBlock, events.data(), (int) events.size());
+                const double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
+                total += seconds;
+                worst = std::max (worst, seconds);
+                for (float v : block)
+                    finite = finite && std::isfinite (v);
+                position += kBlock;
             }
-            const double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
-            return 100.0 * seconds / (blocks * 512 / kRate);
+            const auto& filter = engine.voice().filter();
+            std::printf ("%s: %5.2f %% of one core, the worst block %5.1f %%, %.2f solver passes a step, %ld steps unsolved%s\n", c.name,
+                         100.0 * total / (blocks * blockSeconds), 100.0 * worst / blockSeconds,
+                         filter.passes / (double) std::max (1L, filter.steps), filter.unsolved, finite ? "" : ", NOT A NUMBER in the output");
+        }
+
+        Engine engine;
+        engine.prepare (kRate);
+        engine.setSettings (Settings());
+        std::vector<float> big (512);
+        auto time = [&] (int blocks)
+        {
+            const auto start = std::chrono::steady_clock::now();
+            for (int b = 0; b < blocks; ++b)
+                engine.render (big.data(), 512, nullptr, 0);
+            return 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count() / (blocks * 512 / kRate);
         };
-        std::printf ("playing:        %.2f %% of one core\n", time (1500, true));
-        engine.render (block.data(), 512, nullptr, 0);
-        std::printf ("VCA shut:       %.2f %%\n", time (700, false));
-        std::printf ("silent:         %.4f %%\n", time (3000, false));
+        const LineEvent note[3] = { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0), line (400, LineEvent::kGate, 0.0) };
+        engine.render (big.data(), 512, note, 3);
+        engine.render (big.data(), 512, nullptr, 0);
+        engine.render (big.data(), 512, nullptr, 0);
+        std::printf ("after a note, the VCA shut: %.2f %%\n", time (600));
+        time (400);
+        std::printf ("silent:                     %.4f %%\n", time (3000));
+
+        // The whole plugin, as a host runs it: a line played from keys (accents by velocity, slides by overlap) while
+        // every preset of the memory is switched in turn, one every 64 blocks of 128
+        {
+            AcidumProcessor processor;
+            processor.setPlayConfigDetails (0, 2, kRate, kBlock);
+            processor.prepareToPlay (kRate, kBlock);
+            juce::AudioBuffer<float> buffer (2, kBlock);
+            const int count = processor.memory().presetCount();
+            const int stepLength = (int) (kRate * 60.0 / 140.0 / 4.0), gateLength = stepLength * 7 / 12, perPreset = 64;
+            double total = 0.0, worst = 0.0, heaviest = 0.0;
+            int worstPreset = 0, heaviestPreset = 0, lastNote = -1;
+            long position = 0;
+            bool finite = true;
+            for (int preset = 0; preset < count; ++preset)
+            {
+                processor.loadPreset (preset);
+                double own = 0.0;
+                for (int b = 0; b < perPreset; ++b)
+                {
+                    juce::MidiBuffer midi;
+                    for (int i = 0; i < kBlock; ++i)
+                    {
+                        const long at = position + i;
+                        const int step = (int) (at / stepLength), inStep = (int) (at % stepLength);
+                        const bool slid = step % 4 == 1;
+                        const int note = 36 + (step * 5) % 13;
+                        if (inStep == 0)
+                        {
+                            midi.addEvent (juce::MidiMessage::noteOn (1, note, (juce::uint8) (step % 3 == 0 ? 120 : 80)), i);
+                            if (lastNote >= 0 && lastNote != note)
+                                midi.addEvent (juce::MidiMessage::noteOff (1, lastNote), i);     // the slid note lets go
+                            lastNote = note;
+                        }
+                        else if (inStep == gateLength && ! slid && lastNote >= 0)
+                        {
+                            midi.addEvent (juce::MidiMessage::noteOff (1, lastNote), i);
+                            lastNote = -1;
+                        }
+                    }
+                    const auto start = std::chrono::steady_clock::now();
+                    processor.processBlock (buffer, midi);
+                    const double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
+                    total += seconds;
+                    own += seconds;
+                    if (seconds > worst)
+                    {
+                        worst = seconds;
+                        worstPreset = preset;
+                    }
+                    for (int i = 0; i < kBlock; ++i)
+                        finite = finite && std::isfinite (buffer.getSample (0, i));
+                    position += kBlock;
+                }
+                if (own > heaviest)
+                {
+                    heaviest = own;
+                    heaviestPreset = preset;
+                }
+            }
+            auto nameOf = [&] (int index) { const auto* p = processor.memory().presetAt (index); return p != nullptr ? p->name : juce::String(); };
+            std::printf ("the plugin, all %d presets switched while playing: %.2f %% of one core; the worst block %.1f %% (%s); "
+                         "the heaviest preset %.2f %% (%s)%s\n", count, 100.0 * total / (count * perPreset * blockSeconds),
+                         100.0 * worst / blockSeconds, nameOf (worstPreset).toRawUTF8(),
+                         100.0 * heaviest / (perPreset * blockSeconds), nameOf (heaviestPreset).toRawUTF8(),
+                         finite ? "" : "; NOT A NUMBER in the output");
+        }
     }
 
     // ---- raw measurements of the model: what the knobs do, in hertz and decibels ----

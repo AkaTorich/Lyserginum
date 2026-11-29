@@ -14,6 +14,9 @@ namespace acidum
         constexpr double kInv2Vt = 1.0 / (2.0 * kVt);
         constexpr double kQ19EmitterVolts = 5.56;          // Q19's and Q18's emitters at rest (service notes: 5.2 ... 5.8 V)
         constexpr double kQ18EmitterVolts = 4.36;
+        constexpr int kMaxPasses = 12;                     // of Newton's method on the four rungs
+        constexpr double kSolved = 1e-9;                   // volts left of the step's equations: a nanovolt
+        constexpr double kSmallStep = 2e-6;                // or a correction under this (Newton's next one is its square)
     }
 
     void DiodeLadder::prepare (double step)
@@ -68,6 +71,8 @@ namespace acidum
     void DiodeLadder::reset()
     {
         for (auto& v : v_) v = 0.0;
+        for (auto& v : before_) v = 0.0;
+        for (auto& v : earlier_) v = 0.0;
         for (auto& f : f_) f = 0.0;
         for (auto& x : xn_) x = 0.0;
         // C17 charged to the sawtooth's mean, as with the oscillator running
@@ -107,19 +112,22 @@ namespace acidum
         const double kfb = -in_.K[0][1] * g18_ * k0 * g19_;
 
         const double k1 = 1.0 / (2.0 * kC18), k = 1.0 / (2.0 * kC19);
-        double v1 = v_[0], v2 = v_[1], v3 = v_[2], v4 = v_[3];
+        // the search starts where the rungs would be if they went on moving as in the last two steps
+        double v1 = 3.0 * (v_[0] - before_[0]) + earlier_[0], v2 = 3.0 * (v_[1] - before_[1]) + earlier_[1];
+        double v3 = 3.0 * (v_[2] - before_[2]) + earlier_[2], v4 = 3.0 * (v_[3] - before_[3]) + earlier_[3];
         double f1 = 0, f2 = 0, f3 = 0, f4 = 0, vc = 0;
-        for (int it = 0; it < 12; ++it)
+        bool solved = false;
+        ++steps;
+        for (int it = 0; it < kMaxPasses; ++it)
         {
+            ++passes;
             const double vb = a0 * v4 + b0;
-            const double t21 = fastTanh (vb * kInv2Vt);
+            double t21, t0, t1, t2, t3, t4;
+            fastTanhPair (vb * kInv2Vt, (v2 - v1) * kInv2Vt, t21, t1);
+            fastTanhPair ((v3 - v2) * kInv2Vt, (v4 - v3) * kInv2Vt, t2, t3);
             vc = -a21_ * t21;
             const double vd = vin - kfb * vc;
-            const double t0 = fastTanh (vd * kInv2Vt);
-            const double t1 = fastTanh ((v2 - v1) * kInv2Vt);
-            const double t2 = fastTanh ((v3 - v2) * kInv2Vt);
-            const double t3 = fastTanh ((v4 - v3) * kInv2Vt);
-            const double t4 = fastTanh (-v4 * kInv2Vt);
+            fastTanhPair (vd * kInv2Vt, -v4 * kInv2Vt, t0, t4);
             f1 = (I * t1 - I * t0) * k1;
             f2 = (I * t2 - I * t1) * k;
             f3 = (I * t3 - I * t2) * k;
@@ -128,8 +136,11 @@ namespace acidum
             const double r2 = v2 - v_[1] - hh * (f_[1] + f2);
             const double r3 = v3 - v_[2] - hh * (f_[2] + f3);
             const double r4 = v4 - v_[3] - hh * (f_[3] + f4);
-            if (std::abs (r1) + std::abs (r2) + std::abs (r3) + std::abs (r4) < 1e-11)
+            if (std::abs (r1) + std::abs (r2) + std::abs (r3) + std::abs (r4) < kSolved)
+            {
+                solved = true;
                 break;
+            }
             const double d0 = I * (1.0 - t0 * t0) * kInv2Vt, d1 = I * (1.0 - t1 * t1) * kInv2Vt, d2 = I * (1.0 - t2 * t2) * kInv2Vt;
             const double d3 = I * (1.0 - t3 * t3) * kInv2Vt, d4 = I * (1.0 - t4 * t4) * kInv2Vt;
             const double dVd4 = kfb * a21_ * (1.0 - t21 * t21) * kInv2Vt * a0;
@@ -152,6 +163,19 @@ namespace acidum
             v2 += x2;
             v3 += x3;
             v4 += x4;
+            // a correction this small leaves nothing worth another pass
+            if (std::abs (x1) + std::abs (x2) + std::abs (x3) + std::abs (x4) < kSmallStep)
+            {
+                solved = true;
+                break;
+            }
+        }
+        if (! solved)
+            ++unsolved;
+        for (int i = 0; i < 4; ++i)
+        {
+            earlier_[i] = before_[i];
+            before_[i] = v_[i];
         }
         v_[0] = v1; v_[1] = v2; v_[2] = v3; v_[3] = v4;
         f_[0] = f1; f_[1] = f2; f_[2] = f3; f_[3] = f4;

@@ -11,7 +11,7 @@
 // The pitch itself is taken as exact (the converter is trimmed to 1 V per octave).
 #pragma once
 
-#include "parts.h"
+#include "circuit_math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -66,14 +66,14 @@ namespace acidum
                 double w = (junction_ > 0.0 && junction_ < limit) ? junction_ : limit;
                 for (int i = 0; i < 50; ++i)
                 {
-                    const double e = std::exp (w);
+                    const double e = fastExp (w);
                     const double dw = (rp * is * (e - 1.0) + kVt * w - across) / (rp * is * e + kVt);
                     w = std::min (w - dw, limit);
                     if (std::abs (dw) < 1e-10)
                         break;
                 }
                 junction_ = w;
-                ib = is * (std::exp (w) - 1.0);
+                ib = is * (fastExp (w) - 1.0);
             }
             const double base = open + ib * rp;
             c10_ += h * (saw - c10_ - base) / (kR34 * kC10);

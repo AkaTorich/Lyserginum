@@ -7,15 +7,108 @@
 #include <algorithm>
 #include <cmath>
 
+#if defined (_M_X64) || defined (__SSE2__)
+ #include <emmintrin.h>
+#endif
+
 namespace acidum
 {
-    // tanh through one exponential: the ladder asks for it millions of times a second
+    // The exponential, asked for millions of times a second by the junctions of the model. The argument is split
+    // into a power of two, one of 64 steps of a 64th of an octave (a table) and a remainder under ln 2 / 128, whose
+    // exponential is a short polynomial. Right to a few parts in 1e11: far finer than any part value here.
+    struct ExpTable
+    {
+        double step[64];
+        ExpTable()
+        {
+            for (int i = 0; i < 64; ++i)
+                step[i] = std::exp2 (i / 64.0);
+        }
+    };
+    inline const ExpTable kExpTable;
+
+    inline double fastExp (double x)
+    {
+        x = std::clamp (x, -700.0, 700.0);
+        const double scaled = x * 92.33248261689366;            // 64 / ln 2
+        const int n = (int) (scaled + (scaled >= 0.0 ? 0.5 : -0.5));
+        const double r = (x - n * 0.01083042469326755963) - n * 2.9815648332352628e-12;    // ln 2 / 64, in two parts
+        const double p = 1.0 + r + r * r * (0.5 + r * (1.0 / 6.0));
+        union { double d; long long i; } two;
+        two.i = (long long) ((n >> 6) + 1023) << 52;
+        return p * kExpTable.step[n & 63] * two.d;
+    }
+
+    // The logarithm of a positive number, the same way: the exponent, one of 128 steps of the mantissa (a table),
+    // and a short series for what is left.
+    struct LogTable
+    {
+        double inverse[128], log[128];
+        LogTable()
+        {
+            for (int i = 0; i < 128; ++i)
+            {
+                const double middle = 1.0 + (i + 0.5) / 128.0;
+                inverse[i] = 1.0 / middle;
+                log[i] = std::log (middle);
+            }
+        }
+    };
+    inline const LogTable kLogTable;
+
+    inline double fastLog (double x)
+    {
+        union { double d; long long i; } u;
+        u.d = x;
+        const int exponent = (int) ((u.i >> 52) & 0x7ff) - 1023;
+        const int j = (int) ((u.i >> 45) & 127);
+        u.i = (u.i & 0x000fffffffffffffLL) | 0x3ff0000000000000LL;
+        const double t = u.d * kLogTable.inverse[j] - 1.0;          // under 1 / 256 either way
+        return exponent * 0.6931471805599453 + kLogTable.log[j] + t * (1.0 - t * (0.5 - t * (1.0 / 3.0)));
+    }
+
+    inline double fastLog1p (double x)
+    {
+        return std::abs (x) < 1e-4 ? x * (1.0 - 0.5 * x) : fastLog (1.0 + x);
+    }
+
+    // tanh through one exponential
     inline double fastTanh (double x)
     {
         if (x > 18.0) return 1.0;
         if (x < -18.0) return -1.0;
-        const double e = std::exp (2.0 * x);
+        const double e = fastExp (2.0 * x);
         return (e - 1.0) / (e + 1.0);
+    }
+
+    // Two at once, the same arithmetic side by side: the filter asks for six at every pass of its solver
+    inline void fastTanhPair (double a, double b, double& ta, double& tb)
+    {
+       #if defined (_M_X64) || defined (__SSE2__)
+        const __m128d limit = _mm_set1_pd (18.0);
+        __m128d x = _mm_set_pd (b, a);
+        x = _mm_max_pd (_mm_min_pd (x, limit), _mm_sub_pd (_mm_setzero_pd(), limit));
+        x = _mm_add_pd (x, x);
+        const __m128d scaled = _mm_mul_pd (x, _mm_set1_pd (92.33248261689366));
+        const __m128i n = _mm_cvtpd_epi32 (scaled);                         // to the nearest whole number
+        const __m128d nd = _mm_cvtepi32_pd (n);
+        const __m128d r = _mm_sub_pd (_mm_sub_pd (x, _mm_mul_pd (nd, _mm_set1_pd (0.01083042469326755963))),
+                                      _mm_mul_pd (nd, _mm_set1_pd (2.9815648332352628e-12)));
+        const __m128d half = _mm_set1_pd (0.5), one = _mm_set1_pd (1.0);
+        const __m128d p = _mm_add_pd (_mm_add_pd (one, r),
+                                      _mm_mul_pd (_mm_mul_pd (r, r), _mm_add_pd (half, _mm_mul_pd (r, _mm_set1_pd (1.0 / 6.0)))));
+        const int n0 = _mm_cvtsi128_si32 (n), n1 = _mm_cvtsi128_si32 (_mm_srli_si128 (n, 4));
+        union { double d; long long i; } two0, two1;
+        two0.i = (long long) ((n0 >> 6) + 1023) << 52;
+        two1.i = (long long) ((n1 >> 6) + 1023) << 52;
+        const __m128d e = _mm_mul_pd (p, _mm_set_pd (kExpTable.step[n1 & 63] * two1.d, kExpTable.step[n0 & 63] * two0.d));
+        const __m128d t = _mm_div_pd (_mm_sub_pd (e, one), _mm_add_pd (e, one));
+        ta = _mm_cvtsd_f64 (t);
+        tb = _mm_cvtsd_f64 (_mm_unpackhi_pd (t, t));
+       #else
+        ta = fastTanh (a);
+        tb = fastTanh (b);
+       #endif
     }
 
     // A taper A pot: `half` of the track at half rotation
@@ -40,22 +133,26 @@ namespace acidum
         const double Is = part::kDiodeIs;
         if (U <= 0.0)
         {
-            const double e = std::exp (std::max (U / nvt, -60.0));
+            const double e = fastExp (std::max (U / nvt, -60.0));
             slope = Is * e / nvt;
             w = -1.0;
             return Is * (e - 1.0);
         }
-        const double wMax = std::min (U / nvt, std::log1p (U / (Rs * Is)));
+        // the answer lies under both U / nvt and log (1 + U / (Rs Is)); with a guess kept from the last solve the
+        // first bound is enough, without one the search starts from the lower of the two
+        double wMax = U / nvt;
+        if (! (w > 0.0 && w < wMax))
+            wMax = std::min (wMax, fastLog1p (U / (Rs * Is)));
         double x = (w > 0.0 && w < wMax) ? w : wMax;
         for (int k = 0; k < 50; ++k)
         {
-            const double ex = std::exp (x);
+            const double ex = fastExp (x);
             const double dx = (Rs * Is * (ex - 1.0) + nvt * x - U) / (Rs * Is * ex + nvt);
             x = std::min (x - dx, wMax);
-            if (std::abs (dx) < 1e-10)
+            if (std::abs (dx) < 1e-9)
                 break;
         }
-        const double ex = std::exp (x);
+        const double ex = fastExp (x);
         slope = 1.0 / (Rs + nvt / (Is * ex));
         w = x;
         return Is * (ex - 1.0);

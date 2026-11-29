@@ -16,9 +16,11 @@ namespace acidum::fit
     constexpr double kVeb10RefI = 8.79e-6;        // R73's current with CUT OFF at half
     constexpr double kExpGain = 1.0118;           // Q11 / Q10 current ratio
     constexpr double kV561 = 3.26;                // Q9's emitter at rest
-    constexpr double kTM3Set = 500e3 * 0.318084716796875;   // the FREQ trimmer as set for 500 Hz at CUT OFF half
     constexpr double kTM5Set = 5e3 * 0.05665595364634864;   // the WIDTH trimmer as set for 1 octave per volt
-    constexpr double kCutoffTaper = 0.2;          // CUT OFF as fitted in the kits: 20 % of the track at half
+    // CUT OFF is a taper B pot on the schematic: a straight track (the clone's kits fitted another, which is why
+    // its model had a bent one). The FREQ trimmer TM3 is not a number here: it is found as the service notes set
+    // it, for the filter ringing at 500 Hz (2 ms) with CUT OFF at half (control_path.cpp).
+    constexpr double kCutoffTaper = 0.5;
     constexpr double kTaperA = 0.2;               // a taper A pot: 20 % of the track at half rotation
 
     // The MEG's output follower (Q41, Q40 against Q39)
@@ -29,8 +31,6 @@ namespace acidum::fit
     constexpr double kD26Drop = 0.512;            // D26 under R117's bias
 
     constexpr double kV69 = 0.598;                // IC15's control input, which Q31 and D27 feed: one junction above ground
-    constexpr double kMixGain = 1.557;            // the mixer's gain to the line output
-    constexpr double kMixerCeiling = 6.0;         // volts at which the mixer runs out of swing
     constexpr double kLowC = 65.41;               // the pitch at 2.000 V
 
     // Sequencer timing (R. Whittle's measurements, docs/sources/devilfish/303-slide.html): a step is six clock pulses,
@@ -40,11 +40,10 @@ namespace acidum::fit
 
 namespace acidum::line
 {
-    // The instrument keeps a plain note far under its mixer's ceiling, so that an accent has room: a plain note
-    // comes out near -18 dB of the ceiling and an accented one three and a half times louder. A plugin is expected
-    // hotter, so the output is raised after the mixer by as much as leaves an accent whole at VOLUME 7.5; what an
-    // accent sends past full scale at a higher VOLUME is rounded off.
-    constexpr double kTrim = 2.5;
+    // The mixer's output volts that make digital full scale. The mixer itself (voice.cpp) rests at about 4 V and
+    // can fall those 4 V and rise nearly 8: an accented note at a high VOLUME is cut on one side first, as on the
+    // instrument. A plain note is under a volt, so full scale is put at 3 V; what passes it is rounded off.
+    constexpr double kFullScaleVolts = 3.0;
 }
 
 namespace acidum::mod

@@ -105,6 +105,13 @@ namespace acidum::part
     constexpr double kC38 = 1e-6;
     constexpr double kVR8 = 50e3;                 // VOLUME, taper A
 
+    // ---- the mixer: Q34 with its base on the 5.333 V reference takes the inputs at its emitter, Q33 gives the
+    // output across R160 and feeds it back through R153 ----
+    constexpr double kR153 = 100e3;               // the feedback
+    constexpr double kR154 = 100e3;               // Q34's collector load, across Q33's base and emitter
+    constexpr double kR155 = 47e3;                // from VOLUME's wiper
+    constexpr double kR160 = 10e3;                // the output's load to ground
+
     // ---- VCO: the timing capacitor, its buffer, and Q8 that makes the square out of the sawtooth ----
     constexpr double kC33 = 0.01e-6;              // discharged by the exponential converter, snapped back by Q25 / Q27
     constexpr double kR105 = 10e3;                // the source resistor of the buffer Q28 (2SK30)

@@ -17,6 +17,18 @@ namespace acidum
         // the VEG's current is nothing once C42 has filled this far: the gate less D35's and Q31's drops
         constexpr double kVegCeiling = kRail - kDiodeDrop - 0.58;
 
+        // The FREQ trimmer TM3 as the service notes set it: with CUT OFF at half the filter rings at 500 Hz, which
+        // is R73 carrying fit::kVeb10RefI with Q9's emitter at rest
+        double trimmedTM3()
+        {
+            double ras, rse;
+            potHalves (kVR3, taperA (0.5, fit::kCutoffTaper), ras, rse);
+            const double r3 = ras + kR47;
+            const double rp = 1.0 / (1.0 / r3 + 1.0 / rse);
+            const double vth = (fit::kV561 / r3 + kVcc / rse) * rp;
+            return std::clamp ((vth - fit::kV561 - fit::kVeb10) / fit::kVeb10RefI - rp - kR73, 0.0, kTM3);
+        }
+
         // R73's current for a CUT OFF position, with the summing node at v134 and Q9's emitter at v561
         double r73Current (double knob, double v561, double v134, double guess)
         {
@@ -25,11 +37,11 @@ namespace acidum
             const double r3 = ras + kR47;
             const double rp = 1.0 / (1.0 / r3 + 1.0 / rse);
             const double vth = (v561 / r3 + kVcc / rse) * rp;
-            const double rt = rp + fit::kTM3Set + kR73;
+            const double rt = rp + trimmedTM3() + kR73;
             double i = guess;
             for (int k = 0; k < 8; ++k)
             {
-                const double v147 = v134 + fit::kVeb10 + kVt * std::log (std::max (i, 1e-9) / fit::kVeb10RefI);
+                const double v147 = v134 + fit::kVeb10 + kVt * fastLog (std::max (i, 1e-9) / fit::kVeb10RefI);
                 i = (vth - v147) / rt;
             }
             return i;
@@ -39,7 +51,7 @@ namespace acidum
         // it, so the step is taken in closed form (a plain step would overshoot)
         double junctionDrain (double volts, double current, double h, double capacitance)
         {
-            return volts - kVt * std::log1p (current * h / (capacitance * kVt));
+            return volts - kVt * fastLog1p (current * h / (capacitance * kVt));
         }
     }
 
@@ -49,7 +61,7 @@ namespace acidum
         // RANGE WIDE stretches CUT OFF's span of current about its middle until the top is that much higher
         const double top = r73Current (1.0, fit::kV561, fit::kV561, 8e-6);
         const double middle = r73Current (0.5, fit::kV561, fit::kV561, 8e-6);
-        wideExponent_ = 1.0 + mod::kWideCutoffOctaves * std::log (2.0) / std::log (top / middle);
+        wideExponent_ = 1.0 + mod::kWideCutoffOctaves * fastLog (2.0) / fastLog (top / middle);
         setSettings (settings_);
         reset();
     }
@@ -84,15 +96,15 @@ namespace acidum
         potHalves (kVR3, taperA (s.cutoff, fit::kCutoffTaper), ras3, rse3_);
         r3_ = ras3 + kR47;
         rp3_ = 1.0 / (1.0 / r3_ + 1.0 / rse3_);
-        rt3_ = rp3_ + fit::kTM3Set + kR73;
+        rt3_ = rp3_ + trimmedTM3() + kR73;
 
         const double slideTau = (kRslide + mod::kSlidePot * s.slideTime) * kC35;
-        slideStep_ = 1.0 - std::exp (-h_ / slideTau);
+        slideStep_ = 1.0 - fastExp (-h_ / slideTau);
         const double softTau = mod::kSoftAttackMin * std::pow (mod::kSoftAttackMax / mod::kSoftAttackMin, s.softAttack);
-        softStep_ = 1.0 - std::exp (-h_ / softTau);
+        softStep_ = 1.0 - fastExp (-h_ / softTau);
 
         // AMP DECAY: below the middle a smaller R123 (the note dies sooner), above it C42 is kept from filling
-        const double stock = kR123 * kC42 * std::log (kVcc / (kVcc - kVegCeiling));     // the stock time to silence
+        const double stock = kR123 * kC42 * fastLog (kVcc / (kVcc - kVegCeiling));     // the stock time to silence
         if (s.ampDecay <= 0.5)
         {
             r123_ = kR123 * mod::kAmpDecayMin * std::pow (stock / mod::kAmpDecayMin, s.ampDecay * 2.0) / stock;
@@ -173,8 +185,14 @@ namespace acidum
         }
         // Q36: C72 across its base and emitter fills through R143 and empties through R142 and the base itself
         c72_ += h * (i143 - c72_ / kR142) / kC72;
-        c72_ = junctionDrain (c72_, kIsSmall / kBetaPnp * std::exp (c72_ / kVt), h, kC72);
-        gateVolts_ = std::min (kIsSmall * std::exp (c72_ / kVt) * kR145, kRail);
+        if (c72_ > 0.3)
+        {
+            const double e = fastExp (c72_ / kVt);
+            c72_ = junctionDrain (c72_, kIsSmall / kBetaPnp * e, h, kC72);
+            gateVolts_ = std::min (kIsSmall * e * kR145, kRail);
+        }
+        else
+            gateVolts_ = 0.0;                       // under 0.3 V the junction passes picoamperes: Q36 is off
 
         // Q38's collector while the pulse lasts: as high as its base current lets its loads go
         double strike = 0.0;
@@ -202,7 +220,7 @@ namespace acidum
         const double discharge = accent_ ? dischargeAccent_ : dischargeNormal_;
         {
             double slope;
-            const double v50 = kNvt * std::log1p ((kI117 + iDischarge_) / kDiodeIs);
+            const double v50 = kNvt * fastLog1p ((kI117 + iDischarge_) / kDiodeIs);
             iDischarge_ = std::max (diodeSeries (v46_ - v50, discharge, 2.0 * kNvt, wDischarge_, slope), 0.0);
             double charge = 0.0;
             if (strike > 0.0)
@@ -214,7 +232,8 @@ namespace acidum
         }
         {
             const double x = (v46_ - fit::kMegDrop) / fit::kMegSoft;
-            v53_ = fit::kMegMin + fit::kMegSoft * (x > 30.0 ? x : std::log1p (std::exp (x)));
+            // log (1 + e^x): x itself far above nought, e^x far below it
+            v53_ = fit::kMegMin + fit::kMegSoft * (x > 30.0 ? x : x < -20.0 ? fastExp (x) : fastLog1p (fastExp (x)));
         }
 
         // ---- VEG: the pulse through D36 and R134 fills C41 at Q32's base; Q32 (R130 in its emitter, R132 in its
@@ -233,12 +252,12 @@ namespace acidum
                     for (int k = 0; k < 22; ++k)
                     {
                         const double mid = 0.5 * (lo + hi);
-                        const double e = kIsSmall * std::exp (mid / kVt);
+                        const double e = kIsSmall * fastExp (mid / kVt);
                         (mid + kR130 * (std::min (e, room) + e / kBetaNpn) > c41_ ? hi : lo) = mid;
                     }
                     vbe = lo;
                 }
-                const double e = kIsSmall * std::exp (vbe / kVt);
+                const double e = kIsSmall * fastExp (vbe / kVt);
                 ic32 = std::min (e, room);
                 c41_ = junctionDrain (c41_, e / kBetaNpn, h, kC41);
             }
@@ -260,7 +279,11 @@ namespace acidum
         const double vth7 = accent_ ? v53_ * k7On_ : 0.0;
         double a = v35_, c = v152_, e = v34_;
         double i24 = 0.0, g24 = 0.0, i27 = 0.0, g27 = 0.0;
-        for (int it = 0; it < 30; ++it)
+        // with no accent and the network run down, both diodes are shut and what is left is plain resistors
+        const bool atRest = ! accent_ && v35_ < 1e-3 && v34_ < 1e-3;
+        if (atRest)
+            c = (v134_ / kR72 + v161_ / rbd_) / (1.0 / kR72 + 1.0 / rbd_);
+        for (int it = 0; it < 30 && ! atRest; ++it)
         {
             if (sweep)
             {
@@ -279,6 +302,8 @@ namespace acidum
             a += da;
             c += (-fc - jca * da) / jcc;
             e += (-fe - jea * da) / jee;
+            if (std::abs (da) < 1e-10)
+                break;
         }
         v161_ += (c - v161_) / rbd_ * (h / c13_);
         v35_ = a;
@@ -304,15 +329,15 @@ namespace acidum
         double i = iR73_;
         for (int it = 0; it < 2; ++it)
         {
-            const double v147 = v134_ + fit::kVeb10 + kVt * std::log (std::max (i, 1e-9) / fit::kVeb10RefI);
+            const double v147 = v134_ + fit::kVeb10 + kVt * fastLog (std::max (i, 1e-9) / fit::kVeb10RefI);
             i = (vth3 - v147) / rt3_;
         }
         iR73_ = i;
         double iq10 = std::max (i, 1e-9);
         if (settings_.wide)
-            iq10 = fit::kVeb10RefI * std::pow (iq10 / fit::kVeb10RefI, wideExponent_);
+            iq10 = fit::kVeb10RefI * fastExp (wideExponent_ * fastLog (iq10 / fit::kVeb10RefI));
         // Q11's collector current is K * I(Q10) * exp(Vs / Vt), and I(Q10) is R73's current less Q11's base current
-        const double ke = fit::kExpGain * std::exp (vs / kVt);
+        const double ke = fit::kExpGain * fastExp (vs / kVt);
         double ladder = ke * iq10 / (1.0 + ke / kBetaNpn);
 
         // Q9 sinks the CUT OFF divider, the ENV MOD path, R71, Q10 and Q11: its Veb, and so its emitter, follow
@@ -322,7 +347,7 @@ namespace acidum
         const double iE9 = std::max (i47 + i61 + vs / kR71 + i + ladder, 1e-6);
         const double rBase = kR64 * kR65 / (kR64 + kR65);
         v561_ = kVref / 2.0 + rBase * iE9 / (kBetaQ9 + 1.0)
-            + kVt * std::log (iE9 * kBetaQ9 / (kBetaQ9 + 1.0) / (kIsQ9 * (1.0 + v561 / kVafQ9)));
+            + kVt * fastLog (iE9 * kBetaQ9 / (kBetaQ9 + 1.0) / (kIsQ9 * (1.0 + v561 / kVafQ9)));
 
         // ---- slide: the pitch voltage reaches the oscillator through the slide capacitor while SLIDE is on
         if (slide_)

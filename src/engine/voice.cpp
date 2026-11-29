@@ -14,6 +14,10 @@ namespace acidum
         constexpr double kOtaLoad = (kR127 + kR129) * kR128 / (kR127 + kR129 + kR128);
         // TUNING: VR2 (0 ... 5.333 V) through R118 against R106 + the WIDTH trimmer at the exponential converter
         constexpr double kTuneOctavesPerVolt = (kR106 + fit::kTM5Set) / kR118;
+        // the mixer's rest: Q34's emitter less the drop in R153 of its collector current (a junction's worth across R154)
+        constexpr double kMixerFall = (kVref - 0.6) - 0.6 / kR154 * kR153;
+        constexpr double kMixerRise = (kVcc - kVceSat) - kMixerFall;
+        constexpr double kMixerKnee = 0.2;                 // volts over which a transistor's end stop comes on
         constexpr double kSleepCurrent = 1e-11;            // a VCA control current under this is a shut VCA
         constexpr int kSleepAfter = 64;                    // samples of a shut VCA before the filter stops
     }
@@ -78,7 +82,9 @@ namespace acidum
         ladder_.setLoop (scale, s.hiResonance ? mod::kHiResonance : 1.0);
         ladder_.setResonance (s.resonance);
 
-        outputGain_ = taperA (s.volume, fit::kTaperA) * fit::kMixGain / fit::kMixerCeiling;
+        // VOLUME's wiper feeds the mixer through R155; the mixer's gain is its feedback R153 over that path
+        const double wiper = taperA (s.volume, fit::kTaperA);
+        outputGain_ = wiper * kR153 / (kR155 + wiper * (1.0 - wiper) * kVR8);
         tuneOctaves_ = (s.tune - 0.5) * kVref * kTuneOctavesPerVolt;
         fmDepth_ = s.filterFm * mod::kFmOctavesPerVolt * std::log (2.0);
         mufflerLevel_ = s.muffler == 1 ? mod::kMufflerSoftVolts : s.muffler == 2 ? mod::kMufflerHardVolts : 0.0;
@@ -103,7 +109,7 @@ namespace acidum
             control_.step();
             const double i1 = control_.ladderCurrent(), ia = control_.vcaCurrent();
             lastCurrent_ = i1;
-            const double f = fit::kLowC * std::exp2 (control_.pitchVolts() - 2.0 + tuneOctaves_);
+            const double f = fit::kLowC * fastExp ((control_.pitchVolts() - 2.0 + tuneOctaves_) * 0.6931471805599453);
 
             quiet_ = ia < kSleepCurrent ? std::min (quiet_ + 1, 1 << 20) : 0;
             if (quiet_ > kSleepAfter)
@@ -123,7 +129,7 @@ namespace acidum
                 {
                     double current = i0 + (i1 - i0) * ((double) s / os);
                     if (fmDepth_ > 0.0)           // FILTER FM: the VCA's output moves the cutoff
-                        current = std::min (current * std::exp (std::clamp (fmDepth_ * vcaVolts_, -4.0, 4.0)), mod::kMaxLadderCurrent);
+                        current = std::min (current * fastExp (std::clamp (fmDepth_ * vcaVolts_, -4.0, 4.0)), mod::kMaxLadderCurrent);
                     ladder_.step (oscillator_.step (f, h_, settings_.square), current);
                     // IC15: its control current times tanh of its input, into the load at its output
                     double v = ia * kOtaLoad * fastTanh (ladder_.vcaInput() * kInv2Vt);
@@ -151,12 +157,14 @@ namespace acidum
             const double lp = vv + s38_;
             s38_ = lp + vv;
             double y = (acc - lp) * outputGain_;
-            // the mixer runs out of swing: a soft limit above 0.7 of its ceiling, with the same slope at the knee
-            const double ay = std::abs (y);
-            if (ay > 0.7)
-                y = (y < 0.0 ? -1.0 : 1.0) * (0.7 + 0.3 * fastTanh ((ay - 0.7) / 0.3));
+            // the mixer's output rests where Q34's emitter (a junction under the 5.333 V reference) less the drop of
+            // its collector current in R153 puts it, about 4 V: it can fall to nought and rise to the rail, no further
+            if (y < -kMixerFall + kMixerKnee)
+                y = -kMixerFall + kMixerKnee * (1.0 + fastTanh ((y + kMixerFall - kMixerKnee) / kMixerKnee));
+            else if (y > kMixerRise - kMixerKnee)
+                y = kMixerRise - kMixerKnee * (1.0 - fastTanh ((y - kMixerRise + kMixerKnee) / kMixerKnee));
             // the plugin's line level (calibration.h, line::), and full scale never passed
-            y *= line::kTrim;
+            y /= line::kFullScaleVolts;
             const double al = std::abs (y);
             if (al > 0.9)
                 y = (y < 0.0 ? -1.0 : 1.0) * (0.9 + 0.1 * fastTanh ((al - 0.9) / 0.1));

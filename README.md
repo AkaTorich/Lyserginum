@@ -153,10 +153,16 @@ How the model follows the circuit:
 - The slow part (`control_path.*`): C62 struck through D37 and discharged through R138 and DECAY; the accent through
   ACCENT, D24, R46 and RESONANCE's second section with C13; CUT OFF, ENV MOD and the accent summed at Q10 / Q11, which
   turn them into the ladder's current; the volume envelope as the VCA's control current; the slide's 100 k and 0.22 uF.
+- CUT OFF is a taper B pot on the schematic, a straight track, and the FREQ trimmer is found as the service notes
+  set it (CUT OFF at half, RESONANCE full, ENV MOD least: the filter rings at 500 Hz). So the knob alone moves the
+  filter from about 110 Hz to about 920 Hz; the envelope takes it from there up to forty times higher.
+- The mixer (`voice.cpp`): VOLUME's wiper feeds it through R155, its gain is R153 over that path, and its output
+  rests at about 4 V, so it can fall 4 V and rise nearly 8: an accented note at a high VOLUME is cut on one side
+  first, as on the instrument.
 - Not computed from parts: the exponential converter (the pitch is exact, 1 V per octave, no drift); the reset
   switch's own timing (only how long it holds the top, a device figure in `parts.h`, as are the JFET's and the
-  transistors' figures); IC15, taken as an ideal transconductance amplifier; the mixer, taken as its gain and a soft
-  limit at its ceiling; the cutoff converter's operating point and the MEG's output follower (`fit::`).
+  transistors' figures); IC15, taken as an ideal transconductance amplifier (its input pair's tanh and its
+  control current); the cutoff converter's operating point and the MEG's output follower (`fit::`).
 
 ## What is where
 
@@ -198,7 +204,17 @@ How the model follows the circuit:
 The window keeps the panel as one still picture and repaints only the control that changed, fifteen times a second
 at most. The sound: while a note plays, the filter is solved at four times the output rate; when the VCA has shut,
 the oscillator and filter are no longer computed (only the oscillator's phase moves); once the envelopes have run out
-nothing is computed at all. `AcidumTest --profile` prints the three figures.
+nothing is computed at all.
+
+`AcidumTest --profile` measures it as a host would load it: a line of sixteenths at 140 with accents and slides, in
+blocks of 128, in four settings (plain; full resonance and sweep; HI RESO with overdrive and FM; wide range with the
+muffler), then the whole plugin with every preset of the memory switched in turn while it plays. It prints the
+average, the worst single block and how many passes the filter's solver took. As measured on the author's machine:
+3.5 % of one core at plain settings, 4.7 to 6.7 % in the hard ones, 4.5 % over all 256 presets (the heaviest 7.5 %),
+1.3 % after a note while the envelope runs out, nothing in silence. What keeps it there without touching the model:
+the exponentials and logarithms of the junctions come from tables with a short series (right to parts in 1e11), the
+six tanh of a solver pass are computed two at a time, the solver starts from where the rungs were heading and stops
+when its correction falls under two microvolts, and parts of the control path that are at rest are not recomputed.
 
 ## Building
 

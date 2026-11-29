@@ -34,6 +34,9 @@ namespace acidum
         // The gain round the resonance loop where its phase is zero: 1 is the edge of self-oscillation
         double loopGain (double ladderCurrent) const;
 
+        // For the checks: how hard the solver worked
+        long steps = 0, passes = 0, unsolved = 0;
+
     private:
         double analyse (double hertz, double ladderCurrent, std::complex<double>& loop) const;
         void rebuildInput();
@@ -45,6 +48,7 @@ namespace acidum
         SteppedNetwork tap_, in_;
 
         double v_[4] = {}, f_[4] = {};                     // the rungs' voltages and their last derivatives
+        double before_[4] = {}, earlier_[4] = {};          // the rungs' voltages one and two steps earlier
         double xi_[3] = {}, ui1_ = 0, ui2_ = 0;            // C17, C16, C23 and the input network's last inputs
         double xn_[5] = {}, u144_ = 0;                     // C14, C15, C21, C20, C22 and Q19's last output
         double s25_ = 0;

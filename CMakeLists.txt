@@ -55,7 +55,8 @@ function(acidum_common target)
     target_link_libraries(${target} PRIVATE ${ACIDUM_MODULES} AcidumData AcidumFonts
         juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
     if(MSVC)
-        target_compile_options(${target} PRIVATE /MP /bigobj /W3 /wd4100 /wd4244 /wd4267 /wd4305)
+        # /fp:fast as in Wanderer: the circuit model is arithmetic from end to end
+        target_compile_options(${target} PRIVATE /MP /fp:fast /bigobj /W3 /wd4100 /wd4244 /wd4267 /wd4305)
     endif()
 endfunction()
 
