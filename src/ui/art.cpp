@@ -1,5 +1,7 @@
 #include "art.h"
 
+#include <map>
+
 #if __has_include (<LyserginumFonts.h>)
  #include <LyserginumFonts.h>
  #define LYSERGINUM_HAS_FONTS 1
@@ -71,7 +73,14 @@ namespace lyserginum::ui
             if (const auto* look = current->lookOf (part))
                 if (look->hasSweep)
                     return look->sweep;
-        return kSweepDegrees;
+        return part.kind == Kind::Selector ? selectorSweep (part) : kSweepDegrees;
+    }
+
+    float Art::selectorSweep (const Part& part)
+    {
+        // MODE's four positions stand wide apart, so their long names have room; the seven tracks 30 degrees apart
+        const int positions = positionsOf (part);
+        return positions == 4 ? 270.0f : 30.0f * (float) juce::jmax (1, positions - 1);
     }
 
     // ---- the still picture ----
@@ -175,11 +184,79 @@ namespace lyserginum::ui
                         caption (part.label, centre.x + 10.0f, part.param == kWave ? at.getY() - 12.0f : at.getBottom() + 13.0f, 8.5f, print);
                     break;
                 }
+                case Kind::Selector:
+                {
+                    // the positions round it, its name over it
+                    const auto names = choicesOf (part.param);
+                    const int positions = names.size();
+                    const float sweepAll = selectorSweep (part), radius = at.getWidth() * 0.5f;
+                    caption (part.label, centre.x, at.getY() - 52.0f, 10.0f, print);
+                    g.setColour (print);
+                    for (int p = 0; p < positions; ++p)
+                    {
+                        const float a = (((float) p / (float) juce::jmax (1, positions - 1)) - 0.5f) * sweepAll * kPi / 180.0f;
+                        g.drawLine (centre.x + std::sin (a) * (radius + 2.0f), centre.y - std::cos (a) * (radius + 2.0f),
+                                    centre.x + std::sin (a) * (radius + 7.0f), centre.y - std::cos (a) * (radius + 7.0f), 1.3f);
+                        const float out = part.param == kTrack ? 16.0f : 22.0f;
+                        const auto at2 = centre.translated (std::sin (a) * (radius + out), -std::cos (a) * (radius + out));
+                        caption (names[p].toUpperCase(), at2.x, at2.y, part.param == kTrack ? 9.0f : 7.0f, print);
+                    }
+                    if (part.param == kTrack)
+                    {
+                        // the pattern groups the tracks use: I (1, 2), II (3, 4), III (5, 6), IV (7)
+                        const char* const groups[4] = { "I", "II", "III", "IV" };
+                        const float middles[4] = { 0.5f, 2.5f, 4.5f, 6.0f };
+                        for (int i = 0; i < 4; ++i)
+                        {
+                            const float a = ((middles[i] / 6.0f) - 0.5f) * sweepAll * kPi / 180.0f;
+                            const auto at2 = centre.translated (std::sin (a) * (radius + 32.0f), -std::cos (a) * (radius + 32.0f));
+                            caption (groups[i], at2.x, at2.y, 8.0f, print.withAlpha (0.8f));
+                        }
+                    }
+                    break;
+                }
                 case Kind::WhiteKey:
                     caption (part.label, centre.x, part.action == kKey ? at.getBottom() + 12.0f : at.getY() - 40.0f, 9.5f, print);
+                    {
+                        // the second meanings printed under the keys: PATTERN 1 ... 8, the numbers, STEP, triplets, A, B
+                        static const std::map<int, const char*> patterns { { 0, "1" }, { 2, "2" }, { 4, "3" }, { 5, "4" },
+                                                                           { 7, "5" }, { 9, "6" }, { 11, "7" }, { 12, "8" } };
+                        const char* second = nullptr;
+                        if (part.action == kKey)
+                        {
+                            const auto found = patterns.find (part.index);
+                            second = found != patterns.end() ? found->second : nullptr;
+                        }
+                        else if (part.action == kStepDown)      second = "STEP  9";
+                        else if (part.action == kStepUp)        second = "TRIPLET  0";
+                        else if (part.action == kStepAccent)    second = "A  100";
+                        else if (part.action == kStepSlide)     second = "B  200";
+                        else if (part.action == kFunction)      second = "BAR";
+                        if (second != nullptr)
+                            caption (second, centre.x, at.getBottom() + (part.action == kKey ? 25.0f : 12.0f), 8.0f, print.withAlpha (0.8f));
+                    }
                     break;
                 case Kind::BlackKey:
                     caption (part.label, centre.x, at.getY() - 33.0f, 9.5f, print);
+                    if (part.index == 1 || part.index == 3)
+                        caption (part.index == 1 ? "DEL" : "INS", centre.x, at.getBottom() + 7.0f, 7.5f, print.withAlpha (0.8f));
+                    break;
+                case Kind::Button:
+                    // what the instrument prints over and under its switches
+                    if (part.action == kClearPattern)   caption ("D.C.  BAR RESET", centre.x, at.getY() - 10.0f, 8.0f, print);
+                    if (part.action == kBack)           caption ("SEGNO", centre.x, at.getY() - 10.0f, 8.0f, print);
+                    if (part.action == kNext)
+                    {
+                        caption ("D.S.", centre.x, at.getY() - 10.0f, 8.0f, print);
+                        caption ("TAP", centre.x, at.getBottom() + 11.0f, 8.0f, print);
+                    }
+                    if (part.action == kTimeMode)
+                    {
+                        // the time signs over DOWN, UP, ACCENT
+                        caption ("NOTE", 890.0f, 422.0f, 8.0f, print);
+                        caption ("TIE", 965.0f, 422.0f, 8.0f, print);
+                        caption ("REST", 1035.0f, 422.0f, 8.0f, print);
+                    }
                     break;
                 case Kind::Lamp:
                     if (part.label.isNotEmpty())

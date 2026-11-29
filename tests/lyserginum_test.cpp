@@ -310,20 +310,23 @@ namespace
             // the step sequencer: a slide holds the gate into the next step and turns SLIDE on there
             Player player;
             player.prepare (kRate);
-            Pattern pattern;
-            Step a, b;
-            a.gate = b.gate = Step::kNote;
+            Memory303 memory;
+            SeqLink link;
+            Pitch a, b;
             a.slide = true;
             b.note = 7;
-            pattern.setStep (0, a);
-            pattern.setStep (1, b);
-            pattern.setLength (4);
+            memory.setPitch (0, 0, a);
+            memory.setPitch (0, 1, b);
+            memory.setTime (0, 0, Step::kNote);
+            memory.setTime (0, 1, Step::kNote);
+            memory.setSteps (0, 4);
             Player::Clock clock;
             clock.internal = true;
             clock.internalBpm = 120.0;
             std::vector<LineEvent> events;
+            std::vector<Player::Click> clicks;
             juce::MidiBuffer none;
-            player.process (none, (int) (kRate * 0.25), clock, true, 100, pattern, events);     // two steps of 125 ms
+            player.process (none, (int) (kRate * 0.25), clock, true, 100, memory, link, kPatternPlay, 0, events, clicks);   // two steps of 125 ms
             int gateOffs = 0, slideOns = 0, strikes = 0;
             for (const auto& e : events)
             {
@@ -411,13 +414,24 @@ namespace
         editor->showTab (0);
         check (editor->memoryMenu().getNumItems() > 5, "the memory's menu opens");
 
-        // the keys write the pattern as on the instrument: a step is chosen, a key gives it its note and moves on
-        editor->press ("step3");
+        // the pattern is written as on the instrument: PATTERN WRITE, the pitches in PITCH MODE, then the time
+        setParam (processor.state(), kSeqMode, (float) kPatternWrite);
+        editor->press ("key5");                         // pattern 4 of group I, section A
+        editor->press ("pitch");
         editor->press ("key7");
+        editor->press ("key0");
+        editor->press ("function");
+        editor->press ("time");
+        editor->press ("down");
+        editor->press ("up");
         editor->press ("acc");
-        const Step third = processor.pattern().step (2), fourth = processor.pattern().step (3);
-        check (third.note == 7 && third.gate == Step::kNote && processor.chosenStep.load() == 3 && fourth.accent,
-               "the keys write the pattern", "step 3 is " + juce::String (ui::noteName (third.note)));
+        editor->press ("down");
+        Memory303::Measure keyed;
+        processor.memory303().compile (3, keyed);
+        check (keyed.steps[0].gate == Step::kNote && keyed.steps[0].note == 7 && keyed.steps[1].gate == Step::kTie
+                   && keyed.steps[2].gate == Step::kRest && keyed.steps[3].gate == Step::kNote && keyed.steps[3].note == 0,
+               "the keys write the pattern", "step 1 is " + juce::String (ui::noteName (keyed.steps[0].note)));
+        setParam (processor.state(), kSeqMode, (float) kPatternPlay);
         check ((int) ui::parts().size() > 70, "the panel is a list of parts", juce::String ((int) ui::parts().size()));
 
         // a skin: the built-in look written out, read back and put on

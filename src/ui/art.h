@@ -25,6 +25,7 @@ namespace lyserginum::ui
         Place place (const Part& part) const;
         bool hidden (const Part& part) const;
         float sweep (const Part& part) const;
+        static float selectorSweep (const Part& part);  // a selector's turn from its first position to its last
 
         // The panel without its moving parts, `pixels` to a unit
         juce::Image backdrop (float pixels) const;

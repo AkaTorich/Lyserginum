@@ -7,6 +7,7 @@
 #include "engine/engine.h"
 #include "parameters.h"
 #include "presets.h"
+#include "seq/console303.h"
 #include "seq/player.h"
 
 namespace lyserginum
@@ -37,7 +38,9 @@ namespace lyserginum
 
         juce::AudioProcessorValueTreeState& state()             { return apvts; }
         ArpSequencer& arp()                                     { return sequencer; }
-        Pattern& pattern()                                      { return stepPattern; }
+        Memory303& memory303()                                  { return bassMemory; }
+        SeqLink& link()                                         { return seqLink; }
+        Console303& console()                                   { return panel; }
         Memory& memory()                                        { return store; }
 
         // Message thread: the memory
@@ -49,7 +52,6 @@ namespace lyserginum
         void loadPattern (int index);
         void stepPatternBy (int delta);
         void savePattern (const juce::String& name);
-        void clearPattern();
 
         juce::String presetName { "Init" }, patternName { "Empty" };
         int presetIndex = -1, patternIndex = -1;
@@ -58,9 +60,8 @@ namespace lyserginum
 
         // For the window's lights
         std::atomic<bool> gateLight { false }, accentLight { false }, slideLight { false };
-        int currentStep() const                                 { return player.currentStep(); }
+        int currentStep() const                                 { return seqLink.playingStep.load (std::memory_order_relaxed); }
         std::atomic<int> shownTab { 0 };
-        std::atomic<int> chosenStep { 0 };                      // the step the keys write to
         // PRECISION in the display's menu: 0 normal, 1 high (the fast part of the model stepped twice as often)
         std::atomic<int> precision { 0 };
         std::atomic<int> editorWidth { 0 };                     // the window's width when it was last open
@@ -74,9 +75,18 @@ namespace lyserginum
         Engine engine;
         Player player;
         ArpSequencer sequencer;
-        Pattern stepPattern;
+        Memory303 bassMemory;
+        SeqLink seqLink;
+        Console303 panel { bassMemory, seqLink };
         Memory store;
         std::vector<LineEvent> events;
+        std::vector<Player::Click> clicks;
+        // a pitch the panel's keys sound (the window's thread asks, the audio thread plays)
+        std::atomic<int> previewNote { -1 }, previewSerial { 0 };
+        std::atomic<bool> previewAccent { false };
+        int previewSeen = 0, previewSounding = -1;
+        // the metronome's tick
+        double clickPhase = 0.0, clickStep = 0.0, clickLevel = 0.0;
         int preparedPrecision = 0;
         void prepareEngine();
 

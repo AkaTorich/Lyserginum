@@ -49,7 +49,10 @@ namespace lyserginum::ui
 
         void timerCallback() override;
         void makeBackdrop();
-        void act (const Part& part);
+        void act (const Part& part);                    // a button went down
+        void letGo (const Part& part);                  // and came up
+        void syncConsole();
+        static int switchOf (const Part& part);
         juce::Rectangle<int> tabBounds (int tab) const;
         void menuChosen (int item);
         void askName (const juce::String& title, const juce::String& initial, std::function<void (const juce::String&)> done);

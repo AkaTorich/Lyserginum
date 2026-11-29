@@ -22,20 +22,22 @@ namespace lyserginum::ui
 
     using Place = juce::Rectangle<float>;
 
-    enum class Kind { BigKnob, Knob, Lever, Toggle, Button, WhiteKey, BlackKey, Lamp, Step, Number, Display };
+    // Selector: a rotary switch of several positions (MODE, TRACK / PATT. GROUP)
+    enum class Kind { BigKnob, Knob, Lever, Toggle, Button, WhiteKey, BlackKey, Lamp, Step, Number, Display, Selector };
 
     // What a button does
     enum Action
     {
         kNoAction, kPresetPrevious, kPresetNext, kPatternPrevious, kPatternNext, kClearPattern, kBack, kNext,
-        kStepDown, kStepUp, kStepAccent, kStepSlide, kStepNote, kStepTie, kStepRest, kKey, kSelectStep
+        kStepDown, kStepUp, kStepAccent, kStepSlide, kStepNote, kStepTie, kStepRest, kKey, kSelectStep,
+        kPitchMode, kFunction, kTimeMode
     };
 
     // What a lamp shows
     enum Light
     {
         kNoLight, kGateLight, kAccentLight, kSlideLight, kRunLight, kKeyLight, kDownLight, kUpLight, kStepAccentLight,
-        kStepSlideLight, kNoteLight, kTieLight, kRestLight
+        kStepSlideLight, kNoteLight, kTieLight, kRestLight, kPitchModeLight, kNormalModeLight, kTimeModeLight
     };
 
     struct Part

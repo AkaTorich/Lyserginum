@@ -64,26 +64,21 @@ namespace lyserginum::ui
                 list.push_back (p);
             }
 
-            // ---- the middle: TEMPO and VOLUME where the instrument has them
+            // ---- the middle: TEMPO, the two selectors and VOLUME where the instrument has them
             control (kTempo, Kind::BigKnob, 190.0f, 232.0f, 84.0f, 84.0f, "TEMPO");
             control (kSync, Kind::Lever, 285.0f, 246.0f, 22.0f, 38.0f, "");
+            control (kTrack, Kind::Selector, 440.0f, 236.0f, 62.0f, 62.0f, "TRACK  PATT. GROUP");
+            control (kSeqMode, Kind::Selector, 640.0f, 236.0f, 62.0f, 62.0f, "MODE");
             control (kVolume, Kind::BigKnob, 1140.0f, 232.0f, 84.0f, 84.0f, "VOLUME");
 
-            // ---- the bottom: the sequencer's keys
+            // ---- the bottom: the sequencer's switches, as on the instrument
             button ("clear", Kind::Button, kClearPattern, 0, 95.0f, 415.0f, 72.0f, 34.0f, "PATTERN CLEAR");
             control (kRun, Kind::Toggle, 95.0f, 502.0f, 86.0f, 50.0f, "RUN/STOP");
             lamp ("run.lamp", kRunLight, 0, 38.0f, 456.0f);
-            lamp ("gate.lamp", kGateLight, 0, 186.0f, 400.0f, "GATE");
-            lamp ("accent.lamp", kAccentLight, 0, 186.0f, 426.0f, "ACCENT");
-            lamp ("slide.lamp", kSlideLight, 0, 186.0f, 452.0f, "SLIDE");
-            {
-                Part p;
-                p.id = "length";
-                p.kind = Kind::Number;
-                p.place = centred (215.0f, 506.0f, 62.0f, 38.0f);
-                p.label = "LENGTH";
-                list.push_back (p);
-            }
+            button ("pitch", Kind::Button, kPitchMode, 0, 215.0f, 420.0f, 58.0f, 30.0f, "PITCH MODE");
+            lamp ("pitch.lamp", kPitchModeLight, 0, 215.0f, 388.0f);
+            button ("function", Kind::WhiteKey, kFunction, 0, 215.0f, 506.0f, 46.0f, 52.0f, "FUNCTION");
+            lamp ("normal.lamp", kNormalModeLight, 0, 215.0f, 460.0f);
 
             const float white[8] = { 325.0f, 395.0f, 465.0f, 535.0f, 607.0f, 678.0f, 748.0f, 818.0f };
             const int whiteNotes[8] = { 0, 2, 4, 5, 7, 9, 11, 12 };
@@ -102,13 +97,9 @@ namespace lyserginum::ui
                 lamp (name + ".lamp", kKeyLight, blackNotes[i], black[i], 376.0f);
             }
 
-            // what the step is, above the four keys that change it, as the instrument prints its time signs there
-            button ("note", Kind::Button, kStepNote, 0, 890.0f, 394.0f, 54.0f, 24.0f, "NOTE");
-            button ("tie", Kind::Button, kStepTie, 0, 965.0f, 394.0f, 54.0f, 24.0f, "TIE");
-            button ("rest", Kind::Button, kStepRest, 0, 1035.0f, 394.0f, 54.0f, 24.0f, "REST");
-            lamp ("note.lamp", kNoteLight, 0, 890.0f, 368.0f);
-            lamp ("tie.lamp", kTieLight, 0, 965.0f, 368.0f);
-            lamp ("rest.lamp", kRestLight, 0, 1035.0f, 368.0f);
+            // TIME MODE at the top right of the four keys; their time signs (note, tie, rest) are printed above them
+            button ("time", Kind::Button, kTimeMode, 0, 1105.0f, 400.0f, 58.0f, 30.0f, "TIME MODE");
+            lamp ("time.lamp", kTimeModeLight, 0, 1105.0f, 370.0f);
             button ("down", Kind::WhiteKey, kStepDown, 0, 890.0f, 506.0f, 46.0f, 52.0f, "DOWN");
             button ("up", Kind::WhiteKey, kStepUp, 0, 965.0f, 506.0f, 46.0f, 52.0f, "UP");
             button ("acc", Kind::WhiteKey, kStepAccent, 0, 1035.0f, 506.0f, 46.0f, 52.0f, "ACCENT");
@@ -119,7 +110,7 @@ namespace lyserginum::ui
             lamp ("sld.lamp", kStepSlideLight, 0, 1105.0f, 460.0f);
 
             button ("back", Kind::Button, kBack, 0, 1215.0f, 415.0f, 72.0f, 34.0f, "BACK");
-            button ("next", Kind::Button, kNext, 0, 1215.0f, 502.0f, 86.0f, 50.0f, "WRITE NEXT");
+            button ("next", Kind::Button, kNext, 0, 1215.0f, 502.0f, 86.0f, 50.0f, "WRITE/NEXT");
 
             for (int i = 0; i < 16; ++i)
             {

@@ -153,7 +153,8 @@ namespace lyserginum::ui
         const Picture* picture = nullptr;
         switch (part.kind)
         {
-            case Kind::Knob:    picture = &knob; break;
+            case Kind::Knob:
+            case Kind::Selector: picture = &knob; break;
             case Kind::BigKnob: picture = bigKnob.valid() ? &bigKnob : &knob; break;
             case Kind::Lever:   picture = &lever2; break;
             default:            break;
@@ -364,6 +365,8 @@ namespace lyserginum::ui
             e->setAttribute ("h", juce::String (part.place.getHeight(), 1));
             if (part.kind == Kind::Knob || part.kind == Kind::BigKnob)
                 e->setAttribute ("sweep", juce::String (kSweepDegrees, 0));
+            if (part.kind == Kind::Selector)
+                e->setAttribute ("sweep", juce::String (Art::selectorSweep (part), 0));
         }
         // the map of the parts: every part's place and name over the panel, for whoever draws
         {

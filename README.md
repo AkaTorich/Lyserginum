@@ -28,15 +28,16 @@ lamps. The instrument's controls do what the circuit does, with its quirks:
   rounded by a capacitor that does not empty between notes, so accents in a row climb higher and higher.
 - The square is made out of the sawtooth, so its pulse is not symmetrical and its width drifts with the pitch.
 
-TEMPO, RUN/STOP and the HOST / INT switch beside TEMPO belong to the step sequencer (below). Three lamps at the
-left of the keys show GATE, ACCENT and SLIDE.
+TEMPO, RUN/STOP, the HOST / INT switch beside TEMPO, the TRACK / PATT. GROUP and MODE selectors and every switch of
+the lower plate belong to the sequencer (below), which works as the instrument's own.
 
 There is nothing else on the panel: no added controls of any modification. The filter squeals at full RESONANCE but
 does not sing by itself, as on the instrument.
 
-**The display** (top right; the instrument has none) shows the preset and the pattern, and a control's value while
-it is moved. A click on it opens the memory's menu: presets (the factory bank of 256 in eight categories, and your
-own), Save Preset As, patterns, Save Pattern As, the skin, Export Skin, the accent velocity, and Precision: how
+**The display** (top right; the instrument has none) shows the preset and, under it, where the sequencer stands
+(mode, group, section and pattern, the step number, or the track and its measure), and a control's value while
+it is moved. A click on it opens the memory's menu: presets (1024 in sixteen banks of 64, and your
+own; all of them are files in `Documents\Lyserginum\Banks`, the plugin carries none), Save Preset As, patterns, Save Pattern As, the skin, Export Skin, the accent velocity, and Precision: how
 finely the model is stepped. Normal steps its fast part (oscillator, filter, VCA) at about 96 kHz, High at about
 192 kHz: the same circuit either way, High costs twice the work and is kept with the project. The arrows beside the
 display step through presets (upper pair) and patterns (lower pair). A knob: drag up and down (Shift for fine), wheel, double click for its rest position.
@@ -46,13 +47,24 @@ display step through presets (upper pair) and patterns (lower pair). A knob: dra
 - **Keys** (RUN off): notes from the host or a keyboard. A note pressed while another is held does not strike again:
   it slides. A note struck at or above the accent velocity (100 unless changed in the menu) is accented. The A of
   110 Hz is MIDI note 45.
-- **The step sequencer** (RUN/STOP lit): a pattern of up to sixteen steps, written as on the instrument. The row of
-  numbered steps at the bottom shows the pattern: the chosen step is lit, the sounding one is bright. Choose a step
-  (click it, or BACK and WRITE/NEXT), then press one of the thirteen keys (C to the C above): the step takes that
-  note and the next step is chosen, so a line is written key after key. DOWN and UP move the chosen step an octave,
-  ACCENT and SLIDE switch its accent and slide, NOTE / TIE / REST say what it is (TIE: the last note goes on). The
-  lamps over the keys show what the chosen step holds. LENGTH (drag it or roll the wheel) is the pattern's length,
-  1 to 16; PATTERN CLEAR empties it. The lines move as the instrument's own sequencer moves them: a step's gate is high for three and a half of its six clock pulses, a slid
+- **The sequencer** (RUN/STOP lit) is the instrument's own, switch for switch, after its owner's manual of 1982
+  (`docs/sequencer_303.md` says what every switch does in every mode). Its memory is the instrument's: 64 patterns
+  (4 groups x sections A, B x 8) and 7 tracks of 64 measures, kept with the project.
+  - **PATTERN WRITE**: a key 1 ... 8 and A or B choose the pattern; its key held with PATTERN CLEAR empties it.
+    PITCH MODE: the pitches, key after key (DOWN or UP held with the key: an octave down or up; BACK: one back).
+    TIME MODE: the time, step after step: DOWN a note begins, UP it goes on, ACCENT a rest. Accent and slide: PITCH
+    MODE, TAP for every pitch, and with TAP held ACCENT or SLIDE. FUNCTION ends a mode; FUNCTION held with STEP,
+    once for every step, sets the step number, with TRIPLET three steps to a beat. Running, CLEAR starts a
+    metronome and TAP writes the time in real time (a pattern's key held: sustain).
+  - **PATTERN PLAY**: the chosen pattern over and over; another begins with the next measure. Two keys of one block
+    (1 ... 4 or 5 ... 8) together: a chain. PITCH MODE held and a key: the pattern in that key.
+  - **TRACK WRITE**: BAR RESET, RUN, then for every measure choose a pattern (and a key with PITCH MODE held) and
+    press WRITE/NEXT; D.C. before the last one. SEGNO marks a measure. BAR (FUNCTION) held and a number names a
+    measure; FUNCTION held with DEL or INS takes one out or puts one in.
+  - **TRACK PLAY**: from the first measure to the D.C. one and round again; D.S. goes on from the segno measure.
+  - Two switches are held together on the instrument: here **a right click holds a switch down** until it is clicked
+    again. The sixteen numbered windows at the bottom (the instrument has none) show the step that sounds.
+  The lines move as the instrument's own sequencer moves them: a step's gate is high for three and a half of its six clock pulses, a slid
   step keeps it high into the next, where the pitch glides. With HOST the pattern follows the host's tempo and bar
   grid and runs while the host plays; with INT (and always in the standalone app) it runs from TEMPO. A key pressed
   while it runs moves the pattern (middle C: as written).
@@ -64,12 +76,13 @@ display step through presets (upper pair) and patterns (lower pair). A knob: dra
   steps slide), and in the roll **A** and **S** switch accent and slide on the selected notes (Alt + click on a note
   switches its slide).
 
-- **The PRESETS tab**: the memory. Down the left the groups (the factory bank's eight categories, then your own
-  banks), the shown group's presets in four columns; a click loads one, the wheel turns the pages. SAVE AS stores
-  the panel's sound under a name in the User bank, INIT puts the plain sound on the panel.
+- **The PRESETS tab**: the memory. Down the left the banks (Factory 1 ... 16, then your own), the shown bank's
+  presets in four columns; a click loads one, the wheel turns the pages. SAVE AS stores the panel's sound and the
+  ARP tab's pattern under a name in the User bank, INIT puts the plain sound on the panel.
 
-Presets hold the sound only; the pattern and the arp are kept with the project and in their own files, so changing
-the sound leaves the line playing.
+A preset holds the sound and the ARP tab's pattern that goes with it (every factory preset has one of its own, a
+PSY ARP in C minor made by the tab's own generator); whether the arp is on stays as you have it. The sequencer's
+patterns and tracks are kept with the project, so changing the sound leaves the line playing.
 
 ## A look made of pictures (skins)
 
@@ -172,13 +185,20 @@ How the model follows the circuit:
 | `src/engine/oscillator.h` | sawtooth and the square made from it |
 | `src/engine/voice.*` | the voice: oversampling, the VCA, the mixer and the output, and when nothing is computed |
 | `src/engine/engine.*`, `settings.h` | the engine the plugin talks to: knob positions (glided), the four lines as events |
-| `src/seq/pattern.h`, `player.*` | the step pattern; keys or the pattern turned into gate, accent, slide and pitch |
+| `docs/sequencer_303.md` | what every switch of the instrument's sequencer does in every mode, from its owner's manual |
+| `src/seq/memory303.*` | the instrument's memory: 64 patterns (pitches apart from time), 7 tracks, D.C. and segno |
+| `src/seq/console303.*` | the switches: what each does in each mode, which lamps are lit, the display's line |
+| `src/seq/link303.h` | what the panel asks of the sequencer and what the sequencer tells the lamps |
+| `src/seq/pattern.h`, `player.*` | a pattern file's steps; keys or the sequencer's measures turned into gate, accent, slide and pitch |
+| `src/arp/arp_generate.*` | GENERATE of the ARP tab without the window: used by the tab and by `LyserginumTest --arps` |
+| `.github/workflows/release.yml`, `docs/INSTALL.txt`, `docs/RELEASE_NOTES.md` | the builds for Windows, macOS and Linux and the release made of them for a tag `v*` |
+| `data/skins/` | skins that go into a release |
 | `src/arp/`, `src/melody_atoms/`, `data/scales.json` | the ARP tab's sequencer, the strength of its notes, its accents and slides; the melody generators and their scales |
 | `src/plugin/param_list.h` | **every parameter, once** |
 | `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
-| `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Lyserginum` |
-| `data/banks/01_Factory.lyserginumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
-| `tools/make_factory.py` | writes the factory bank and patterns. Two groups of 128, Saw and Square (the instrument's own WAVEFORM switch), each of sixteen acid sounds set by hand on the instrument's own panel (RESONANCE high, the envelope at work) and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT, Low / High TUNING). The sixteen patterns are written out step by step in the same file |
+| `src/plugin/presets.*` | the memory: banks and patterns, all read from `Documents\Lyserginum` (`Banks`, `Patterns`); the plugin carries none, without files it has only its Init sound (`param_list.h`). A preset also holds the ARP tab's pattern |
+| `data/banks/NN_Factory.lyserginumbank`, `data/patterns/` | the sixteen factory banks (64 presets each, 1024) and 16 patterns; not built into the plugin: copy them to `Documents\Lyserginum\Banks` and `Patterns` |
+| `tools/make_factory.py`, `tools/factory_more.txt` | writes the factory banks and patterns. The settings were chosen by measuring: `LyserginumTest --spread` plays every candidate setting with one line and takes, one after another, the one whose spectrum is farthest from all taken before. After it: `LyserginumTest --levels <bank>` (equal loudness) and `--arps <bank>` (an arpeggio for every preset) on each bank, by a path relative to the project. The sixteen patterns are written out step by step in the same file |
 | `tools/crop_page.py` | cuts a region of a PDF page into close-up pictures: how the service notes' schematic was read part by part |
 | `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
 | `src/ui/art.*` | the built-in look |

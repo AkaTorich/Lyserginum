@@ -60,7 +60,7 @@ namespace lyserginum::ui
 
         juce::RangedAudioParameter* parameter = nullptr;
         float shown = -1.0f, dragStart = 0.0f;
-        bool dragging = false;
+        bool dragging = false, turning = false;
     };
 
     // A button or a key
@@ -69,13 +69,15 @@ namespace lyserginum::ui
     public:
         PushButton (Panel& panel, const Part& part) : PartComponent (panel, part) {}
 
-        std::function<void()> onClick;
+        // onClick: it went down; onRelease: it came up. A right click holds it down until it is clicked again, so
+        // that two switches can be held together as on the instrument.
+        std::function<void()> onClick, onRelease;
         void paint (juce::Graphics&) override;
         void mouseDown (const juce::MouseEvent&) override;
         void mouseUp (const juce::MouseEvent&) override;
 
     private:
-        bool down = false;
+        bool down = false, latched = false;
     };
 
     class LampLight : public PartComponent

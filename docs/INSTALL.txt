@@ -1,0 +1,27 @@
+Lyserginum @VERSION@ - how to install
+=====================================
+
+This folder holds two things: Plugin (the instrument) and Lyserginum (its presets and patterns).
+
+1. The plugin
+   Windows: copy Plugin\Lyserginum.vst3 to C:\Program Files\Common Files\VST3
+            (Lyserginum.exe is the standalone program: run it from anywhere)
+   macOS:   copy Plugin/Lyserginum.vst3 to ~/Library/Audio/Plug-Ins/VST3
+            and Plugin/Lyserginum.component to ~/Library/Audio/Plug-Ins/Components
+            (Lyserginum.app is the standalone program). The build is not signed: the first time, open it
+            with a right click - Open, or allow it in System Settings - Privacy & Security.
+   Linux:   copy Plugin/Lyserginum.vst3 to ~/.vst3 (Plugin/Lyserginum is the standalone program)
+
+2. The presets and patterns
+   Copy the folder Lyserginum into your Documents folder, so that there is
+       Documents/Lyserginum/Banks      16 banks of 64 presets (1024), each with an arpeggio of its own
+       Documents/Lyserginum/Patterns   16 patterns for the sequencer
+       Documents/Lyserginum/Skins      the skin LyserginumClearV2 (choose it in the display's menu: Skin)
+   The plugin carries no presets inside itself: it reads these files. Without them it has its Init sound only.
+   Your own presets are saved to Documents/Lyserginum/Banks/User.lyserginumbank, skins go to
+   Documents/Lyserginum/Skins (the display's menu: Skin, Export Skin).
+
+3. Scan for new plugins in your DAW and load Lyserginum as an instrument.
+
+Lyserginum is free software under the GNU General Public License v3 (LICENSE.txt). Its filter is the diode ladder
+filter of Vital by Matt Tytel; its arpeggiator comes from Corpuscular, which is based on Vital.

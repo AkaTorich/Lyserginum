@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='utf-8'?>
+<skin name="LyserginumClearV2" width="1300" height="636">
+  <panel image="panel.png" />
+  <knob image="knob.png" frames="1" />
+  <bigknob image="knob_big.png" frames="1" />
+  <lever positions="2" image="lever2.png" />
+  <button up="button_up.png" down="button_down.png" />
+  <whitekey up="key_white_up.png" down="key_white_down.png" />
+  <blackkey up="key_black_up.png" down="key_black_down.png" />
+  <lamp off="lamp_off.png" on="lamp_on.png" />
+  <step off="step_off.png" on="step_on.png" run="step_run.png" />
+  <display ground="#150606" ink="#ff3b30" />
+  <part id="wave" x="165.2" y="81.0" w="21.3" h="34.8" />
+  <part id="tune" x="392.7" y="112.0" w="48.4" h="45.8" sweep="300" />
+  <part id="cutoff" x="485.6" y="112.0" w="48.4" h="45.8" sweep="300" />
+  <part id="resonance" x="579.5" y="112.0" w="48.4" h="45.8" sweep="300" />
+  <part id="envmod" x="672.4" y="112.0" w="48.4" h="45.8" sweep="300" />
+  <part id="decay" x="766.3" y="112.0" w="48.4" h="45.8" sweep="300" />
+  <part id="accent" x="860.2" y="112.0" w="48.4" h="45.8" sweep="300" />
+  <part id="preset-" x="936.9" y="81.2" w="26.0" h="23.0" />
+  <part id="preset+" x="971.3" y="81.2" w="26.0" h="23.0" />
+  <part id="pattern-" x="936.9" y="115.0" w="26.0" h="23.0" />
+  <part id="pattern+" x="971.3" y="115.0" w="26.0" h="23.0" />
+  <part id="display" x="1119.6" y="97.0" w="243.9" h="62.2" />
+  <part id="tempo" x="203.9" y="255.0" w="81.3" h="76.9" sweep="300" />
+  <part id="sync" x="295.9" y="266.0" w="21.3" h="34.8" />
+  <part id="track" x="433.1" y="264.4" w="60" h="57" sweep="180" />
+  <part id="seqmode" x="674" y="264.4" w="60" h="57" sweep="270" />
+  <part id="volume" x="1123.5" y="255.0" w="81.3" h="76.9" sweep="300" />
+  <part id="clear" x="113.2" y="419" w="69.7" h="31.1" />
+  <part id="run" x="112.4" y="501" w="83.2" h="45.8" />
+  <part id="run.lamp" x="57" y="457.5" w="14.5" h="13.7" />
+  <part id="pitch" x="218.4" y="411.4" w="46" h="25" />
+  <part id="pitch.lamp" x="218.5" y="387.5" w="14.5" h="13.7" />
+  <part id="function" x="228.5" y="504.8" w="60.0" h="46" />
+  <part id="normal.lamp" x="220" y="462.5" w="14.5" h="13.7" />
+  <part id="key0" x="334.6" y="505.0" w="44.5" h="47.6" />
+  <part id="key0.lamp" x="335.5" y="463" w="14.5" h="13.7" />
+  <part id="key2" x="402.4" y="505.0" w="44.5" h="47.6" />
+  <part id="key2.lamp" x="402.5" y="463" w="14.5" h="13.7" />
+  <part id="key4" x="470.1" y="505.0" w="44.5" h="47.6" />
+  <part id="key4.lamp" x="471" y="463" w="14.5" h="13.7" />
+  <part id="key5" x="537.9" y="505.0" w="44.5" h="47.6" />
+  <part id="key5.lamp" x="540" y="463" w="14.5" h="13.7" />
+  <part id="key7" x="607.6" y="505.0" w="44.5" h="47.6" />
+  <part id="key7.lamp" x="609.5" y="463" w="14.5" h="13.7" />
+  <part id="key9" x="676.3" y="505.0" w="44.5" h="47.6" />
+  <part id="key9.lamp" x="679.5" y="463" w="14.5" h="13.7" />
+  <part id="key11" x="744.1" y="505.0" w="44.5" h="47.6" />
+  <part id="key11.lamp" x="750" y="463" w="14.5" h="13.7" />
+  <part id="key12" x="811.8" y="505.0" w="44.5" h="47.6" />
+  <part id="key12.lamp" x="819" y="463" w="14.5" h="13.7" />
+  <part id="key1" x="368.5" y="428.0" w="36.8" h="51.2" />
+  <part id="key1.lamp" x="368.5" y="385.5" w="14.5" h="13.7" />
+  <part id="key3" x="436.2" y="428.0" w="36.8" h="51.2" />
+  <part id="key3.lamp" x="437" y="385.5" w="14.5" h="13.7" />
+  <part id="key6" x="571.8" y="428.0" w="36.8" h="51.2" />
+  <part id="key6.lamp" x="575" y="385.5" w="14.5" h="13.7" />
+  <part id="key8" x="641.5" y="428.0" w="36.8" h="51.2" />
+  <part id="key8.lamp" x="644.5" y="385.5" w="14.5" h="13.7" />
+  <part id="key10" x="709.2" y="428.0" w="36.8" h="51.2" />
+  <part id="key10.lamp" x="713" y="385.5" w="14.5" h="13.7" />
+  <part id="time" x="1093.2" y="411.4" w="46" h="25" />
+  <part id="time.lamp" x="1093" y="385.5" w="14.5" h="13.7" />
+  <part id="down" x="889.5" y="502" w="44.5" h="47.6" />
+  <part id="up" x="961" y="502" w="44.5" h="47.6" />
+  <part id="acc" x="1030" y="502" w="44.5" h="47.6" />
+  <part id="sld" x="1099.5" y="502" w="44.5" h="47.6" />
+  <part id="down.lamp" x="889.5" y="463" w="14.5" h="13.7" />
+  <part id="up.lamp" x="961" y="463" w="14.5" h="13.7" />
+  <part id="acc.lamp" x="1030" y="463" w="14.5" h="13.7" />
+  <part id="sld.lamp" x="1099.5" y="463" w="14.5" h="13.7" />
+  <part id="back" x="1203.5" y="419" w="69.7" h="31.1" />
+  <part id="next" x="1203.5" y="501" w="83.2" h="45.8" />
+  <part id="step1" x="334.6" y="582.0" w="42.6" h="22.0" />
+  <part id="step2" x="384.9" y="582.0" w="42.6" h="22.0" />
+  <part id="step3" x="435.3" y="582.0" w="42.6" h="22.0" />
+  <part id="step4" x="485.6" y="582.0" w="42.6" h="22.0" />
+  <part id="step5" x="535.9" y="582.0" w="42.6" h="22.0" />
+  <part id="step6" x="586.3" y="582.0" w="42.6" h="22.0" />
+  <part id="step7" x="636.6" y="582.0" w="42.6" h="22.0" />
+  <part id="step8" x="687.0" y="582.0" w="42.6" h="22.0" />
+  <part id="step9" x="737.3" y="582.0" w="42.6" h="22.0" />
+  <part id="step10" x="787.6" y="582.0" w="42.6" h="22.0" />
+  <part id="step11" x="838.0" y="582.0" w="42.6" h="22.0" />
+  <part id="step12" x="888.3" y="582.0" w="42.6" h="22.0" />
+  <part id="step13" x="938.6" y="582.0" w="42.6" h="22.0" />
+  <part id="step14" x="989.0" y="582.0" w="42.6" h="22.0" />
+  <part id="step15" x="1039.3" y="582.0" w="42.6" h="22.0" />
+  <part id="step16" x="1089.6" y="582.0" w="42.6" h="22.0" />
+</skin>

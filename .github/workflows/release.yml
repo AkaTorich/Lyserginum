@@ -1,0 +1,148 @@
+name: release
+
+# Builds Lyserginum for Windows, macOS and Linux and, for a tag v*, publishes the three builds with the factory
+# banks and patterns as a release. JUCE is fetched at the tag the plugin is developed with.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  JUCE_TAG: "8.0.15"
+  P: Lyserginum
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, label: windows }
+          - { os: macos-latest,   label: macos }
+          - { os: ubuntu-22.04,   label: linux }
+
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v7
+        with:
+          path: plugin
+
+      - name: Fetch JUCE
+        shell: bash
+        run: git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE libs/JUCE
+
+      - name: Linux build dependencies
+        if: matrix.label == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2-dev libjack-jackd2-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+            libxinerama-dev libxrandr-dev libxrender-dev \
+            libfreetype6-dev libfontconfig1-dev \
+            libglu1-mesa-dev mesa-common-dev ninja-build
+
+      - name: Configure
+        shell: bash
+        run: |
+          EXTRA=""
+          if [ "${{ matrix.label }}" = "macos" ]; then
+            EXTRA="-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13"
+          fi
+          if [ "${{ matrix.label }}" = "linux" ]; then EXTRA="$EXTRA -G Ninja"; fi
+          cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release -DOVK_LIBRARIES="$PWD/libs" $EXTRA
+
+      - name: Build
+        shell: bash
+        run: cmake --build build --config Release --target ${P}_All --parallel
+
+      - name: Stage
+        shell: bash
+        run: |
+          mkdir -p out
+          VST3=$(find build -maxdepth 7 -name "$P.vst3" | head -1)
+          [ -n "$VST3" ] && cp -R "$VST3" out/
+          if [ "${{ matrix.label }}" = "macos" ]; then
+            APP=$(find build -maxdepth 7 -name "$P.app" | head -1)
+            [ -n "$APP" ] && cp -R "$APP" out/
+            AU=$(find build -maxdepth 7 -name "$P.component" | head -1)
+            [ -n "$AU" ] && cp -R "$AU" out/
+          elif [ "${{ matrix.label }}" = "windows" ]; then
+            EXE=$(find build -maxdepth 7 -name "$P.exe" -path "*Standalone*" | head -1)
+            [ -n "$EXE" ] && cp "$EXE" out/
+          else
+            BIN=$(find build -maxdepth 7 -type f -name "$P" -path "*Standalone*" | head -1)
+            [ -n "$BIN" ] && cp "$BIN" out/
+          fi
+          ls -laR out
+          # a GitHub artifact loses the files' rights (a program's run flag): carried as a tar, which keeps them
+          tar -cf "$P-${{ matrix.label }}.tar" -C out .
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.P }}-${{ matrix.label }}
+          path: ${{ env.P }}-${{ matrix.label }}.tar
+          if-no-files-found: error
+
+  # One zip a system, each with the plugin, the banks and patterns and INSTALL.txt; made on Linux, where zip keeps
+  # the run flag of the programs
+  package:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v7
+        with:
+          path: plugin
+
+      - name: Download the three builds
+        uses: actions/download-artifact@v8
+        with:
+          path: builds
+
+      - name: Make the packages
+        shell: bash
+        run: |
+          VER=$(sed -n "s/^project(${P} VERSION \([0-9.]*\).*/\1/p" plugin/CMakeLists.txt)
+          [ -n "$VER" ] || { echo "no version in CMakeLists.txt"; exit 1; }
+          for OS in windows macos linux; do
+            D="pkg/$P-$VER-$OS"
+            mkdir -p "$D/Plugin" "$D/Lyserginum/Banks" "$D/Lyserginum/Patterns"
+            tar -xf "builds/$P-$OS/$P-$OS.tar" -C "$D/Plugin"
+            cp plugin/data/banks/*.lyserginumbank "$D/Lyserginum/Banks/"
+            cp plugin/data/patterns/*.lyserginumpattern "$D/Lyserginum/Patterns/"
+            cp -R plugin/data/skins "$D/Lyserginum/Skins"
+            sed "s/@VERSION@/$VER/g" plugin/docs/INSTALL.txt > "$D/INSTALL.txt"
+            cp plugin/LICENSE "$D/LICENSE.txt"
+            find "$D" -type d -exec chmod 755 {} +
+            find "$D" -type f -exec chmod 644 {} +
+            find "$D/Plugin" -name "*.so" -exec chmod 755 {} +
+            find "$D/Plugin" -path "*/Contents/MacOS/*" -type f -exec chmod 755 {} +
+            [ -f "$D/Plugin/$P" ] && chmod 755 "$D/Plugin/$P"
+            (cd pkg && zip -r -X -q "../$P-$VER-$OS.zip" "$P-$VER-$OS")
+          done
+          ls -la *.zip
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: "*.zip"
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" *.zip --repo "${{ github.repository }}" \
+            --title "$P ${{ github.ref_name }}" --notes-file plugin/docs/RELEASE_NOTES.md

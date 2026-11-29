@@ -11,8 +11,32 @@ namespace lyserginum
     {
         reader.attach (apvts);
         events.reserve (4096);
-        if (! store.patterns().empty())
-            loadPattern (0);
+        clicks.reserve (64);
+        panel.noteOn = [this] (int note, bool accent)
+        {
+            previewAccent.store (accent);
+            previewNote.store (note);
+            previewSerial.fetch_add (1);
+        };
+        panel.noteOff = [this]
+        {
+            previewNote.store (-1);
+            previewSerial.fetch_add (1);
+        };
+        // the factory patterns stand in group I, sections A and B, as the files are numbered
+        const auto& patterns = store.patterns();
+        for (int i = 0; i < (int) patterns.size() && i < 16; ++i)
+            if (const auto xml = juce::parseXML (patterns[(size_t) i].xml))
+            {
+                Pattern steps;
+                steps.fromXml (*xml);
+                bassMemory.fromPattern (i, steps);
+            }
+        if (! patterns.empty())
+        {
+            patternName = patterns.front().name;
+            patternIndex = 0;
+        }
     }
 
     bool LyserginumProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -68,13 +92,46 @@ namespace lyserginum
         sequencer.process (midi, numSamples, getSampleRate(), followHost ? clock.hostBpm : clock.internalBpm,
                            followHost && clock.hostPlaying, clock.hostPpq);
 
+        // a pitch the panel's keys sound: as a key of the keyboard, hard when accented
+        const int serial = previewSerial.load (std::memory_order_relaxed);
+        if (serial != previewSeen)
+        {
+            previewSeen = serial;
+            if (previewSounding >= 0)
+                midi.addEvent (juce::MidiMessage::noteOff (1, previewSounding), 0);
+            previewSounding = previewNote.load (std::memory_order_relaxed);
+            if (previewSounding >= 0)
+                midi.addEvent (juce::MidiMessage::noteOn (1, previewSounding, (juce::uint8) (previewAccent.load() ? 127 : 1)), 0);
+        }
+
         engine.setSettings (reader.settings());
         events.clear();
-        player.process (midi, numSamples, clock, reader.get (kRun) > 0.5f, juce::roundToInt (reader.get (kAccentVelocity)),
-                        stepPattern, events);
+        clicks.clear();
+        const int accentVelocity = juce::roundToInt (reader.get (kAccentVelocity));
+        player.process (midi, numSamples, clock, reader.get (kRun) > 0.5f, accentVelocity, bassMemory, seqLink,
+                        juce::roundToInt (reader.get (kSeqMode)), juce::roundToInt (reader.get (kTrack)), events, clicks);
 
         float* left = buffer.getWritePointer (0);
         engine.render (left, numSamples, events.data(), (int) events.size());
+
+        // the metronome that ticks while the time is tapped: a short falling tone, the measure's first one lower
+        if (! clicks.empty() || clickLevel > 1e-4)
+        {
+            size_t next = 0;
+            for (int i = 0; i < numSamples; ++i)
+            {
+                while (next < clicks.size() && clicks[next].offset <= i)
+                {
+                    clickStep = 2.0 * juce::MathConstants<double>::pi * (clicks[next].low ? 880.0 : 1760.0) / getSampleRate();
+                    clickPhase = 0.0;
+                    clickLevel = 0.25;
+                    ++next;
+                }
+                left[i] += (float) (std::sin (clickPhase) * clickLevel);
+                clickPhase += clickStep;
+                clickLevel *= 0.9985;
+            }
+        }
         for (int channel = 1; channel < buffer.getNumChannels(); ++channel)
             buffer.copyFrom (channel, 0, left, numSamples);
 
@@ -143,7 +200,11 @@ namespace lyserginum
             return;
         if (const auto xml = juce::parseXML (patterns[(size_t) index].xml))
         {
-            stepPattern.fromXml (*xml);
+            // into the memory position the keys now stand at
+            Pattern steps;
+            steps.fromXml (*xml);
+            panel.setKnobs (juce::roundToInt (reader.get (kSeqMode)), juce::roundToInt (reader.get (kTrack)));
+            bassMemory.fromPattern (panel.selectedPattern(), steps);
             patternName = patterns[(size_t) index].name;
             patternIndex = index;
         }
@@ -158,17 +219,11 @@ namespace lyserginum
 
     void LyserginumProcessor::savePattern (const juce::String& name)
     {
-        patternIndex = store.savePattern (name, stepPattern);
+        Pattern steps;
+        panel.setKnobs (juce::roundToInt (reader.get (kSeqMode)), juce::roundToInt (reader.get (kTrack)));
+        bassMemory.toPattern (panel.selectedPattern(), steps);
+        patternIndex = store.savePattern (name, steps);
         patternName = name;
-    }
-
-    void LyserginumProcessor::clearPattern()
-    {
-        for (int i = 0; i < Pattern::kSteps; ++i)
-            stepPattern.setStep (i, Step());
-        stepPattern.setLength (Pattern::kSteps);
-        patternName = "Empty";
-        patternIndex = -1;
     }
 
     // ---- the project ----
@@ -182,7 +237,8 @@ namespace lyserginum
         xml->setAttribute ("presetIndex", presetIndex);
         xml->setAttribute ("patternIndex", patternIndex);
         xml->setAttribute ("precision", precision.load());
-        xml->addChildElement (stepPattern.toXml (patternName).release());
+        xml->setAttribute ("patternName", patternName);
+        xml->addChildElement (bassMemory.toXml().release());
         xml->addChildElement (sequencer.toXml().release());
         copyXmlToBinary (*xml, destination);
     }
@@ -196,9 +252,18 @@ namespace lyserginum
         presetIndex = xml->getIntAttribute ("presetIndex", -1);
         patternIndex = xml->getIntAttribute ("patternIndex", -1);
         precision.store (juce::jlimit (0, 1, xml->getIntAttribute ("precision", 0)));
+        patternName = xml->getStringAttribute ("patternName", patternName);
+        if (auto* memoryXml = xml->getChildByName (Memory303::kXmlTag))
+        {
+            bassMemory.fromXml (*memoryXml);
+            xml->removeChildElement (memoryXml, true);
+        }
         if (auto* patternXml = xml->getChildByName (Pattern::kXmlTag))
         {
-            patternName = stepPattern.fromXml (*patternXml);
+            // a project of before the instrument's memory: its one pattern goes to group I, A, 1
+            Pattern steps;
+            patternName = steps.fromXml (*patternXml);
+            bassMemory.fromPattern (0, steps);
             xml->removeChildElement (patternXml, true);
         }
         if (auto* arpXml = xml->getChildByName (ArpSequencer::kXmlTag))

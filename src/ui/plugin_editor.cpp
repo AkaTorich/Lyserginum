@@ -42,6 +42,7 @@ namespace lyserginum::ui
                 case Kind::Knob:
                 case Kind::Lever:
                 case Kind::Toggle:
+                case Kind::Selector:
                     paramControls.push_back (std::make_unique<ParamControl> (*this, processor.state(), part));
                     made = paramControls.back().get();
                     break;
@@ -50,6 +51,7 @@ namespace lyserginum::ui
                 case Kind::BlackKey:
                     buttons.push_back (std::make_unique<PushButton> (*this, part));
                     buttons.back()->onClick = [this, part] { act (part); };
+                    buttons.back()->onRelease = [this, part] { letGo (part); };
                     made = buttons.back().get();
                     break;
                 case Kind::Lamp:
@@ -63,7 +65,7 @@ namespace lyserginum::ui
                     break;
                 case Kind::Number:
                     length = std::make_unique<NumberWindow> (*this, part);
-                    length->onChange = [this] (int value) { processor.pattern().setLength (value); timerCallback(); };
+                    length->onChange = [this] (int) {};
                     made = length.get();
                     break;
                 case Kind::Display:
@@ -278,47 +280,66 @@ namespace lyserginum::ui
     void LyserginumEditor::press (const juce::String& partId)
     {
         if (const auto* part = partFor (partId))
+        {
             act (*part);
+            letGo (*part);
+        }
+    }
+
+    // The instrument's switch a part stands for, -1 for the parts that are not its sequencer's
+    int LyserginumEditor::switchOf (const Part& part)
+    {
+        switch (part.action)
+        {
+            case kClearPattern: return Console303::kClear;
+            case kPitchMode:    return Console303::kPitch;
+            case kFunction:     return Console303::kFunction;
+            case kTimeMode:     return Console303::kTime;
+            case kBack:         return Console303::kBack;
+            case kNext:         return Console303::kTap;
+            case kStepDown:     return Console303::kDown;
+            case kStepUp:       return Console303::kUp;
+            case kStepAccent:   return Console303::kAccent;
+            case kStepSlide:    return Console303::kSlide;
+            case kKey:          return Console303::kKey + part.index;
+            default:            return -1;
+        }
+    }
+
+    void LyserginumEditor::syncConsole()
+    {
+        processor.console().setKnobs (juce::roundToInt (processor.state().getRawParameterValue (paramId (kSeqMode))->load()),
+                                      juce::roundToInt (processor.state().getRawParameterValue (paramId (kTrack))->load()));
     }
 
     void LyserginumEditor::act (const Part& part)
     {
-        auto& pattern = processor.pattern();
-        const int count = pattern.length();
-        int chosen = juce::jlimit (0, Pattern::kSteps - 1, processor.chosenStep.load());
-        Step step = pattern.step (chosen);
-        bool changed = true;
-
         switch (part.action)
         {
             case kPresetPrevious:   processor.stepPreset (-1); return;
             case kPresetNext:       processor.stepPreset (1); return;
             case kPatternPrevious:  processor.stepPatternBy (-1); break;
             case kPatternNext:      processor.stepPatternBy (1); break;
-            case kClearPattern:     processor.clearPattern(); processor.chosenStep.store (0); break;
-            case kBack:             processor.chosenStep.store ((chosen + count - 1) % count); changed = false; break;
-            case kNext:             processor.chosenStep.store ((chosen + 1) % count); changed = false; break;
-            case kSelectStep:       processor.chosenStep.store (part.index); changed = false; break;
-            case kStepDown:         step.octave = step.octave < 0 ? 0 : -1; pattern.setStep (chosen, step); break;
-            case kStepUp:           step.octave = step.octave > 0 ? 0 : 1; pattern.setStep (chosen, step); break;
-            case kStepAccent:       step.accent = ! step.accent; pattern.setStep (chosen, step); break;
-            case kStepSlide:        step.slide = ! step.slide; pattern.setStep (chosen, step); break;
-            case kStepNote:         step.gate = Step::kNote; pattern.setStep (chosen, step); break;
-            case kStepTie:          step.gate = Step::kTie; pattern.setStep (chosen, step); break;
-            case kStepRest:         step.gate = Step::kRest; pattern.setStep (chosen, step); break;
-            case kKey:
-                // a key writes the step's note and moves on, as the instrument's pitch mode does
-                step.note = part.index;
-                step.gate = Step::kNote;
-                pattern.setStep (chosen, step);
-                processor.chosenStep.store ((chosen + 1) % count);
-                break;
             default:
-                changed = false;
+                // the sequencer's switches work as the instrument's do (seq/console303.cpp)
+                if (const int sw = switchOf (part); sw >= 0)
+                {
+                    syncConsole();
+                    processor.console().press (sw);
+                }
                 break;
         }
-        juce::ignoreUnused (changed);
         timerCallback();
+    }
+
+    void LyserginumEditor::letGo (const Part& part)
+    {
+        if (const int sw = switchOf (part); sw >= 0)
+        {
+            syncConsole();
+            processor.console().release (sw);
+            timerCallback();
+        }
     }
 
     void LyserginumEditor::timerCallback()
@@ -336,12 +357,11 @@ namespace lyserginum::ui
             for (auto& control : paramControls)
                 control->sync();
 
-            const auto& pattern = processor.pattern();
-            const int count = pattern.length();
-            const int chosen = juce::jlimit (0, Pattern::kSteps - 1, processor.chosenStep.load());
-            const int sounding = processor.currentStep();
-            const Step step = pattern.step (chosen);
+            syncConsole();
             const bool running = processor.state().getRawParameterValue (paramId (kRun))->load() > 0.5f;
+            const int count = running ? processor.link().playingCount.load() : processor.console().steps();
+            const int sounding = processor.currentStep();
+            const auto lit = processor.console().lamps ((ticks / 3) % 2 == 0);
 
             for (auto& lamp : lamps)
             {
@@ -353,14 +373,14 @@ namespace lyserginum::ui
                     case kAccentLight:      on = processor.accentLight.load (std::memory_order_relaxed); break;
                     case kSlideLight:       on = processor.slideLight.load (std::memory_order_relaxed); break;
                     case kRunLight:         on = running; break;
-                    case kKeyLight:         on = step.gate != Step::kRest && step.note == part.index; break;
-                    case kDownLight:        on = step.octave < 0; break;
-                    case kUpLight:          on = step.octave > 0; break;
-                    case kStepAccentLight:  on = step.accent; break;
-                    case kStepSlideLight:   on = step.slide; break;
-                    case kNoteLight:        on = step.gate == Step::kNote; break;
-                    case kTieLight:         on = step.gate == Step::kTie; break;
-                    case kRestLight:        on = step.gate == Step::kRest; break;
+                    case kKeyLight:         on = lit.key[juce::jlimit (0, 12, part.index)]; break;
+                    case kDownLight:        on = lit.down; break;
+                    case kUpLight:          on = lit.up; break;
+                    case kStepAccentLight:  on = lit.accent; break;
+                    case kStepSlideLight:   on = lit.slide; break;
+                    case kPitchModeLight:   on = lit.pitch; break;
+                    case kNormalModeLight:  on = lit.normal; break;
+                    case kTimeModeLight:    on = lit.time; break;
                     default: break;
                 }
                 lamp->set (on);
@@ -368,8 +388,7 @@ namespace lyserginum::ui
             for (auto& stepButton : steps)
             {
                 const int index = stepButton->part().index;
-                stepButton->set (index == sounding ? Art::kStepSounding : index == chosen ? Art::kStepChosen : Art::kStepPlain,
-                                 index >= count);
+                stepButton->set (index == sounding ? Art::kStepSounding : Art::kStepPlain, index >= count);
             }
             if (length != nullptr)
                 length->set (count);
@@ -383,7 +402,7 @@ namespace lyserginum::ui
                                        valueText (touchedParam, processor.state().getRawParameterValue (paramId (touchedParam))->load()));
                 }
                 else
-                    display->setLines (processor.presetName, processor.patternName);
+                    display->setLines (processor.presetName, processor.console().status());
             }
         }
 

@@ -20,3 +20,5 @@ LYSERGINUM_PARAM (Tempo,          "tempo",       40.0,  300.0, 145.0, kNumber, "
 LYSERGINUM_PARAM (Run,            "run",         0.0,   1.0,   0.0,   kSwitch, "Run",             "Stop|Run")
 LYSERGINUM_PARAM (Sync,           "sync",        0.0,   1.0,   0.0,   kSwitch, "Sync",            "Host|Int")
 LYSERGINUM_PARAM (AccentVelocity, "accvel",      1.0,   127.0, 100.0, kNumber, "Accent Velocity", "")
+LYSERGINUM_PARAM (SeqMode,        "seqmode",     0.0,   3.0,   2.0,   kSwitch, "Mode",            "Track Write|Track Play|Pattern Play|Pattern Write")
+LYSERGINUM_PARAM (Track,          "track",       0.0,   6.0,   0.0,   kSwitch, "Track",           "1|2|3|4|5|6|7")

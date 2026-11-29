@@ -6,6 +6,7 @@ namespace lyserginum::ui
     {
         constexpr float kDragPixels = 220.0f;       // a knob's whole turn, in pixels of the mouse's way
         constexpr float kPixelsPerStep = 7.0f;      // the mouse's way for one step of a number
+        constexpr float kPixelsPerPosition = 22.0f; // the mouse's way from one position of a selector to the next
     }
 
     ParamControl::ParamControl (Panel& p, juce::AudioProcessorValueTreeState& state, const Part& part)
@@ -57,6 +58,8 @@ namespace lyserginum::ui
         const auto& art = panel.art();
         if (isKnob())
             art.drawKnob (g, bounds, info, juce::jmax (0.0f, shown));
+        else if (info.kind == Kind::Selector)
+            art.drawKnob (g, bounds, info, (float) position() / (float) juce::jmax (1, positionsOf (info) - 1));
         else if (info.kind == Kind::Lever)
             art.drawLever (g, bounds, info, position());
         else
@@ -76,6 +79,12 @@ namespace lyserginum::ui
         }
         else if (info.kind == Kind::Toggle)
             setPosition (position() > 0 ? 0 : 1);
+        else if (info.kind == Kind::Selector)
+        {
+            // turned by dragging, like a knob, from one position to the next
+            turning = true;
+            dragStart = (float) position();
+        }
         else
         {
             // a lever: a click above the middle moves it up, below it down; two positions simply change over
@@ -88,6 +97,14 @@ namespace lyserginum::ui
 
     void ParamControl::mouseDrag (const juce::MouseEvent& e)
     {
+        if (turning)
+        {
+            const int wanted = juce::roundToInt (dragStart - (float) e.getDistanceFromDragStartY() / kPixelsPerPosition);
+            const int limited = juce::jlimit (0, positionsOf (info) - 1, wanted);
+            if (limited != position())
+                setPosition (limited);
+            return;
+        }
         if (! dragging)
             return;
         const float fine = e.mods.isShiftDown() ? 0.2f : 1.0f;
@@ -99,6 +116,7 @@ namespace lyserginum::ui
         if (dragging && parameter != nullptr)
             parameter->endChangeGesture();
         dragging = false;
+        turning = false;
     }
 
     void ParamControl::mouseDoubleClick (const juce::MouseEvent&)
@@ -122,7 +140,7 @@ namespace lyserginum::ui
             setNormalised (parameter->getValue() + (wheel.deltaY > 0.0f ? 1.0f : -1.0f) * (e.mods.isShiftDown() ? 0.002f : 0.01f));
             parameter->endChangeGesture();
         }
-        else if (info.kind == Kind::Lever)
+        else if (info.kind == Kind::Lever || info.kind == Kind::Selector)
             setPosition (position() + (wheel.deltaY > 0.0f ? 1 : -1));
     }
 
@@ -131,12 +149,22 @@ namespace lyserginum::ui
     void PushButton::paint (juce::Graphics& g)
     {
         panel.paintBehind (g, *this);
-        panel.art().drawButton (g, getLocalBounds().toFloat(), info, down);
+        panel.art().drawButton (g, getLocalBounds().toFloat(), info, down || latched);
     }
 
-    void PushButton::mouseDown (const juce::MouseEvent&)
+    void PushButton::mouseDown (const juce::MouseEvent& e)
     {
+        if (latched)
+        {
+            // held by a right click: any click lets it go
+            latched = false;
+            repaint();
+            if (onRelease)
+                onRelease();
+            return;
+        }
         down = true;
+        latched = e.mods.isPopupMenu();
         repaint();
         if (onClick)
             onClick();
@@ -144,8 +172,12 @@ namespace lyserginum::ui
 
     void PushButton::mouseUp (const juce::MouseEvent&)
     {
+        if (! down)
+            return;
         down = false;
         repaint();
+        if (! latched && onRelease)
+            onRelease();
     }
 
     // ---- lamps ----
