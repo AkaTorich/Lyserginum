@@ -69,7 +69,9 @@ namespace acidum::ui
                     display->onClick = [this]
                     {
                         const juce::Component::SafePointer<AcidumEditor> safe (this);
-                        memoryMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (display.get()),
+                        // drawn inside the plugin's own window, as in the rest of the line: a menu in a window
+                        // of its own flickers in a host
+                        memoryMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (display.get()).withParentComponent (this),
                                                     [safe] (int item)
                                                     {
                                                         if (safe != nullptr && item != 0)
