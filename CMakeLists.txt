@@ -17,11 +17,10 @@ add_subdirectory(${OVK_LIBRARIES}/JUCE ${CMAKE_BINARY_DIR}/JUCE)
 file(GLOB LYSERGINUM_FONTS CONFIGURE_DEPENDS fonts/*.ttf)
 juce_add_binary_data(LyserginumFonts HEADER_NAME LyserginumFonts.h NAMESPACE lyserginumfonts SOURCES ${LYSERGINUM_FONTS})
 
-# What the plugin carries: the scale library of the Melody Atoms generators (read by src/melody_atoms/MusicData.cpp),
-# the factory banks and the factory patterns (read by src/plugin/presets.cpp)
-file(GLOB LYSERGINUM_BANKS CONFIGURE_DEPENDS data/banks/*.lyserginumbank)
-file(GLOB LYSERGINUM_PATTERNS CONFIGURE_DEPENDS data/patterns/*.lyserginumpattern)
-juce_add_binary_data(LyserginumData SOURCES data/scales.json ${LYSERGINUM_BANKS} ${LYSERGINUM_PATTERNS})
+# What the plugin carries: the scale library of the Melody Atoms generators (read by src/melody_atoms/MusicData.cpp).
+# Presets and patterns are not carried: data/banks and data/patterns are copied to Documents\Lyserginum (Banks,
+# Patterns), where src/plugin/presets.cpp reads them.
+juce_add_binary_data(LyserginumData SOURCES data/scales.json)
 
 # Code shared by the plugin and the test program:
 #   src/engine        the circuit model: parts, the filter, the envelopes, the voice

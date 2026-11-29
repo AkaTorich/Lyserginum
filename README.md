@@ -178,7 +178,7 @@ How the model follows the circuit:
 | `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
 | `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Lyserginum` |
 | `data/banks/01_Factory.lyserginumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
-| `tools/make_factory.py` | writes the factory bank and patterns. Eight categories of 32 (Bass, Acid Saw, Acid Square, Squelch, Scream, Rolling, Talking, Plucks), each of four sounds set by hand on the instrument's own panel and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT, Low / High TUNING). The sixteen patterns are written out step by step in the same file |
+| `tools/make_factory.py` | writes the factory bank and patterns. Two groups of 128, Saw and Square (the instrument's own WAVEFORM switch), each of sixteen acid sounds set by hand on the instrument's own panel (RESONANCE high, the envelope at work) and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT, Low / High TUNING). The sixteen patterns are written out step by step in the same file |
 | `tools/crop_page.py` | cuts a region of a PDF page into close-up pictures: how the service notes' schematic was read part by part |
 | `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
 | `src/ui/art.*` | the built-in look |

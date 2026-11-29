@@ -1,7 +1,5 @@
 #include "presets.h"
 
-#include <BinaryData.h>
-
 namespace lyserginum
 {
     juce::File dataFolder()
@@ -83,32 +81,8 @@ namespace lyserginum
         banks_.clear();
         patterns_.clear();
 
-        // what the plugin carries, in the order of the files' names
-        juce::StringArray names;
-        for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
-            names.add (BinaryData::getNamedResourceOriginalFilename (BinaryData::namedResourceList[i]));
-        juce::StringArray sorted (names);
-        sorted.sort (true);
-        for (const auto& fileName : sorted)
-        {
-            const int index = names.indexOf (fileName);
-            int size = 0;
-            const char* data = BinaryData::getNamedResource (BinaryData::namedResourceList[index], size);
-            const auto text = juce::String::fromUTF8 (data, size);
-            if (fileName.endsWithIgnoreCase (kBankExtension))
-            {
-                Bank bank;
-                if (readBank (text, bank))
-                    banks_.push_back (std::move (bank));
-            }
-            else if (fileName.endsWithIgnoreCase (Pattern::kExtension))
-            {
-                if (const auto xml = juce::parseXML (text))
-                    patterns_.push_back ({ xml->getStringAttribute ("name", fileName.upToLastOccurrenceOf (".", false, false)), {}, text });
-            }
-        }
-
-        // the owner's own
+        // the plugin carries no presets and no patterns: all of them are files in Documents\Lyserginum, in the order
+        // of the files' names
         auto files = dataFolder().getChildFile ("Banks").findChildFiles (juce::File::findFiles, false, juce::String ("*") + kBankExtension);
         files.sort();
         for (const auto& file : files)
@@ -123,7 +97,12 @@ namespace lyserginum
         files = dataFolder().getChildFile ("Patterns").findChildFiles (juce::File::findFiles, false, juce::String ("*") + Pattern::kExtension);
         files.sort();
         for (const auto& file : files)
-            patterns_.push_back ({ file.getFileNameWithoutExtension(), file, file.loadFileAsString() });
+        {
+            const auto text = file.loadFileAsString();
+            const auto xml = juce::parseXML (text);
+            patterns_.push_back ({ xml != nullptr ? xml->getStringAttribute ("name", file.getFileNameWithoutExtension())
+                                                  : file.getFileNameWithoutExtension(), file, text });
+        }
     }
 
     int Memory::presetCount() const
@@ -157,7 +136,7 @@ namespace lyserginum
     {
         int bankIndex = -1;
         for (int b = 0; b < (int) banks_.size(); ++b)
-            if (! banks_[(size_t) b].factory() && banks_[(size_t) b].name == kUserBank)
+            if (banks_[(size_t) b].name == kUserBank)
                 bankIndex = b;
         if (bankIndex < 0)
         {
