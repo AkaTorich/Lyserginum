@@ -2,7 +2,7 @@
 
 #include "tab_look.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {
@@ -26,10 +26,10 @@ namespace acidum::ui
         }
     }
 
-    std::atomic<int> AcidumEditor::windowPaints { 0 }, AcidumEditor::partPaints { 0 }, AcidumEditor::backdropsMade { 0 },
-                     AcidumEditor::skinsRead { 0 };
+    std::atomic<int> LyserginumEditor::windowPaints { 0 }, LyserginumEditor::partPaints { 0 }, LyserginumEditor::backdropsMade { 0 },
+                     LyserginumEditor::skinsRead { 0 };
 
-    AcidumEditor::AcidumEditor (AcidumProcessor& p)
+    LyserginumEditor::LyserginumEditor (LyserginumProcessor& p)
         : juce::AudioProcessorEditor (p), processor (p)
     {
         setOpaque (true);
@@ -70,7 +70,7 @@ namespace acidum::ui
                     display = std::make_unique<Display> (*this, part);
                     display->onClick = [this]
                     {
-                        const juce::Component::SafePointer<AcidumEditor> safe (this);
+                        const juce::Component::SafePointer<LyserginumEditor> safe (this);
                         // drawn inside the plugin's own window, as in the rest of the line: a menu in a window
                         // of its own flickers in a host
                         memoryMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (display.get()).withParentComponent (this),
@@ -105,29 +105,29 @@ namespace acidum::ui
         startTimerHz (kTimerHz);
     }
 
-    AcidumEditor::~AcidumEditor()
+    LyserginumEditor::~LyserginumEditor()
     {
         stopTimer();
     }
 
     // ---- the look ----
 
-    juce::String AcidumEditor::savedSkin()
+    juce::String LyserginumEditor::savedSkin()
     {
         if (const auto xml = juce::parseXML (settingsFile()))
             return xml->getStringAttribute ("skin");
         return {};
     }
 
-    void AcidumEditor::rememberSkin (const juce::String& name)
+    void LyserginumEditor::rememberSkin (const juce::String& name)
     {
-        juce::XmlElement xml ("Acidum");
+        juce::XmlElement xml ("Lyserginum");
         xml.setAttribute ("skin", name);
         settingsFile().getParentDirectory().createDirectory();
         xml.writeTo (settingsFile());
     }
 
-    void AcidumEditor::chooseSkin (const juce::String& name)
+    void LyserginumEditor::chooseSkin (const juce::String& name)
     {
         std::unique_ptr<Skin> loaded;
         if (name.isNotEmpty())
@@ -155,7 +155,7 @@ namespace acidum::ui
         repaint();
     }
 
-    juce::File AcidumEditor::exportSkinTemplate()
+    juce::File LyserginumEditor::exportSkinTemplate()
     {
         // a new folder every time: what is being drawn in an older one is never written over
         auto folder = Skin::skinsFolder().getChildFile ("Template");
@@ -164,7 +164,7 @@ namespace acidum::ui
         return exportSkin (folder) ? folder : juce::File();
     }
 
-    void AcidumEditor::makeBackdrop()
+    void LyserginumEditor::makeBackdrop()
     {
         // drawn in the screen's own pixels, so it stays sharp on a scaled display
         const float pixels = scale * (float) juce::Component::getApproximateScaleFactorForComponent (this);
@@ -175,7 +175,7 @@ namespace acidum::ui
         ++backdropsMade;
     }
 
-    void AcidumEditor::paintBehind (juce::Graphics& g, juce::Component& component)
+    void LyserginumEditor::paintBehind (juce::Graphics& g, juce::Component& component)
     {
         makeBackdrop();
         ++partPaints;
@@ -189,13 +189,13 @@ namespace acidum::ui
 
     // ---- the window ----
 
-    juce::Rectangle<int> AcidumEditor::tabBounds (int index) const
+    juce::Rectangle<int> LyserginumEditor::tabBounds (int index) const
     {
         const int width = juce::roundToInt (96.0f * scale);
         return { juce::roundToInt (10.0f * scale) + index * width, 0, width, origin.y };
     }
 
-    void AcidumEditor::paint (juce::Graphics& g)
+    void LyserginumEditor::paint (juce::Graphics& g)
     {
         ++windowPaints;
         // the strip of tabs
@@ -225,7 +225,7 @@ namespace acidum::ui
         }
     }
 
-    void AcidumEditor::resized()
+    void LyserginumEditor::resized()
     {
         scale = (float) getWidth() / panelArt.width();
         origin = { 0, juce::roundToInt ((float) kTabStrip * scale) };
@@ -242,7 +242,7 @@ namespace acidum::ui
         processor.editorWidth.store (getWidth());
     }
 
-    void AcidumEditor::showTab (int index)
+    void LyserginumEditor::showTab (int index)
     {
         tab = juce::jlimit (0, (int) kNumTabs - 1, index);
         processor.shownTab.store (tab);
@@ -260,14 +260,14 @@ namespace acidum::ui
         repaint();
     }
 
-    void AcidumEditor::mouseDown (const juce::MouseEvent& e)
+    void LyserginumEditor::mouseDown (const juce::MouseEvent& e)
     {
         for (int i = 0; i < kNumTabs; ++i)
             if (tabBounds (i).contains (e.getPosition()))
                 showTab (i);
     }
 
-    void AcidumEditor::touched (int param)
+    void LyserginumEditor::touched (int param)
     {
         touchedParam = param;
         touchedTicks = kTouchedTicks;
@@ -275,13 +275,13 @@ namespace acidum::ui
 
     // ---- the buttons ----
 
-    void AcidumEditor::press (const juce::String& partId)
+    void LyserginumEditor::press (const juce::String& partId)
     {
         if (const auto* part = partFor (partId))
             act (*part);
     }
 
-    void AcidumEditor::act (const Part& part)
+    void LyserginumEditor::act (const Part& part)
     {
         auto& pattern = processor.pattern();
         const int count = pattern.length();
@@ -321,7 +321,7 @@ namespace acidum::ui
         timerCallback();
     }
 
-    void AcidumEditor::timerCallback()
+    void LyserginumEditor::timerCallback()
     {
         ++ticks;
         const int state = processor.stateVersion.load();
@@ -402,7 +402,7 @@ namespace acidum::ui
 
     // ---- the memory's menu ----
 
-    juce::PopupMenu AcidumEditor::memoryMenu()
+    juce::PopupMenu LyserginumEditor::memoryMenu()
     {
         auto& memory = processor.memory();
         memory.reload();
@@ -468,7 +468,7 @@ namespace acidum::ui
         return menu;
     }
 
-    void AcidumEditor::askName (const juce::String& title, const juce::String& initial, std::function<void (const juce::String&)> done)
+    void LyserginumEditor::askName (const juce::String& title, const juce::String& initial, std::function<void (const juce::String&)> done)
     {
         auto* window = new juce::AlertWindow (title, {}, juce::MessageBoxIconType::NoIcon, this);
         window->addTextEditor ("name", initial);
@@ -487,9 +487,9 @@ namespace acidum::ui
             }), true);
     }
 
-    void AcidumEditor::menuChosen (int item)
+    void LyserginumEditor::menuChosen (int item)
     {
-        const juce::Component::SafePointer<AcidumEditor> safe (this);
+        const juce::Component::SafePointer<LyserginumEditor> safe (this);
         if (item >= kFirstPattern)
             processor.loadPattern (item - kFirstPattern);
         else if (item >= kFirstPreset)

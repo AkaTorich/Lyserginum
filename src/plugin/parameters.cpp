@@ -1,13 +1,13 @@
 #include "parameters.h"
 
-namespace acidum
+namespace lyserginum
 {
     namespace
     {
         const ParamInfo kInfo[kNumParams] = {
-           #define ACIDUM_PARAM(Name, id, lo, hi, def, kind, shown, choices) { id, (float) lo, (float) hi, (float) def, kind, shown, choices },
+           #define LYSERGINUM_PARAM(Name, id, lo, hi, def, kind, shown, choices) { id, (float) lo, (float) hi, (float) def, kind, shown, choices },
            #include "param_list.h"
-           #undef ACIDUM_PARAM
+           #undef LYSERGINUM_PARAM
         };
     }
 

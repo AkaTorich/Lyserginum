@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3):
- * src/interface/editor_sections/arp_section.cpp. Modified for Wanderer, 2026, and for Acidum, 2026: a plain JUCE component on the window's
+ * src/interface/editor_sections/arp_section.cpp. Modified for Wanderer, 2026, and for Lyserginum, 2026: a plain JUCE component on the window's
  * second tab, its lists as popup menus, the pattern and its settings kept as XML.
  *
  * This file is free software: you can redistribute it and/or modify
@@ -21,7 +21,7 @@
 #include "melody_atoms/Harmony.h"
 #include "melody_atoms/MusicData.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {
@@ -82,7 +82,7 @@ namespace acidum::ui
         }
     }
 
-    ArpPage::ArpPage (AcidumProcessor& p, Panel& owner)
+    ArpPage::ArpPage (LyserginumProcessor& p, Panel& owner)
         : processor (p), panel (owner), sequencer (p.arp())
     {
         setOpaque (true);

@@ -1,4 +1,4 @@
-// Acidum: the panel's moving parts. Each one is a part of the list in layout.h and a component of its own; it is
+// Lyserginum: the panel's moving parts. Each one is a part of the list in layout.h and a component of its own; it is
 // opaque: it paints its own piece of the panel's still picture and its moving part over it, and repaints only when
 // what it shows changed. A control follows its parameter when the window's timer asks (sync, 15 times a second), so
 // an automated knob does not wake the window more often than that.
@@ -10,7 +10,7 @@
 
 #include <functional>
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     // What the parts need from the window
     class Panel

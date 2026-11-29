@@ -1,10 +1,10 @@
-// Acidum: the parts of the circuit, under the numbers they carry on the schematic
+// Lyserginum: the parts of the circuit, under the numbers they carry on the schematic
 // (docs/sources/service_notes, main board, Feb. 19 1982). Nothing here is tuned by ear: a value is a part value read
 // from the schematic, or a device number of the transistor or diode named beside it. What was fitted lives in
 // calibration.h.
 #pragma once
 
-namespace acidum::part
+namespace lyserginum::part
 {
     // ---- supply ----
     constexpr double kVcc = 12.0;                 // the 12 V rail

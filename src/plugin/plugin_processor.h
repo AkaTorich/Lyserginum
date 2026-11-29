@@ -1,4 +1,4 @@
-// Acidum: the plugin. Notes come in from the host; the ARP tab's sequencer may stand in front (a held key becomes
+// Lyserginum: the plugin. Notes come in from the host; the ARP tab's sequencer may stand in front (a held key becomes
 // its tonic), then the player turns keys, or the step sequencer's pattern, into the circuit's lines, and the
 // engine renders one voice to both channels.
 #pragma once
@@ -9,12 +9,12 @@
 #include "presets.h"
 #include "seq/player.h"
 
-namespace acidum
+namespace lyserginum
 {
-    class AcidumProcessor : public juce::AudioProcessor
+    class LyserginumProcessor : public juce::AudioProcessor
     {
     public:
-        AcidumProcessor();
+        LyserginumProcessor();
 
         void prepareToPlay (double sampleRate, int samplesPerBlock) override;
         void releaseResources() override {}
@@ -23,7 +23,7 @@ namespace acidum
 
         juce::AudioProcessorEditor* createEditor() override;
         bool hasEditor() const override                         { return true; }
-        const juce::String getName() const override             { return "Acidum"; }
+        const juce::String getName() const override             { return "Lyserginum"; }
         bool acceptsMidi() const override                       { return true; }
         bool producesMidi() const override                      { return false; }
         double getTailLengthSeconds() const override            { return 0.0; }
@@ -80,6 +80,6 @@ namespace acidum
         int preparedPrecision = 0;
         void prepareEngine();
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AcidumProcessor)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LyserginumProcessor)
     };
 }

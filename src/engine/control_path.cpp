@@ -3,7 +3,7 @@
 #include "calibration.h"
 #include "circuit_math.h"
 
-namespace acidum
+namespace lyserginum
 {
     using namespace part;
 

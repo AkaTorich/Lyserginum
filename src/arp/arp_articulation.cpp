@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 
-namespace acidum::arp_articulation
+namespace lyserginum::arp_articulation
 {
     using Note = ArpSequencer::Note;
 

@@ -1,4 +1,4 @@
-// Acidum: a look made of pictures. A skin is a folder in Documents\Acidum\Skins with a skin.xml and PNG files.
+// Lyserginum: a look made of pictures. A skin is a folder in Documents\Lyserginum\Skins with a skin.xml and PNG files.
 // It is modular: the window is a list of parts (layout.h), and the skin may give every part, by its name, a place
 // of its own, a size, pictures of its own, or hide it. So a skin can keep the built-in arrangement and only redraw
 // it, or lay the whole instrument out anew. Draw the pictures in any program (or have them drawn), put them in the
@@ -40,7 +40,7 @@
 
 #include <map>
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     class Art;
 
@@ -81,7 +81,7 @@ namespace acidum::ui
         // Reads a skin folder; null when it has no readable skin.xml
         static std::unique_ptr<Skin> load (const juce::File& folder);
 
-        static juce::File skinsFolder();            // Documents\Acidum\Skins
+        static juce::File skinsFolder();            // Documents\Lyserginum\Skins
         static juce::StringArray available();       // the folders there that hold a skin.xml
         // Changes when a file of the skin is written again: the window then reads the skin anew
         static juce::int64 stampOf (const juce::File& folder);

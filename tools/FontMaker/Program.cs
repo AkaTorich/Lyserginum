@@ -5,11 +5,11 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
 
-// The lettering of Acidum's window, drawn here: AcidumPanel.ttf, a squared technical sans of one stroke width.
+// The lettering of Lyserginum's window, drawn here: LyserginumPanel.ttf, a squared technical sans of one stroke width.
 // Glyphs.cs holds the letters' axes, Pen.cs the pen that turns an axis into an outline, TrueType.cs writes the file.
 // Build:  csc /out:tools\FontMaker\bin\FontMaker.exe tools\FontMaker\*.cs
-// Usage:  FontMaker.exe <output folder>   -> AcidumPanel.ttf and preview.png there
-namespace AcidumFonts
+// Usage:  FontMaker.exe <output folder>   -> LyserginumPanel.ttf and preview.png there
+namespace LyserginumFonts
 {
     static class Program
     {
@@ -18,7 +18,7 @@ namespace AcidumFonts
             var folder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
             Directory.CreateDirectory (folder);
 
-            var font = new TrueType { Family = "Acidum Panel", Style = "Regular", Ascent = 900, Descent = 220, CapHeight = 700 };
+            var font = new TrueType { Family = "Lyserginum Panel", Style = "Regular", Ascent = 900, Descent = 220, CapHeight = 700 };
             font.Glyphs.Add (NotDef (520, 700));
             foreach (var g in Glyphs.All())
             {
@@ -28,7 +28,7 @@ namespace AcidumFonts
                 font.CharToGlyph[g.Char] = font.Glyphs.Count;
                 font.Glyphs.Add (outline);
             }
-            var file = Path.Combine (folder, "AcidumPanel.ttf");
+            var file = Path.Combine (folder, "LyserginumPanel.ttf");
             File.WriteAllBytes (file, font.Build());
             Console.WriteLine ("written " + file + " (" + font.Glyphs.Count + " glyphs)");
 
@@ -63,7 +63,7 @@ namespace AcidumFonts
                 using (var acid = new SolidBrush (Color.FromArgb (0xb6, 0xff, 0x3c)))
                 using (var ink = new SolidBrush (Color.FromArgb (0xdf, 0xe3, 0xd8)))
                 {
-                    g.DrawString ("ACIDUM", big, acid, 24, 16);
+                    g.DrawString ("LYSERGINUM", big, acid, 24, 16);
                     g.DrawString ("ABCDEFGHIJKLMNOPQRSTUVWXYZ", big, ink, 24, 96);
                     g.DrawString ("abcdefghijklmnopqrstuvwxyz", big, ink, 24, 176);
                     g.DrawString ("0123456789 .,:;'\"!?-+/\\%()[]", big, ink, 24, 256);

@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3):
- * src/interface/editor_sections/arp_section.h. Modified for Wanderer, 2026, and for Acidum, 2026: a plain JUCE component on the window's
+ * src/interface/editor_sections/arp_section.h. Modified for Wanderer, 2026, and for Lyserginum, 2026: a plain JUCE component on the window's
  * second tab, its lists as popup menus, the pattern and its settings kept as XML.
  *
  * This file is free software: you can redistribute it and/or modify
@@ -8,9 +8,9 @@
  * (at your option) any later version.
  */
 
-// Acidum: the ARP tab. The Melody Atoms generators write a melody, the piano roll edits it and the built-in
+// Lyserginum: the ARP tab. The Melody Atoms generators write a melody, the piano roll edits it and the built-in
 // sequencer plays it from the note held in the DAW (or on a keyboard) as the tonic. Generating works while it plays.
-// The pattern with all ARP settings can be saved to Documents\Acidum\Arps and picked back from there.
+// The pattern with all ARP settings can be saved to Documents\Lyserginum\Arps and picked back from there.
 // With HARMONIC on, GENERATE first picks CHORDS chords of the scale (4 or more) and lays the melody over them.
 // VELOCITY gives the notes a strength that follows the music (arp/arp_dynamics.h); the roll's lane edits it by hand.
 // ACCENT and SLIDE say how many of the notes are accented and how many slide into the next (arp/arp_articulation.h):
@@ -22,7 +22,7 @@
 #include "controls.h"
 #include "plugin/plugin_processor.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     class ArpPage : public juce::Component,
                     public juce::FileDragAndDropTarget,
@@ -32,7 +32,7 @@ namespace acidum::ui
     public:
         enum Mode { kPsyArp, kArpRiff, kArpStyled, kBass, kPad, kNumModes };
 
-        ArpPage (AcidumProcessor&, Panel&);
+        ArpPage (LyserginumProcessor&, Panel&);
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -108,7 +108,7 @@ namespace acidum::ui
         int accentVelocity() const;
         void updateScaleHighlight();
 
-        AcidumProcessor& processor;
+        LyserginumProcessor& processor;
         Panel& panel;
         ArpSequencer& sequencer;
         ArpPianoRoll pianoRoll;

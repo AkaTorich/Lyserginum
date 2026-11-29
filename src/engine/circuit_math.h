@@ -1,4 +1,4 @@
-// Acidum: the small mathematics the circuit model needs: a diode behind a resistor, a pot's two halves, a taper,
+// Lyserginum: the small mathematics the circuit model needs: a diode behind a resistor, a pot's two halves, a taper,
 // and linear networks of a few capacitors written as state equations and stepped with the trapezoidal rule.
 #pragma once
 
@@ -11,7 +11,7 @@
  #include <emmintrin.h>
 #endif
 
-namespace acidum
+namespace lyserginum
 {
     // The exponential, asked for millions of times a second by the junctions of the model. The argument is split
     // into a power of two, one of 64 steps of a 64th of an octave (a table) and a remainder under ln 2 / 128, whose

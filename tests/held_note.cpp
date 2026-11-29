@@ -1,4 +1,4 @@
-// AcidumTest --held <wav> [more]: what a long note of the real instrument tells of its filter, and whether the model
+// LyserginumTest --held <wav> [more]: what a long note of the real instrument tells of its filter, and whether the model
 // can do the same.
 // A recording of one held note is cut into frames. In each the level of every harmonic is read and divided by the
 // level the same harmonic has in the model's oscillator at that pitch: what is left is the filter's response,
@@ -18,7 +18,7 @@
 #include <cstdio>
 #include <map>
 
-using namespace acidum;
+using namespace lyserginum;
 
 namespace
 {

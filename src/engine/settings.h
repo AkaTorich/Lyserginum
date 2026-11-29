@@ -1,8 +1,8 @@
-// Acidum: where the panel's knobs and the waveform switch stand, as the circuit model reads them. Knobs are 0 ... 1
+// Lyserginum: where the panel's knobs and the waveform switch stand, as the circuit model reads them. Knobs are 0 ... 1
 // of their rotation.
 #pragma once
 
-namespace acidum
+namespace lyserginum
 {
     struct Settings
     {

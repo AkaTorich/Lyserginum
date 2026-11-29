@@ -1,6 +1,6 @@
 #include "controls.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {
@@ -41,7 +41,7 @@ namespace acidum::ui
     {
         if (parameter == nullptr)
             return;
-        const auto& p = acidum::info (info.param);
+        const auto& p = lyserginum::info (info.param);
         const float value = juce::jlimit (p.minimum, p.maximum, (float) position);
         parameter->beginChangeGesture();
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));

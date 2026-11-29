@@ -1,4 +1,4 @@
-// Acidum: the panel as a list of parts. Everything the window shows over its still picture is a part: a knob, a
+// Lyserginum: the panel as a list of parts. Everything the window shows over its still picture is a part: a knob, a
 // lever, a button, a key, a lamp, a step, the display. A part has a name, a kind, a place, and what it stands on
 // (a parameter) or does (an action) or shows (a light). The window is built from this list alone, and a skin may
 // move, resize, redraw or hide any part by its name (skin.h), so any arrangement is possible.
@@ -14,7 +14,7 @@
 
 #include <vector>
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     constexpr int kWidth = 1300, kHeight = 636;
     constexpr int kTabStrip = 24;                   // the strip over the panel that switches SYNTH and ARP

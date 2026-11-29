@@ -1,16 +1,18 @@
-// Acidum: the one voice. The slow part of the circuit (control_path) is stepped at about line::kSlowRate; the
-// oscillator, the filter and the VCA at about line::kFastRate, and are brought down to the output's rate by a filter.
-// While the VCA is shut the oscillator and the filter are not computed (only the oscillator's phase moves), and once
-// the envelopes have run out nothing is computed at all.
+// Lyserginum: the one voice. The TB-303's oscillator and its control circuits (the gate, both envelopes, the accent,
+// the cutoff control, the slide: control_path) drive Vital's diode filter (vital/diode_filter.h), and the result goes
+// through the VCA and the mixer. The slow part is stepped at about line::kSlowRate; the oscillator, the filter and
+// the VCA at about line::kFastRate, and are brought down to the output's rate by a filter. While the VCA is shut the
+// oscillator and the filter are not computed (only the oscillator's phase moves), and once the envelopes have run
+// out nothing is computed at all.
 #pragma once
 
 #include "control_path.h"
-#include "diode_ladder.h"
 #include "oscillator.h"
+#include "vital/diode_filter.h"
 
 #include <vector>
 
-namespace acidum
+namespace lyserginum
 {
     class Voice
     {
@@ -22,7 +24,9 @@ namespace acidum
 
         ControlPath& lines()                    { return control_; }
         const ControlPath& lines() const        { return control_; }
-        const DiodeLadder& filter() const       { return ladder_; }
+        // the filter's cutoff for a ladder current of the control circuits, and RESONANCE's share for Vital's filter
+        static double cutoffHertz (double ladderCurrent);
+        static double resonancePercent (double knob);
 
         void render (float* out, int numSamples);
         bool silent() const                     { return silent_; }
@@ -33,7 +37,7 @@ namespace acidum
         Settings settings_;
         ControlPath control_;
         Oscillator oscillator_;
-        DiodeLadder ladder_;
+        vital::DiodeFilter filter_;
 
         std::vector<double> fir_, ring_;
         int ringPos_ = 0;

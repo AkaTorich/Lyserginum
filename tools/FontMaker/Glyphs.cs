@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 
-// Every letter of Acidum Panel, as the axes the pen follows (Pen.cs). A squared technical sans of one stroke
+// Every letter of Lyserginum Panel, as the axes the pen follows (Pen.cs). A squared technical sans of one stroke
 // width: bowls are rectangles with rounded corners, diagonals are cut level at the lines they stand on.
 // Metrics: capitals 700 high, small letters 500, ascenders 730, descenders -190. An axis runs in the middle of its
 // stroke, so a bar on the baseline has its axis at y = 46 and a bar under the cap line at y = 654.
-namespace AcidumFonts
+namespace LyserginumFonts
 {
     class Glyph
     {

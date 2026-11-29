@@ -3,11 +3,11 @@
 #include "engine/calibration.h"
 #include "ui/plugin_editor.h"
 
-namespace acidum
+namespace lyserginum
 {
-    AcidumProcessor::AcidumProcessor()
+    LyserginumProcessor::LyserginumProcessor()
         : juce::AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-          apvts (*this, nullptr, "Acidum", createParameterLayout())
+          apvts (*this, nullptr, "Lyserginum", createParameterLayout())
     {
         reader.attach (apvts);
         events.reserve (4096);
@@ -15,19 +15,19 @@ namespace acidum
             loadPattern (0);
     }
 
-    bool AcidumProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+    bool LyserginumProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
     {
         const auto out = layouts.getMainOutputChannelSet();
         return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
     }
 
-    void AcidumProcessor::prepareToPlay (double sampleRate, int)
+    void LyserginumProcessor::prepareToPlay (double sampleRate, int)
     {
         prepareEngine();
         player.prepare (sampleRate);
     }
 
-    void AcidumProcessor::prepareEngine()
+    void LyserginumProcessor::prepareEngine()
     {
         preparedPrecision = precision.load();
         const double rate = juce::jmax (8000.0, getSampleRate());
@@ -37,7 +37,7 @@ namespace acidum
         engine.setSettings (reader.settings());
     }
 
-    void AcidumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+    void LyserginumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
     {
         juce::ScopedNoDenormals noDenormals;
         const int numSamples = buffer.getNumSamples();
@@ -85,14 +85,14 @@ namespace acidum
         midi.clear();
     }
 
-    juce::AudioProcessorEditor* AcidumProcessor::createEditor()
+    juce::AudioProcessorEditor* LyserginumProcessor::createEditor()
     {
-        return new ui::AcidumEditor (*this);
+        return new ui::LyserginumEditor (*this);
     }
 
     // ---- the memory ----
 
-    SoundValues AcidumProcessor::sound() const
+    SoundValues LyserginumProcessor::sound() const
     {
         SoundValues values;
         for (int i = 0; i < kNumSoundParams; ++i)
@@ -100,13 +100,13 @@ namespace acidum
         return values;
     }
 
-    void AcidumProcessor::setSound (const SoundValues& values)
+    void LyserginumProcessor::setSound (const SoundValues& values)
     {
         for (int i = 0; i < kNumSoundParams; ++i)
             setParam (apvts, i, values[(size_t) i]);
     }
 
-    void AcidumProcessor::loadPreset (int index)
+    void LyserginumProcessor::loadPreset (int index)
     {
         if (const auto* preset = store.presetAt (index))
         {
@@ -116,20 +116,20 @@ namespace acidum
         }
     }
 
-    void AcidumProcessor::stepPreset (int delta)
+    void LyserginumProcessor::stepPreset (int delta)
     {
         const int count = store.presetCount();
         if (count > 0)
             loadPreset (((presetIndex < 0 ? (delta > 0 ? -1 : 0) : presetIndex) + delta + count) % count);
     }
 
-    void AcidumProcessor::savePreset (const juce::String& name)
+    void LyserginumProcessor::savePreset (const juce::String& name)
     {
         presetIndex = store.savePreset (name, sound());
         presetName = name;
     }
 
-    void AcidumProcessor::loadPattern (int index)
+    void LyserginumProcessor::loadPattern (int index)
     {
         const auto& patterns = store.patterns();
         if (index < 0 || index >= (int) patterns.size())
@@ -142,20 +142,20 @@ namespace acidum
         }
     }
 
-    void AcidumProcessor::stepPatternBy (int delta)
+    void LyserginumProcessor::stepPatternBy (int delta)
     {
         const int count = (int) store.patterns().size();
         if (count > 0)
             loadPattern (((patternIndex < 0 ? (delta > 0 ? -1 : 0) : patternIndex) + delta + count) % count);
     }
 
-    void AcidumProcessor::savePattern (const juce::String& name)
+    void LyserginumProcessor::savePattern (const juce::String& name)
     {
         patternIndex = store.savePattern (name, stepPattern);
         patternName = name;
     }
 
-    void AcidumProcessor::clearPattern()
+    void LyserginumProcessor::clearPattern()
     {
         for (int i = 0; i < Pattern::kSteps; ++i)
             stepPattern.setStep (i, Step());
@@ -166,7 +166,7 @@ namespace acidum
 
     // ---- the project ----
 
-    void AcidumProcessor::getStateInformation (juce::MemoryBlock& destination)
+    void LyserginumProcessor::getStateInformation (juce::MemoryBlock& destination)
     {
         const auto xml = apvts.copyState().createXml();
         if (xml == nullptr)
@@ -180,7 +180,7 @@ namespace acidum
         copyXmlToBinary (*xml, destination);
     }
 
-    void AcidumProcessor::setStateInformation (const void* data, int size)
+    void LyserginumProcessor::setStateInformation (const void* data, int size)
     {
         auto xml = getXmlFromBinary (data, size);
         if (xml == nullptr)

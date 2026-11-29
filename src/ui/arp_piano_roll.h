@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3):
- * src/interface/editor_sections/arp_piano_roll.h. Modified for Wanderer, 2026, and for Acidum, 2026: drawn with plain JUCE graphics into
+ * src/interface/editor_sections/arp_piano_roll.h. Modified for Wanderer, 2026, and for Lyserginum, 2026: drawn with plain JUCE graphics into
  * a kept picture (no OpenGL), colours and font given by the ARP tab.
  *
  * This file is free software: you can redistribute it and/or modify
@@ -8,7 +8,7 @@
  * (at your option) any later version.
  */
 
-// Acidum: the piano roll of the ARP tab.
+// Lyserginum: the piano roll of the ARP tab.
 // Mouse: click an empty cell to add a note (drag to place it), drag a note to move it, drag its right edge to
 // change its length, right-click or double-click to delete, Shift+drag on empty space to select a box,
 // Shift+click adds to the selection, click or drag in the ruler to move the pattern end.
@@ -25,7 +25,7 @@
 
 #include <functional>
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     class ArpPianoRoll : public juce::Component
     {

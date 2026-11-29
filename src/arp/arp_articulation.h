@@ -1,4 +1,4 @@
-// Acidum: ACCENT and SLIDE of the ARP tab: which notes of a melody are accented and which slide into the next.
+// Lyserginum: ACCENT and SLIDE of the ARP tab: which notes of a melody are accented and which slide into the next.
 // Not random: the choice follows the music.
 // - ACCENT: the strongest notes (as VELOCITY laid them: downbeats, the peak of a phrase) are lifted to the synth's
 //   accent velocity and above; every other note is kept under it.
@@ -9,7 +9,7 @@
 
 #include "arp_sequencer.h"
 
-namespace acidum::arp_articulation
+namespace lyserginum::arp_articulation
 {
     void accents (std::vector<ArpSequencer::Note>& notes, float amount, int accentVelocity);
     void slides (std::vector<ArpSequencer::Note>& notes, float amount);

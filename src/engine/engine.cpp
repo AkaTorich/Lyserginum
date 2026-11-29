@@ -1,6 +1,6 @@
 #include "engine.h"
 
-namespace acidum
+namespace lyserginum
 {
     namespace
     {

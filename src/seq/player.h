@@ -1,4 +1,4 @@
-// Acidum: what plays the voice. It turns either the keys (notes from the DAW, a keyboard or the ARP tab) or the
+// Lyserginum: what plays the voice. It turns either the keys (notes from the DAW, a keyboard or the ARP tab) or the
 // step sequencer's pattern into the four lines the circuit knows: gate, accent, slide and the pitch voltage.
 //
 // Keys (RUN off): a note pressed while another is held does not strike again, it slides (the SLIDE line goes on and
@@ -15,7 +15,7 @@
 
 #include <vector>
 
-namespace acidum
+namespace lyserginum
 {
     class Player
     {

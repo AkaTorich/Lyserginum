@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace acidum
+namespace lyserginum
 {
     namespace
     {

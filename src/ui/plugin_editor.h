@@ -1,4 +1,4 @@
-// Acidum: the window. A strip over the panel switches three tabs: SYNTH (the panel), ARP (the arpeggiator with
+// Lyserginum: the window. A strip over the panel switches three tabs: SYNTH (the panel), ARP (the arpeggiator with
 // the Melody Atoms generators and a piano roll) and PRESETS (the memory). The panel is built from the list of parts (layout.h): one component
 // a part, placed where the built-in look or the skin puts it. The panel without its moving parts is one still
 // picture, drawn once for the window's size; fifteen times a second the timer lets every part compare what it shows
@@ -14,15 +14,15 @@
 #include "preset_page.h"
 #include "plugin/plugin_processor.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
-    class AcidumEditor : public juce::AudioProcessorEditor,
-                         public Panel,
-                         private juce::Timer
+    class LyserginumEditor : public juce::AudioProcessorEditor,
+                             public Panel,
+                             private juce::Timer
     {
     public:
-        explicit AcidumEditor (AcidumProcessor&);
-        ~AcidumEditor() override;
+        explicit LyserginumEditor (LyserginumProcessor&);
+        ~LyserginumEditor() override;
 
         void paint (juce::Graphics&) override;
         void resized() override;
@@ -56,7 +56,7 @@ namespace acidum::ui
         static juce::String savedSkin();
         static void rememberSkin (const juce::String& name);
 
-        AcidumProcessor& processor;
+        LyserginumProcessor& processor;
         Art panelArt;
         std::unique_ptr<Skin> skin;
         juce::int64 skinStamp = 0;
@@ -78,6 +78,6 @@ namespace acidum::ui
 
         int tab = kSynthTab, ticks = 0, touchedParam = -1, touchedTicks = 0, seenState = -1, seenPreset = -2;
 
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AcidumEditor)
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LyserginumEditor)
     };
 }

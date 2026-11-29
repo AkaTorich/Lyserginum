@@ -1,4 +1,4 @@
-# Acidum: cuts a region of a PDF page into PNG pictures, to read the service notes' schematic closely.
+# Lyserginum: cuts a region of a PDF page into PNG pictures, to read the service notes' schematic closely.
 #   python tools/crop_page.py <pdf> <page> <x0> <y0> <x1> <y1> <zoom> <out.png>
 #       one picture of the region
 #   python tools/crop_page.py --tiles <pdf> <page> <x0> <y0> <x1> <y1> <zoom> <out-prefix> [tile-px]

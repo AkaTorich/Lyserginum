@@ -1,4 +1,4 @@
-// Acidum: the PRESETS tab. Down the left stand the groups: a bank's categories (the factory bank has eight), or the
+// Lyserginum: the PRESETS tab. Down the left stand the groups: a bank's categories (the factory bank has eight), or the
 // bank itself when its presets have none. The shown group's presets fill four columns; a click loads one, the wheel
 // turns the pages when a group has more than fit. Under them: SAVE AS (the panel's sound under a new name, into the
 // User bank) and INIT (the plain sound, put on the panel; the memory is not touched).
@@ -7,12 +7,12 @@
 #include "controls.h"
 #include "plugin/plugin_processor.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     class PresetPage : public juce::Component
     {
     public:
-        PresetPage (AcidumProcessor&, Panel&);
+        PresetPage (LyserginumProcessor&, Panel&);
 
         void refresh();                             // the memory is read again (a preset was saved, the tab shown)
         std::function<void (std::function<void (const juce::String&)>)> onAskName;     // the window asks for a name
@@ -41,7 +41,7 @@ namespace acidum::ui
         juce::Rectangle<float> buttonBounds (int index) const;     // 0 SAVE AS, 1 INIT
         int pages() const;
 
-        AcidumProcessor& processor;
+        LyserginumProcessor& processor;
         Panel& panel;
         std::vector<Group> groups;
         int shownGroup = 0, page = 0, groupScroll = 0, seenPreset = -2;

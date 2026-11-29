@@ -1,4 +1,4 @@
-// AcidumTest --window [seconds]: the load as it is in a host with the window open.
+// LyserginumTest --window [seconds]: the load as it is in a host with the window open.
 // The plugin's window is put on the screen with the skin chosen in the settings, a thread plays a line in real time
 // (sixteenths at 140 from keys: accents by velocity, slides by overlap; blocks of 256), and ten presets are played
 // in turn, each for the given time (15 s unless told). For each: what the sound took of one core, what the window's
@@ -14,7 +14,7 @@
 extern "C" __declspec (dllimport) int __stdcall GetThreadTimes (void*, unsigned long long*, unsigned long long*, unsigned long long*, unsigned long long*);
 extern "C" __declspec (dllimport) void* __stdcall GetCurrentThread();
 
-using namespace acidum;
+using namespace lyserginum;
 
 namespace
 {
@@ -32,7 +32,7 @@ namespace
     class LinePlayer : public juce::Thread
     {
     public:
-        explicit LinePlayer (AcidumProcessor& p) : juce::Thread ("player"), processor (p) {}
+        explicit LinePlayer (LyserginumProcessor& p) : juce::Thread ("player"), processor (p) {}
 
         std::atomic<double> used { 0.0 };           // seconds spent inside processBlock so far
         std::atomic<double> worst { 0.0 };          // the longest single block since it was last cleared
@@ -94,18 +94,18 @@ namespace
         }
 
     private:
-        AcidumProcessor& processor;
+        LyserginumProcessor& processor;
     };
 }
 
 int windowLoad (double seconds, bool awake)
 {
-    AcidumProcessor processor;
+    LyserginumProcessor processor;
     processor.setPlayConfigDetails (0, 2, kRate, kBlock);
     processor.prepareToPlay (kRate, kBlock);
 
     std::unique_ptr<juce::AudioProcessorEditor> window (processor.createEditor());
-    auto* editor = dynamic_cast<ui::AcidumEditor*> (window.get());
+    auto* editor = dynamic_cast<ui::LyserginumEditor*> (window.get());
     if (editor == nullptr)
         return 1;
     editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar);
@@ -124,8 +124,8 @@ int windowLoad (double seconds, bool awake)
     auto measure = [&] (const juce::String& what)
     {
         const double audioBefore = player.used.load(), windowBefore = threadSeconds();
-        const int paints = ui::AcidumEditor::windowPaints.load(), parts = ui::AcidumEditor::partPaints.load(),
-                  stills = ui::AcidumEditor::backdropsMade.load(), skins = ui::AcidumEditor::skinsRead.load();
+        const int paints = ui::LyserginumEditor::windowPaints.load(), parts = ui::LyserginumEditor::partPaints.load(),
+                  stills = ui::LyserginumEditor::backdropsMade.load(), skins = ui::LyserginumEditor::skinsRead.load();
         player.worst.store (0.0);
         const auto start = std::chrono::steady_clock::now();
         juce::MessageManager::getInstance()->runDispatchLoopUntil ((int) (seconds * 1000.0));
@@ -133,8 +133,8 @@ int windowLoad (double seconds, bool awake)
         std::printf ("%-18s sound %5.2f %% (worst block %5.1f %%), window %5.2f %% of one core; drawn: %d whole windows, %d parts, %d still pictures, %d skins read\n",
                      what.toRawUTF8(), 100.0 * (player.used.load() - audioBefore) / wall, 100.0 * player.worst.load() / (kBlock / kRate),
                      100.0 * (threadSeconds() - windowBefore) / wall,
-                     ui::AcidumEditor::windowPaints.load() - paints, ui::AcidumEditor::partPaints.load() - parts,
-                     ui::AcidumEditor::backdropsMade.load() - stills, ui::AcidumEditor::skinsRead.load() - skins);
+                     ui::LyserginumEditor::windowPaints.load() - paints, ui::LyserginumEditor::partPaints.load() - parts,
+                     ui::LyserginumEditor::backdropsMade.load() - stills, ui::LyserginumEditor::skinsRead.load() - skins);
         std::fflush (stdout);
     };
 

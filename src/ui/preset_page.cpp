@@ -2,7 +2,7 @@
 
 #include "tab_look.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     using tab::kPlate;
     using tab::kCell;
@@ -16,7 +16,7 @@ namespace acidum::ui
         const char* const kButtonNames[2] = { "SAVE AS", "INIT" };
     }
 
-    PresetPage::PresetPage (AcidumProcessor& p, Panel& owner) : processor (p), panel (owner)
+    PresetPage::PresetPage (LyserginumProcessor& p, Panel& owner) : processor (p), panel (owner)
     {
         setOpaque (true);
         refresh();

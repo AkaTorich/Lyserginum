@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3): src/common/arp_sequencer.h.
- * Modified for Wanderer, 2026, and for Acidum, 2026: JUCE names spelled out, the pattern kept as XML, no modulation of its length.
+ * Modified for Wanderer, 2026, and for Lyserginum, 2026: JUCE names spelled out, the pattern kept as XML, no modulation of its length.
  *
  * This file is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -7,7 +7,7 @@
  * (at your option) any later version.
  */
 
-// Acidum: the ARP tab's sequencer. It sits in front of the synth: a held note (from the DAW, a MIDI keyboard)
+// Lyserginum: the ARP tab's sequencer. It sits in front of the synth: a held note (from the DAW, a MIDI keyboard)
 // becomes the tonic and the pattern plays from it into the synth itself. In a DAW that plays it follows the host
 // tempo and bar grid, otherwise it runs from the moment the note is pressed. When it is off the MIDI passes
 // through untouched. The synth has one voice: of notes that sound together it plays the one its key mode picks.
@@ -19,7 +19,7 @@
 #include <atomic>
 #include <vector>
 
-namespace acidum
+namespace lyserginum
 {
     class ArpSequencer
     {
@@ -38,9 +38,9 @@ namespace acidum
 
         enum Rate { k32nd, k16thTriplet, k16th, k8thTriplet, k8th, kQuarter, kNumRates };
         static constexpr int kMaxSteps = 16 * 64;
-        // Saved arps: Documents\Acidum\Arps\*.acidumarp
+        // Saved arps: Documents\Lyserginum\Arps\*.lyserginumarp
         static constexpr const char* kFolderName = "Arps";
-        static constexpr const char* kExtension = ".acidumarp";
+        static constexpr const char* kExtension = ".lyserginumarp";
         static constexpr const char* kXmlTag = "Arp";
         static constexpr int kMaxNotes = 2048;
 

@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3):
- * src/interface/editor_sections/arp_piano_roll.cpp. Modified for Wanderer, 2026, and for Acidum, 2026: drawn with plain JUCE graphics
+ * src/interface/editor_sections/arp_piano_roll.cpp. Modified for Wanderer, 2026, and for Lyserginum, 2026: drawn with plain JUCE graphics
  * into a kept picture (no OpenGL), colours and font given by the ARP tab.
  *
  * This file is free software: you can redistribute it and/or modify
@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {

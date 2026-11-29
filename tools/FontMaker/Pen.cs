@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// The pen that draws Acidum Panel. A letter is given by its axes: strokes of straight runs, each corner either sharp
+// The pen that draws Lyserginum Panel. A letter is given by its axes: strokes of straight runs, each corner either sharp
 // or rounded with a radius. The pen first rounds the corners (an arc touching both runs), then walks along the axis
 // with a flat nib `Width` wide and leaves the outline:
 //   - at a sharp corner the two edges meet in a point (a mitre) unless the point would stick out further than
@@ -9,7 +9,7 @@ using System.Collections.Generic;
 //   - the end of a slanted stroke is cut level, along the line it stands on, not square to the stroke;
 //   - a closed stroke leaves two outlines, the outer one and the hole.
 // Units: 1000 to the em, y up, the baseline at 0.
-namespace AcidumFonts
+namespace LyserginumFonts
 {
     class Stroke
     {

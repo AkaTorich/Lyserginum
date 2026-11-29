@@ -2,11 +2,11 @@
 
 #include <BinaryData.h>
 
-namespace acidum
+namespace lyserginum
 {
     juce::File dataFolder()
     {
-        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Acidum");
+        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Lyserginum");
     }
 
     SoundValues plainSound()
@@ -54,7 +54,7 @@ namespace acidum
         bool readBank (const juce::String& text, Bank& bank)
         {
             const auto xml = juce::parseXML (text);
-            if (xml == nullptr || ! xml->hasTagName ("AcidumBank"))
+            if (xml == nullptr || ! xml->hasTagName ("LyserginumBank"))
                 return false;
             bank.name = xml->getStringAttribute ("name", "Bank");
             for (auto* e : xml->getChildWithTagNameIterator ("Preset"))
@@ -64,7 +64,7 @@ namespace acidum
 
         void writeBank (const Bank& bank)
         {
-            juce::XmlElement xml ("AcidumBank");
+            juce::XmlElement xml ("LyserginumBank");
             xml.setAttribute ("name", bank.name);
             for (const auto& preset : bank.presets)
                 xml.addChildElement (presetToXml (preset).release());

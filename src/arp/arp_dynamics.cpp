@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3): src/common/arp_dynamics.cpp.
- * Modified for Wanderer, 2026, and for Acidum, 2026.
+ * Modified for Wanderer, 2026, and for Lyserginum, 2026.
  *
  * This file is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +13,7 @@
 
 #include <algorithm>
 
-namespace acidum::arp_dynamics
+namespace lyserginum::arp_dynamics
 {
     namespace
     {

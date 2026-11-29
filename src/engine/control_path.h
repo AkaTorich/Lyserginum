@@ -1,4 +1,4 @@
-// Acidum: everything in the circuit that is slow, stepped once per output sample, in absolute volts, part by part:
+// Lyserginum: everything in the circuit that is slow, stepped once per output sample, in absolute volts, part by part:
 //   the gate: the CPU's line (pulled low by Q37) turns Q36 on through R143, but C72 across its base must fill
 //     first, so the gate rises about 5 ms late (sooner when a note has just ended) and falls over about 8 ms;
 //   the one-shot Q38: the same line, through C54 and R148, makes a pulse that strikes both envelopes;
@@ -12,7 +12,7 @@
 
 #include "settings.h"
 
-namespace acidum
+namespace lyserginum
 {
     class ControlPath
     {

@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3): src/common/arp_sequencer.cpp.
- * Modified for Wanderer, 2026, and for Acidum, 2026: JUCE names spelled out, the pattern kept as XML, no modulation of its length.
+ * Modified for Wanderer, 2026, and for Lyserginum, 2026: JUCE names spelled out, the pattern kept as XML, no modulation of its length.
  *
  * This file is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -13,7 +13,7 @@
 #include <cmath>
 #include <map>
 
-namespace acidum
+namespace lyserginum
 {
     namespace
     {

@@ -1,13 +1,17 @@
-# Acidum
+# Lyserginum
 
-Acidum is a monophonic bass line synthesizer: a VST3 plugin, an Audio Unit (macOS) and a standalone app. It does not
-imitate the sound of the classic silver bass line box by ear: it repeats its circuit. Every part of the analog board
-(the oscillator, the four-rung diode ladder filter with its feedback loop, the two envelope generators, the accent
-circuit with the capacitor that keeps charge between accents, the slide, the VCA) is modelled from the schematic, with
-the part values under the numbers the schematic gives them. The name, the mark and the front panel are Acidum's own.
+Lyserginum is a monophonic bass line synthesizer after the classic silver bass line box of 1982: a VST3 plugin, an
+Audio Unit (macOS) and a standalone app, free for everyone. It has what the instrument had and nothing more: the
+sawtooth and the square, the filter with CUT OFF, RESONANCE, ENV MOD and DECAY, the accent, the slide, the step
+sequencer. The oscillator and the circuits that drive the filter and the VCA (the gate, the two envelope generators,
+the accent circuit with the capacitor that keeps charge between accents, the cutoff control, the slide) are modelled
+from the instrument's schematic, with the part values under the numbers the schematic gives them. The filter is
+Vital's diode ladder filter (`src/vital/diode_filter.h`, by Matt Tytel, GPL v3), taken for one voice and nothing else
+of Vital. The name, the mark and the front panel are Lyserginum's own.
 
-Written from scratch on JUCE 8. The ARP tab (its sequencer, piano roll and the Melody Atoms generators) comes from
-Wanderer and Corpuscular, which are GPL v3, so Acidum is free software under the GNU GPL v3 as well (see `LICENSE`).
+Written on JUCE 8. The ARP tab (its sequencer, piano roll and the Melody Atoms generators) comes from Wanderer and
+Corpuscular, and the filter from Vital; all are GPL v3, so Lyserginum is free software under the GNU GPL v3 as well
+(see `LICENSE`): whoever is given the plugin may ask for its source.
 
 Version 0.1.0. Author: AkaTorich, 2026.
 
@@ -71,7 +75,7 @@ the sound leaves the line playing.
 
 The way is Wanderer's, made modular. The window is a list of parts (`src/ui/layout.*`): every knob, lever, button,
 key, lamp, step, the LENGTH window and the display is a part with a name. A skin is a folder in
-`Documents\Acidum\Skins` with a `skin.xml` and PNG files; it gives one still picture of the whole instrument and,
+`Documents\Lyserginum\Skins` with a `skin.xml` and PNG files; it gives one still picture of the whole instrument and,
 for any part by its name, a place, a size, pictures of its own, or hides it. So a skin can only redraw the built-in
 arrangement or lay the instrument out entirely anew: the picture decides, and `skin.xml` puts the parts where the
 picture has them.
@@ -101,7 +105,7 @@ Everything collected about the circuit is kept in `docs/sources`:
 |---|---|
 | `service_notes/` | the instrument's service notes of 1982 with the schematic (the 8-sheet scan and a 3-sheet one), board photos |
 | `stinchcombe/` | Tim Stinchcombe's analysis of the filter: two pages with the circuit and its transfer function, his paper on ladder filters |
-| `devilfish/` | Robin Whittle on the accent circuit and on slide and gate timing; the manual of his modification, for what it says of the stock instrument (none of the modification is in Acidum) |
+| `devilfish/` | Robin Whittle on the accent circuit and on slide and gate timing; the manual of his modification, for what it says of the stock instrument (none of the modification is in Lyserginum) |
 | `ladyada_wiki/` | the x0xb0x wiki (from the web archive): oscillator, filter, envelopes, VCA, modifications |
 | `open_projects/x0xb0x-master`, `x0xb0x.github.io-master` | x0xb0x, the open clone: board schematics, firmware, build notes, recordings of the instrument and of clones |
 | `open_projects/x0xb0x-vcf-bench-main` | an open (CC0) model of the same board fitted to a circuit simulation: the source of the fitted constants here |
@@ -130,22 +134,18 @@ How the model follows the circuit:
   C55 behind R150) strikes C62 and, through D36 and R134, Q32, which empties C42; R123 fills it again and Q31
   passes into the VCA a current that falls as it fills. So the note starts 5 to 6 ms after its gate, holds level
   for about 0.1 s and dies in about 3.6 s.
-- The resonance loop's gain follows from Q21's tail current, and it grows with the ladder's current: at the top of a
-  strong sweep of the envelope the plain divider's 0.50 mA would put it over 1, and the filter would sing by itself
-  at the top of every such note, which the instrument does not do (its filter squeals, it does not sing). The
-  figure used, 0.45 mA (`fit::kQ21Tail`), keeps it under 1 everywhere: with RESONANCE full it is 0.55 at the bottom
-  of CUT OFF, 0.70 in the middle, 0.91 at the top and at most 0.97 wherever a sweep takes the filter, and the filter
-  does what the service notes draw at the FREQ adjustment (ripples about 2 ms apart, each about 0.6 of the one
-  before).
-- The filter (`diode_ladder.*`): Q12's differential pair bends the input, four rungs of diode-connected transistors
-  each pass `I * tanh(dv / 2Vt)` (the bottom capacitor is 18 nF against 33 nF, which is why the fourth pole stands
-  higher), Q21 amplifies the top rung, and the signal returns through RESONANCE and a chain of coupling capacitors.
-  The rungs and the whole loop are solved together at every step (trapezoidal rule, Newton's method), at about
-  96 kHz, or 192 kHz with Precision set to High. The coupling capacitors (`networks.*`) are kept whole: they make the loss of bass and the low hump
-  of the resonance.
+- The filter is Vital's diode ladder filter (`src/vital/diode_filter.h`): four coupled one-pole stages, the first
+  and the last saturating, the resonance's feedback through a tanh, a low cut that follows the cutoff and a 20 Hz
+  high-pass in the loop. Its arithmetic is Vital's own, taken for one voice in double precision; it runs with the
+  oscillator at about 96 kHz (192 kHz with Precision set to High). The instrument's control circuits give it its
+  cutoff: the ladder current they compute, so many hertz to an ampere (`vitalfit::kHertzPerAmp`, set so that it
+  rings at 500 Hz with CUT OFF at half and RESONANCE full, as the service notes trim the instrument). RESONANCE is a
+  straight track from Vital's least feedback to `vitalfit::kResonanceTop`, under the point where the filter would
+  sing by itself: it squeals, as the instrument does, but does not sing.
 - The slow part (`control_path.*`): C62 struck through D37 and discharged through R138 and DECAY; the accent through
   ACCENT, D24, R46 and RESONANCE's second section with C13; CUT OFF, ENV MOD and the accent summed at Q10 / Q11, which
-  turn them into the ladder's current; the volume envelope as the VCA's control current; the slide's 100 k and 0.22 uF.
+  turn them into the ladder's current (the filter's cutoff); the volume envelope as the VCA's control current; the
+  slide's 100 k and 0.22 uF.
 - CUT OFF is a taper A pot (Roland's parts list; the schematic prints nothing beside it), and the FREQ trimmer is
   found as the service notes set it (CUT OFF at half, RESONANCE full, ENV MOD least: the filter rings at 500 Hz),
   with the pot's law taken as 10 % of the track at half rotation. So the knob alone moves the filter from about
@@ -165,10 +165,9 @@ How the model follows the circuit:
 
 | Path | What is there |
 |---|---|
-| `src/engine/parts.h`, `calibration.h` | the part values; the fitted and the chosen numbers |
-| `src/engine/circuit_math.h` | a diode behind a resistor, pots and tapers, small linear networks stepped by the trapezoidal rule |
-| `src/engine/networks.*` | the two networks of coupling capacitors around the filter |
-| `src/engine/diode_ladder.*` | the filter and its feedback loop; its own frequency response for the checks |
+| `src/engine/parts.h`, `calibration.h` | the part values; the fitted and the chosen numbers (`vitalfit::`: how the circuits meet Vital's filter) |
+| `src/engine/circuit_math.h` | a diode behind a resistor, pots and tapers, fast exponentials and logarithms |
+| `src/vital/diode_filter.h` | Vital's diode ladder filter (Matt Tytel, GPL v3), for one voice |
 | `src/engine/control_path.*` | the gate, the envelopes, the accent, the cutoff control, the slide |
 | `src/engine/oscillator.h` | sawtooth and the square made from it |
 | `src/engine/voice.*` | the voice: oversampling, the VCA, the mixer and the output, and when nothing is computed |
@@ -177,8 +176,8 @@ How the model follows the circuit:
 | `src/arp/`, `src/melody_atoms/`, `data/scales.json` | the ARP tab's sequencer, the strength of its notes, its accents and slides; the melody generators and their scales |
 | `src/plugin/param_list.h` | **every parameter, once** |
 | `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
-| `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Acidum` |
-| `data/banks/01_Factory.acidumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
+| `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Lyserginum` |
+| `data/banks/01_Factory.lyserginumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
 | `tools/make_factory.py` | writes the factory bank and patterns. Eight categories of 32 (Bass, Acid Saw, Acid Square, Squelch, Scream, Rolling, Talking, Plucks), each of four sounds set by hand on the instrument's own panel and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT, Low / High TUNING). The sixteen patterns are written out step by step in the same file |
 | `tools/crop_page.py` | cuts a region of a PDF page into close-up pictures: how the service notes' schematic was read part by part |
 | `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
@@ -188,14 +187,14 @@ How the model follows the circuit:
 | `src/ui/plugin_editor.*` | the window: tabs, the still picture, the timer, what the buttons do, the memory's menu |
 | `src/ui/arp_page.*`, `arp_piano_roll.*`, `tab_look.h` | the ARP tab |
 | `src/ui/preset_page.*` | the PRESETS tab |
-| `fonts/AcidumPanel.ttf`, `tools/FontMaker/` | the window's own lettering, a squared technical sans, and the program that draws it: the letters' axes (`Glyphs.cs`), the pen that turns an axis into an outline (`Pen.cs`), the TrueType writer. Build with `csc`, run `FontMaker.exe fonts`; `fonts/preview.png` is its specimen |
+| `fonts/LyserginumPanel.ttf`, `tools/FontMaker/` | the window's own lettering, a squared technical sans, and the program that draws it: the letters' axes (`Glyphs.cs`), the pen that turns an axis into an outline (`Pen.cs`), the TrueType writer. Build with `csc`, run `FontMaker.exe fonts`; `fonts/preview.png` is its specimen |
 | `fonts/Afterglow.ttf` | the display's segment letters, a copy of `Code\Libraries\PluginDesign\Afterglow` |
-| `tests/acidum_test.cpp`, `compare.cpp`, `held_note.cpp`, `window_load.cpp` | the test program `AcidumTest`; the comparison with a recording of the real instrument's line, in figures and as pictures; the filter's resonant peak read from recordings of one held note; the load in real time with the window open |
+| `tests/lyserginum_test.cpp`, `compare.cpp`, `held_note.cpp`, `window_load.cpp` | the test program `LyserginumTest`; the comparison with a recording of the real instrument's line, in figures and as pictures; the filter's resonant peak read from recordings of one held note; the load in real time with the window open |
 
 ## Data
 
-`Documents\Acidum`: `Banks\*.acidumbank` (your presets; Save Preset As writes to `User.acidumbank`),
-`Patterns\*.acidumpattern`, `Arps\*.acidumarp` and `Arps\MIDI`, `Skins\`, `settings.xml` (the chosen skin).
+`Documents\Lyserginum`: `Banks\*.lyserginumbank` (your presets; Save Preset As writes to `User.lyserginumbank`),
+`Patterns\*.lyserginumpattern`, `Arps\*.lyserginumarp` and `Arps\MIDI`, `Skins\`, `settings.xml` (the chosen skin).
 
 ## Memory and processor
 
@@ -206,7 +205,7 @@ as straight lines between its steps; when the VCA has shut, the oscillator and f
 the oscillator's phase moves) and they wake as soon as a gate comes, before the VCA opens; once the envelopes have
 run out nothing is computed at all.
 
-`AcidumTest --profile` measures it as a host would load it: a line of sixteenths at 140 with accents and slides, in
+`LyserginumTest --profile` measures it as a host would load it: a line of sixteenths at 140 with accents and slides, in
 blocks of 128, in four settings (plain; full resonance and sweep; the same with the square; everything at the top),
 then the whole plugin with every preset of the memory switched in turn while it plays. It prints the
 average, the worst single block and how many passes the filter's solver took. As measured on the author's machine:
@@ -214,7 +213,7 @@ average, the worst single block and how many passes the filter's solver took. As
 the worst single block 6.3 %), 0.7 % after a note while the envelope runs out, nothing in silence. With Precision
 set to High the figures double.
 
-`AcidumTest --window` measures the same in real time with the window open (below). There the figures depend on the
+`LyserginumTest --window` measures the same in real time with the window open (below). There the figures depend on the
 machine's power plan: under Windows' Balanced plan the processor slows down between blocks, and the same work reads
 5.6 to 9.2 % of a core with single blocks at 11 to 18 %; with the sound's thread kept awake (`--window 15 awake`)
 it is 1.4 to 2.0 % with single blocks at 2 to 5 %. The window itself takes 0.5 to 1.9 % in the first case and under
@@ -229,11 +228,12 @@ when its correction falls under two microvolts, and parts of the control path th
 
 ## Building
 
-`powershell -File build.ps1` (Windows, Visual Studio 2026) builds the VST3, the standalone app and `AcidumTest` into
+`powershell -File build.ps1` (Windows, Visual Studio 2026) builds the VST3, the standalone app and `LyserginumTest` into
 `build\`. JUCE 8 is taken from `Code\Libraries\JUCE` (two folders up), mapped to the drive V:; the project is mapped
-to W: while it builds. `build.ps1 AcidumTest` builds the test program only.
+to W: while it builds. `build.ps1 LyserginumTest` builds the test program only.
 
-`AcidumTest [folder]` runs the checks (tuning, the filter's peak and slope, the envelope's range, the climbing
+`LyserginumTest [folder]` runs the checks (tuning, the filter ringing at 500 Hz at CUT OFF half and not singing by
+itself at full RESONANCE, the envelope's range, the climbing
 accents, every note of a line striking both envelopes at any step rate, the slide's time, silence, the sequencer's
 lines, the plugin, the window at three sizes, a skin written and read back); with a folder the window's snapshots
 are written there. `--profile`: what a block costs. `--levels <bank>`: evens out the loudness of a bank file's
@@ -257,7 +257,7 @@ prints what the sound and what the window took of one core, and what the window 
 sound's thread spins between blocks instead of sleeping, so that the processor is not let to slow down: the
 difference between the two runs is the machine's, not the plugin's. `--quality` plays one line
 with the fast part of the model stepped 8, 4, 2 times and once a sample and prints how far each is from the finest.
-`--probe` prints raw measurements of the model: the resonance's peak and the loop's gain along CUT OFF, the
+`--probe` prints raw measurements of the model: along CUT OFF the cutoff the filter is given and how it rings, the
 envelope's sweep, the oscillator's levels and the square's width at five pitches, the volume envelope in time.
 
 `--compare <recording.wav>` sets the model beside a recording of the real instrument: it reads the recording's line

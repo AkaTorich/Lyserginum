@@ -1,6 +1,6 @@
 #include "layout.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {

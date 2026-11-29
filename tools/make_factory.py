@@ -1,12 +1,12 @@
-# Acidum: writes the factory bank (data/banks/01_Factory.acidumbank, 256 presets in eight categories of 32) and the
-# factory patterns (data/patterns/*.acidumpattern). Run from the project folder:  python tools/make_factory.py
+# Lyserginum: writes the factory bank (data/banks/01_Factory.lyserginumbank, 256 presets in eight categories of 32) and the
+# factory patterns (data/patterns/*.lyserginumpattern). Run from the project folder:  python tools/make_factory.py
 #
 # Nothing here is scattered by a formula. Every category holds four sounds set by hand, as one sets them on the
 # instrument, and seven deliberate turns of each: the name of a preset says what was turned (Dark and Bright are
 # CUT OFF down and up, Short and Long are DECAY, Soft and Sharp are ENV MOD, Dry and Wet are RESONANCE, Mild and
 # Hard are ACCENT, Low and High are TUNING). Only the instrument's own panel is used.
-# After a build, "AcidumTest --describe data/banks/01_Factory.acidumbank" prints where each preset's filter rests
-# and how far its envelope carries it, and "AcidumTest --levels data/banks/01_Factory.acidumbank" evens out their
+# After a build, "LyserginumTest --describe data/banks/01_Factory.lyserginumbank" prints where each preset's filter rests
+# and how far its envelope carries it, and "LyserginumTest --levels data/banks/01_Factory.lyserginumbank" evens out their
 # loudness by rewriting the VOLUME values.
 import os
 from xml.sax.saxutils import quoteattr
@@ -159,14 +159,14 @@ def make_presets():
 
 
 def write_bank(path, presets):
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<AcidumBank name="Factory">']
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<LyserginumBank name="Factory">']
     for name, category, p in presets:
         lines.append("  <Preset name=%s category=%s>" % (quoteattr(name), quoteattr(category)))
         for key in KNOBS + SWITCHES:
             if abs(p[key] - PLAIN[key]) > 1e-6:
                 lines.append('    <p id="%s" v="%s"/>' % (key, ("%.4f" % p[key]).rstrip("0").rstrip(".")))
         lines.append("  </Preset>")
-    lines.append("</AcidumBank>")
+    lines.append("</LyserginumBank>")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -225,7 +225,7 @@ def write_patterns(folder):
             lines.append('  <s gate="%s" note="%d" octave="%d" accent="%d" slide="%d"/>'
                          % (s["gate"], s["note"], s["octave"], s["accent"], s["slide"]))
         lines.append("</Pattern>")
-        path = os.path.join(folder, "%02d_%s.acidumpattern" % (index + 1, name.replace(" ", "_")))
+        path = os.path.join(folder, "%02d_%s.lyserginumpattern" % (index + 1, name.replace(" ", "_")))
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines) + "\n")
 
@@ -234,6 +234,6 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     os.makedirs(os.path.join(here, "data", "banks"), exist_ok=True)
     presets = make_presets()
-    write_bank(os.path.join(here, "data", "banks", "01_Factory.acidumbank"), presets)
+    write_bank(os.path.join(here, "data", "banks", "01_Factory.lyserginumbank"), presets)
     write_patterns(os.path.join(here, "data", "patterns"))
     print(len(presets), "presets,", len(PATTERNS), "patterns")

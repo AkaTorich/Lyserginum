@@ -1,8 +1,8 @@
-// Acidum: the memory. Presets hold the sound (the parameters down to Range), patterns hold the step sequencer's
+// Lyserginum: the memory. Presets hold the sound (the parameters down to Range), patterns hold the step sequencer's
 // sixteen steps; the two are kept apart, so changing the sound leaves the line playing.
-//   Factory banks and patterns are carried inside the plugin (data/banks/*.acidumbank, data/patterns/*.acidumpattern).
-//   Your own live in Documents\Acidum: Banks\*.acidumbank (one file a bank), Patterns\*.acidumpattern (one a file).
-// A bank file:  <AcidumBank name="..."> <Preset name="..." category="..."> <p id="cutoff" v="0.62"/> ... </Preset> ...
+//   Factory banks and patterns are carried inside the plugin (data/banks/*.lyserginumbank, data/patterns/*.lyserginumpattern).
+//   Your own live in Documents\Lyserginum: Banks\*.lyserginumbank (one file a bank), Patterns\*.lyserginumpattern (one a file).
+// A bank file:  <LyserginumBank name="..."> <Preset name="..." category="..."> <p id="cutoff" v="0.62"/> ... </Preset> ...
 // Only values that differ from the plain sound are written.
 #pragma once
 
@@ -11,7 +11,7 @@
 
 #include <vector>
 
-namespace acidum
+namespace lyserginum
 {
     struct Preset
     {
@@ -34,7 +34,7 @@ namespace acidum
         juce::String xml;
     };
 
-    juce::File dataFolder();                // Documents\Acidum
+    juce::File dataFolder();                // Documents\Lyserginum
     SoundValues plainSound();
 
     std::unique_ptr<juce::XmlElement> presetToXml (const Preset& preset);
@@ -44,7 +44,7 @@ namespace acidum
     class Memory
     {
     public:
-        static constexpr const char* kBankExtension = ".acidumbank";
+        static constexpr const char* kBankExtension = ".lyserginumbank";
         static constexpr const char* kUserBank = "User";
 
         Memory();

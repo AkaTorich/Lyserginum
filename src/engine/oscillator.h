@@ -1,4 +1,4 @@
-// Acidum: the oscillator, part by part, in volts as it reaches the filter.
+// Lyserginum: the oscillator, part by part, in volts as it reaches the filter.
 //   The sawtooth. The exponential converter's current discharges C33; when C33 has fallen to the 5.333 V reference
 //   the switch fires: Q25 (its emitter on C33, its base held one junction over the reference by Q24) and Q27 (a PNP
 //   with its emitter on +12 V) latch like a thyristor and fill C33 from the rail through Q27's emitter-base junction
@@ -20,7 +20,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace acidum
+namespace lyserginum
 {
     class Oscillator
     {

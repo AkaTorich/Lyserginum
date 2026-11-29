@@ -1,11 +1,11 @@
 #include "art.h"
 
-#if __has_include (<AcidumFonts.h>)
- #include <AcidumFonts.h>
- #define ACIDUM_HAS_FONTS 1
+#if __has_include (<LyserginumFonts.h>)
+ #include <LyserginumFonts.h>
+ #define LYSERGINUM_HAS_FONTS 1
 #endif
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {
@@ -26,9 +26,9 @@ namespace acidum::ui
 
     Art::Art()
     {
-       #if ACIDUM_HAS_FONTS
-        panelFace = juce::Typeface::createSystemTypefaceFor (acidumfonts::AcidumPanel_ttf, (size_t) acidumfonts::AcidumPanel_ttfSize);
-        displayFace = juce::Typeface::createSystemTypefaceFor (acidumfonts::Afterglow_ttf, (size_t) acidumfonts::Afterglow_ttfSize);
+       #if LYSERGINUM_HAS_FONTS
+        panelFace = juce::Typeface::createSystemTypefaceFor (lyserginumfonts::LyserginumPanel_ttf, (size_t) lyserginumfonts::LyserginumPanel_ttfSize);
+        displayFace = juce::Typeface::createSystemTypefaceFor (lyserginumfonts::Afterglow_ttf, (size_t) lyserginumfonts::Afterglow_ttfSize);
        #endif
     }
 
@@ -123,8 +123,8 @@ namespace acidum::ui
 
         // the name
         g.setColour (kPrint);
-        g.setFont (panelFont (40.0f).withExtraKerningFactor (0.12f));
-        g.drawText ("ACIDUM", kLogo, juce::Justification::centredLeft, false);
+        g.setFont (panelFont (38.0f).withExtraKerningFactor (0.12f));
+        g.drawText ("LYSERGINUM", kLogo, juce::Justification::centredLeft, false);
 
         auto caption = [&] (const juce::String& text, float x, float y, float height, juce::Colour colour,
                             juce::Justification side = juce::Justification::centred)

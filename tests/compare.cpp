@@ -1,4 +1,4 @@
-// AcidumTest --compare <recording.wav>: sets the model beside a recording of the real instrument.
+// LyserginumTest --compare <recording.wav>: sets the model beside a recording of the real instrument.
 // The recording's line is read first (the step's length, each step's pitch, rests, slides, accents); the model then
 // plays the same line, its knobs are turned until its spectra come closest to the recording's (CUT OFF, RESONANCE,
 // ENV MOD, DECAY, ACCENT, both waveforms), and what is left of the difference is printed: per third-octave band,
@@ -12,7 +12,7 @@
 #include <complex>
 #include <cstdio>
 
-using namespace acidum;
+using namespace lyserginum;
 
 namespace
 {
@@ -442,7 +442,7 @@ namespace
     }
 }
 
-// AcidumTest --picture <wav> <png>: a recording alone as a picture (time to the right, 5 ms a column; pitch upward
+// LyserginumTest --picture <wav> <png>: a recording alone as a picture (time to the right, 5 ms a column; pitch upward
 // from 40 Hz to 16 kHz with dotted lines at 100 Hz, 1 kHz and 10 kHz; brightness is the level over 60 dB)
 int pictureOfRecording (const juce::File& file, const juce::File& png, double fromSeconds, double lengthSeconds)
 {

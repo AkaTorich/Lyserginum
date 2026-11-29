@@ -1,26 +1,39 @@
-// Acidum: every number that is not a part value or a device figure (those are in parts.h). Two kinds, kept apart:
-//   fit::   what the schematic does not settle: the trimmers' settings, the operating point of the cutoff's
-//           converter, the pots' law, the loop amplifier's working current. Most come from the open (CC0) x0xb0x
-//           VCF Bench model (docs/sources/open_projects/x0xb0x-vcf-bench-main), whose analog section is the same
-//           circuit; where another source settles a figure better, it says so beside it. The oscillator, the
-//           square, the gate, the strike and the volume envelope are not here: they are computed from their parts
-//           (oscillator.h, control_path.cpp).
-//   line::  the plugin's output level and how finely the model is stepped, which no schematic gives.
+// Lyserginum: every number that is not a part value or a device figure (those are in parts.h). Three kinds, kept apart:
+//   fit::      what the TB-303's schematic does not settle: the trimmers' settings, the operating point of the
+//              cutoff's converter, the pots' law. Most come from the open (CC0) x0xb0x VCF Bench model
+//              (docs/sources/open_projects/x0xb0x-vcf-bench-main), whose analog section is the same circuit; where
+//              another source settles a figure better, it says so beside it. The oscillator, the square, the gate,
+//              the strike and the volume envelope are not here: they are computed from their parts (oscillator.h,
+//              control_path.cpp).
+//   vitalfit:: how the TB-303's oscillator and control circuits meet Vital's diode filter (vital/diode_filter.h).
+//   line::     the plugin's output level and how finely the model is stepped, which no schematic gives.
 #pragma once
 
-namespace acidum::fit
+namespace lyserginum::vitalfit
 {
-    // Q21's tail current, as the resonance loop's gain needs it. The divider R116 / R112 / R109 with a junction over
-    // R108 gives about 0.50 mA, the circuit simulation of the board 0.467 mA. But the loop's gain grows with the
-    // ladder's current, and at the top of a strong sweep of the envelope (0.1 ... 0.6 mA) 0.50 mA puts it over 1
-    // (1.01 ... 1.08): the filter would sing by itself at the top of every such note. The instrument does not: its
-    // filter squeals, it does not sing (the clone's builders find it starts to sing at the very top only when R97 is
-    // brought down to 7.5 k, a quarter more feedback). With 0.45 mA the loop's gain at full RESONANCE is 0.55 at
-    // the bottom of CUT OFF, 0.70 at half, 0.91 at the top and at most 0.97 anywhere a sweep takes it, and the FREQ
-    // adjustment's picture in the service notes comes out as drawn: ripples about 2 ms apart, each about 0.6 of the
-    // one before (AcidumTest --probe, TP6).
-    constexpr double kQ21Tail = 0.450e-3;
-    constexpr double kVeb10 = 0.5246;             // Q10's Veb at kVeb10RefI: R73's current against CUT OFF
+    // The ladder current the control circuits give, turned into the cutoff of Vital's filter: so many hertz to an
+    // ampere (the TB-303's filter goes with its ladder current in proportion). Set so that the filter's peak stands at
+    // 500 Hz with CUT OFF at half and RESONANCE full, as the service notes trim the instrument (Vital's diode filter
+    // peaks at about 0.6 of the cutoff it is given).
+    constexpr double kHertzPerAmp = 114e6;
+    // RESONANCE at full: Vital's feedback figure (its filter takes 0.7 ... 17). From 13 up it whistles by itself
+    // (LyserginumTest --probe); the TB-303's filter never does, its peak only follows the envelope: 12 is the most
+    // that dies away at every cutoff.
+    constexpr double kResonanceTop = 12.0;
+    constexpr double kFilterDrive = 1.0;          // Vital's DRIVE, as a gain: 0 dB
+    constexpr double kFilterBlend = 0.0;          // Vital's BLEND for the diode filter: the low cut at its lowest
+    // The oscillator's volts (C33's sawtooth through Q28, 5.3 ... 11.2 V; the square 5.3 ... 9 V) about their middle,
+    // so that the sawtooth reaches Vital's filter at about +-1, as a Vital oscillator would
+    constexpr double kOscillatorMiddle = 8.3;
+    constexpr double kOscillatorHalfSwing = 2.95;
+    // The filter's output into IC15, so that the VCA's output volts stand where the TB-303's do (a few tenths of a
+    // volt for a plain note at VOLUME's middle)
+    constexpr double kVcaInput = 0.2;
+}
+
+namespace lyserginum::fit
+{
+    constexpr double kVeb10 = 0.5246;            // Q10's Veb at kVeb10RefI: R73's current against CUT OFF
     constexpr double kVeb10RefI = 8.79e-6;        // R73's current with CUT OFF at half
     constexpr double kExpGain = 1.0118;           // Q11 / Q10 current ratio
     constexpr double kV561 = 3.26;                // Q9's emitter at rest
@@ -48,7 +61,7 @@ namespace acidum::fit
     constexpr double kGateFraction = 3.5 / 6.0;
 }
 
-namespace acidum::line
+namespace lyserginum::line
 {
     // The mixer's output volts that make digital full scale. The mixer itself (voice.cpp) rests at about 4 V and
     // can fall those 4 V and rise nearly 8: an accented note at a high VOLUME is cut on one side first, as on the
@@ -60,7 +73,7 @@ namespace acidum::line
     // (envelopes, accent, cutoff control) at about kSlowRate; a whole number of steps to a sample either way.
     // PRECISION HIGH in the display's menu steps the fast part at kFineRate instead: the same circuit, twice the
     // work. Against a run eight times as fine as the sound's rate, a plain line is 33 dB down at kFastRate and
-    // 47 dB down at kFineRate (AcidumTest --quality).
+    // 47 dB down at kFineRate (LyserginumTest --quality).
     constexpr double kFastRate = 96000.0;
     constexpr double kFineRate = 192000.0;
     constexpr double kSlowRate = 24000.0;

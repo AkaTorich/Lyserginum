@@ -2,13 +2,12 @@
 
 #include "calibration.h"
 
-namespace acidum
+namespace lyserginum
 {
     using namespace part;
 
     namespace
     {
-        constexpr double kInv2Vt = 1.0 / (2.0 * kVt);
         constexpr double kPi = 3.14159265358979323846;
         // IC15's output node sees (R127 + R129) || R128
         constexpr double kOtaLoad = (kR127 + kR129) * kR128 / (kR127 + kR129 + kR128);
@@ -38,7 +37,7 @@ namespace acidum
         controlPhase_ = 0;
         h_ = 1.0 / (sampleRate * oversampling_);
         control_.prepare (sampleRate / controlEvery_);
-        ladder_.prepare (h_);
+        filter_.prepare (sampleRate * oversampling_);
 
         // the filter that brings the rate down: a windowed sinc, cutoff at 0.45 of the output rate
         const int n = oversampling_ > 1 ? 16 * oversampling_ + 1 : 1;
@@ -65,11 +64,25 @@ namespace acidum
         reset();
     }
 
+    double Voice::cutoffHertz (double ladderCurrent)
+    {
+        return ladderCurrent * vitalfit::kHertzPerAmp;
+    }
+
+    double Voice::resonancePercent (double knob)
+    {
+        // RESONANCE is a straight track: the feedback grows in proportion to the knob, from Vital's least to
+        // vitalfit::kResonanceTop; Vital's filter takes the cube root of that share
+        using F = vital::DiodeFilter;
+        const double feedback = F::kMinResonance + (vitalfit::kResonanceTop - F::kMinResonance) * std::clamp (knob, 0.0, 1.0);
+        return std::cbrt ((feedback - F::kMinResonance) / (F::kMaxResonance - F::kMinResonance));
+    }
+
     void Voice::reset()
     {
         control_.reset();
         oscillator_.reset();
-        ladder_.reset();
+        filter_.reset();
         std::fill (ring_.begin(), ring_.end(), 0.0);
         ringPos_ = 0;
         lastCurrent_ = fromCurrent_ = toCurrent_ = control_.ladderCurrent();
@@ -85,7 +98,7 @@ namespace acidum
     {
         settings_ = s;
         control_.setSettings (s);
-        ladder_.setResonance (s.resonance);
+        filter_.setup (resonancePercent (s.resonance), vitalfit::kFilterDrive, vitalfit::kFilterBlend);
 
         // VOLUME's wiper feeds the mixer through R155; the mixer's gain is its feedback R153 over that path
         const double wiper = taperA (s.volume, fit::kTaperA);
@@ -146,9 +159,11 @@ namespace acidum
                 for (int s = 1; s <= os; ++s)
                 {
                     const double current = i0 + (i1 - i0) * ((double) s / os);
-                    ladder_.step (oscillator_.step (f, h_, settings_.square), current);
-                    // IC15: its control current times tanh of its input, into the load at its output
-                    ring_[(size_t) ringPos_] = ia * kOtaLoad * fastTanh (ladder_.vcaInput() * kInv2Vt);
+                    // the oscillator's volts, about their middle, as Vital's filter takes a signal (about +-1)
+                    const double in = (oscillator_.step (f, h_, settings_.square) - vitalfit::kOscillatorMiddle) / vitalfit::kOscillatorHalfSwing;
+                    const double filtered = filter_.tick (in, cutoffHertz (current));
+                    // IC15: the filter's output times its control current, into the load at its output
+                    ring_[(size_t) ringPos_] = ia * kOtaLoad * vitalfit::kVcaInput * filtered;
                     ringPos_ = ringPos_ + 1 == taps ? 0 : ringPos_ + 1;
                 }
             }

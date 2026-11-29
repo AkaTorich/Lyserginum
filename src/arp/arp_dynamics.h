@@ -1,5 +1,5 @@
 /* Taken from Corpuscular (a synthesizer based on Vital by Matt Tytel, GPLv3): src/common/arp_dynamics.h.
- * Modified for Wanderer, 2026, and for Acidum, 2026.
+ * Modified for Wanderer, 2026, and for Lyserginum, 2026.
  *
  * This file is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,7 @@
 // - the phrase (the pattern, four bars at most) grows toward its tension at about two thirds and relaxes at the end,
 //   like the chords' tension and resolution.
 // `amount` 0..1 is how far the notes spread around the middle strength (0 = all equal).
-namespace acidum::arp_dynamics
+namespace lyserginum::arp_dynamics
 {
     constexpr int kBaseVelocity = 96;
     constexpr int kMaxSpread = 30;

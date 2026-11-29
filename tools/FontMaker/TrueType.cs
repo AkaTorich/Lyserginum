@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace AcidumFonts
+namespace LyserginumFonts
 {
     // A plain TrueType file: straight outlines only, no hinting. Tables: cmap glyf head hhea hmtx loca maxp name OS/2 post.
     class TrueType
@@ -15,7 +15,7 @@ namespace AcidumFonts
             public int Advance;
         }
 
-        public string Family = "Acidum Panel", Style = "Regular", Version = "Version 1.000";
+        public string Family = "Lyserginum Panel", Style = "Regular", Version = "Version 1.000";
         public List<Outline> Glyphs = new List<Outline>();          // glyph 0 is .notdef
         public Dictionary<int, int> CharToGlyph = new Dictionary<int, int>();
         public int Ascent = 905, Descent = 212, CapHeight = 716;

@@ -1,19 +1,19 @@
-// AcidumTest: checks of the sound and the window without a DAW.
-//   AcidumTest [folder]            all checks; with a folder, window snapshots are written there
-//   AcidumTest --profile           what a block costs: playing, the VCA shut, silent
-//   AcidumTest --levels <bank>     plays every preset of a bank file and rewrites its VOLUME so all are equally loud
-//   AcidumTest --describe <bank>   for every preset of a bank file: where its filter rests, how far a plain and an
+// LyserginumTest: checks of the sound and the window without a DAW.
+//   LyserginumTest [folder]            all checks; with a folder, window snapshots are written there
+//   LyserginumTest --profile           what a block costs: playing, the VCA shut, silent
+//   LyserginumTest --levels <bank>     plays every preset of a bank file and rewrites its VOLUME so all are equally loud
+//   LyserginumTest --describe <bank>   for every preset of a bank file: where its filter rests, how far a plain and an
 //                                  accented note carry it, how loud it is
-//   AcidumTest --render <folder>   writes the factory patterns as WAV files, to listen to
-//   AcidumTest --compare <wav> [png]   sets the model beside a recording of the real instrument (compare.cpp); with
+//   LyserginumTest --render <folder>   writes the factory patterns as WAV files, to listen to
+//   LyserginumTest --compare <wav> [png]   sets the model beside a recording of the real instrument (compare.cpp); with
 //                                  a png named, both are also drawn there as pictures, the recording above; with
 //                                  the knobs named after it (SAW or SQUARE, then CUT OFF, RESONANCE, ENV MOD,
 //                                  DECAY, ACCENT as 0 ... 10) the model plays at those instead of looking for them
-//   AcidumTest --picture <wav> <png>   a recording alone as a picture (compare.cpp)
-//   AcidumTest --held <wav> [more] the filter's resonant peak read from recordings of one held note of the real
+//   LyserginumTest --picture <wav> <png>   a recording alone as a picture (compare.cpp)
+//   LyserginumTest --held <wav> [more] the filter's resonant peak read from recordings of one held note of the real
 //                                  instrument, beside what the model reaches at the same place (held_note.cpp)
-//   AcidumTest --skin-template <folder>   writes the built-in look as a skin folder, as Export Skin does
-//   AcidumTest --window [seconds]  the load with the window open and the sound in real time: ten presets, each
+//   LyserginumTest --skin-template <folder>   writes the built-in look as a skin folder, as Export Skin does
+//   LyserginumTest --window [seconds]  the load with the window open and the sound in real time: ten presets, each
 //                                  played for that long (15 s), then the step sequencer (window_load.cpp).
 //                                  With "awake" after it the sound's thread does not sleep between blocks: what
 //                                  the same work costs when the processor is not let to slow down
@@ -26,7 +26,7 @@
 #include <chrono>
 #include <cstdio>
 
-using namespace acidum;
+using namespace lyserginum;
 
 int compareWithRecording (const juce::File& file, const juce::File& sheet, const juce::StringArray& given);     // compare.cpp
 int pictureOfRecording (const juce::File& file, const juce::File& png, double fromSeconds, double lengthSeconds); // compare.cpp
@@ -69,27 +69,33 @@ namespace
         return std::sqrt (sum / (double) std::max<size_t> (1, x.size() - from));
     }
 
-    // The filter alone with this ladder current and RESONANCE: a short kick at its input (up, then as far down, so
-    // that the input's coupling capacitor is left as it was) and then nothing. What is left of its ringing after a
-    // second, against the ringing just after the kick: nearly nothing for a filter that only rings, one or more for
-    // one that sings by itself
-    double ringLeft (double ladderCurrent, double resonance)
+    // Vital's diode filter alone at this ladder current (the cutoff the control circuits would give it) and RESONANCE:
+    // a short kick at its input (up, then as far down) and then nothing, at 96 kHz as in the voice. What is left of
+    // its ringing after a second, against the ringing just after the kick (nearly nothing for a filter that only
+    // rings, one or more for one that sings by itself), and how fast it rings (upward crossings in the first 50 ms)
+    double ringLeft (double ladderCurrent, double resonance, double* ringHertz = nullptr)
     {
-        DiodeLadder ladder;
-        ladder.prepare (1.0 / 96000.0);
-        ladder.setResonance (resonance);
-        const double rest = 0.5 * (part::kSawTop + part::kVref);           // where reset() leaves the input's capacitor
-        const int total = 96000, kick = 20;
-        double early = 0.0, late = 0.0;
+        constexpr double kFilterRate = 96000.0;
+        vital::DiodeFilter filter;
+        filter.prepare (kFilterRate);
+        filter.setup (Voice::resonancePercent (resonance), vitalfit::kFilterDrive, vitalfit::kFilterBlend);
+        const double cutoff = Voice::cutoffHertz (ladderCurrent);
+        const int total = (int) kFilterRate, kick = 20;
+        double early = 0.0, late = 0.0, before = 0.0;
+        int crossings = 0;
         for (int i = 0; i < total; ++i)
         {
-            ladder.step (rest + (i < kick / 2 ? 1.0 : i < kick ? -1.0 : 0.0), ladderCurrent);
-            const double v = std::abs (ladder.vcaInput());
+            const double v = filter.tick (i < kick / 2 ? 1.0 : i < kick ? -1.0 : 0.0, cutoff);
             if (i > kick && i < kick + 9600)
-                early = std::max (early, v);
+                early = std::max (early, std::abs (v));
+            if (i > kick && i < kick + (int) (0.05 * kFilterRate) && before < 0.0 && v >= 0.0)
+                ++crossings;
             if (i > total - 9600)
-                late = std::max (late, v);
+                late = std::max (late, std::abs (v));
+            before = v;
         }
+        if (ringHertz != nullptr)
+            *ringHertz = crossings / 0.05;
         return late / std::max (early, 1e-12);
     }
 
@@ -137,7 +143,7 @@ namespace
                    "peak " + juce::String (peak, 3) + ", rms " + juce::String (rms (out, (size_t) (0.1 * kRate)), 4));
         }
         {
-            // the filter: its peak with CUT OFF at half and full RESONANCE (the trimmer is set for about 500 Hz there)
+            // the filter rings at about 500 Hz with CUT OFF at half and full RESONANCE (the service notes' trimming)
             Engine engine;
             engine.prepare (kRate);
             Settings s;
@@ -145,23 +151,10 @@ namespace
             s.envMod = 0.0;
             engine.setSettings (s);
             const double current = engine.voice().lines().ladderCurrent();
-            double best = 0.0, bestHz = 0.0;
-            for (double hz = 60.0; hz < 8000.0; hz *= 1.01)
-            {
-                const double gain = engine.voice().filter().response (hz, current);
-                if (gain > best)
-                {
-                    best = gain;
-                    bestHz = hz;
-                }
-            }
-            check (bestHz > 250.0 && bestHz < 900.0, "the filter peaks near 500 Hz at CUT OFF half",
-                   juce::String (bestHz, 1) + " Hz at " + juce::String (current * 1e6, 2) + " uA");
-            // an octave above the peak the slope is that of the ladder: steeper than 12 dB, the fourth pole stands higher
-            const double below = engine.voice().filter().response (bestHz * 4.0, current);
-            const double above = engine.voice().filter().response (bestHz * 8.0, current);
-            const double slope = 20.0 * std::log10 (above / below);
-            check (slope < -15.0 && slope > -26.0, "the slope above the cutoff is the ladder's", juce::String (slope, 1) + " dB per octave");
+            double ring = 0.0;
+            ringLeft (current, 1.0, &ring);
+            check (ring > 400.0 && ring < 667.0, "the filter rings near 500 Hz at CUT OFF half",
+                   juce::String (ring, 0) + " Hz at " + juce::String (current * 1e6, 2) + " uA");
         }
         {
             // the instrument's filter rings but does not sing by itself, wherever CUT OFF and the envelope take it
@@ -346,7 +339,7 @@ namespace
 
     void pluginChecks (const juce::File& folder)
     {
-        AcidumProcessor processor;
+        LyserginumProcessor processor;
         check (processor.memory().presetCount() >= 256, "the factory presets are there", juce::String (processor.memory().presetCount()));
         check (processor.memory().patterns().size() >= 16, "the factory patterns are there", juce::String ((int) processor.memory().patterns().size()));
 
@@ -379,7 +372,7 @@ namespace
         check (same, "a saved project comes back", name);
 
         std::unique_ptr<juce::AudioProcessorEditor> window (processor.createEditor());
-        auto* editor = dynamic_cast<ui::AcidumEditor*> (window.get());
+        auto* editor = dynamic_cast<ui::LyserginumEditor*> (window.get());
         check (editor != nullptr, "the window opens");
         if (editor == nullptr)
             return;
@@ -427,7 +420,7 @@ namespace
         check ((int) ui::parts().size() > 70, "the panel is a list of parts", juce::String ((int) ui::parts().size()));
 
         // a skin: the built-in look written out, read back and put on
-        const auto skins = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("AcidumTestSkin");
+        const auto skins = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("LyserginumTestSkin");
         skins.deleteRecursively();
         const bool written = ui::exportSkin (skins);
         const auto loaded = ui::Skin::load (skins);
@@ -507,10 +500,8 @@ namespace
                     finite = finite && std::isfinite (v);
                 position += kBlock;
             }
-            const auto& filter = engine.voice().filter();
-            std::printf ("%s: %5.2f %% of one core, the worst block %5.1f %%, %.2f solver passes a step, %ld steps unsolved%s\n", c.name,
-                         100.0 * total / (blocks * blockSeconds), 100.0 * worst / blockSeconds,
-                         filter.passes / (double) std::max (1L, filter.steps), filter.unsolved, finite ? "" : ", NOT A NUMBER in the output");
+            std::printf ("%s: %5.2f %% of one core, the worst block %5.1f %%%s\n", c.name,
+                         100.0 * total / (blocks * blockSeconds), 100.0 * worst / blockSeconds, finite ? "" : ", NOT A NUMBER in the output");
         }
 
         Engine engine;
@@ -535,7 +526,7 @@ namespace
         // The whole plugin, as a host runs it: a line played from keys (accents by velocity, slides by overlap) while
         // every preset of the memory is switched in turn, one every 64 blocks of 128
         {
-            AcidumProcessor processor;
+            LyserginumProcessor processor;
             processor.setPlayConfigDetails (0, 2, kRate, kBlock);
             processor.prepareToPlay (kRate, kBlock);
             juce::AudioBuffer<float> buffer (2, kBlock);
@@ -668,62 +659,52 @@ namespace
 
     void probe()
     {
-        auto peakOf = [] (const DiodeLadder& filter, double current, double& hz, double& db)
+        // where Vital's diode filter starts to sing by itself: its feedback figure against the cutoff (what is left of
+        // a kick after a second; 1 and more is singing)
+        std::printf ("Vital's diode filter alone: what is left of a kick after a second, by its feedback and cutoff\n");
+        for (double feedback : { 8.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0 })
         {
-            double best = 0.0;
-            for (double f = 30.0; f < 20000.0; f *= 1.01)
+            std::printf ("  feedback %4.1f:", feedback);
+            for (double hz : { 150.0, 300.0, 600.0, 1200.0, 2500.0, 5000.0, 10000.0, 20000.0 })
             {
-                const double gain = filter.response (f, current);
-                if (gain > best)
+                vital::DiodeFilter filter;
+                filter.prepare (96000.0);
+                filter.setup (std::cbrt ((feedback - vital::DiodeFilter::kMinResonance) / (vital::DiodeFilter::kMaxResonance - vital::DiodeFilter::kMinResonance)),
+                              vitalfit::kFilterDrive, vitalfit::kFilterBlend);
+                double early = 0.0, late = 0.0;
+                for (int i = 0; i < 96000; ++i)
                 {
-                    best = gain;
-                    hz = f;
+                    const double v = std::abs (filter.tick (i < 10 ? 1.0 : i < 20 ? -1.0 : 0.0, hz));
+                    if (i > 20 && i < 9620)
+                        early = std::max (early, v);
+                    if (i > 86400)
+                        late = std::max (late, v);
                 }
+                std::printf ("  %.0f Hz %.2g", hz, late / std::max (early, 1e-12));
             }
-            db = 20.0 * std::log10 (best / filter.response (hz * 0.3, current));
-        };
-
-        std::printf ("RESONANCE at CUT OFF half: the peak against the level a decade below it\n");
-        for (double res : { 0.0, 0.5, 0.8, 0.9, 1.0 })
-        {
-            Engine engine;
-            engine.prepare (kRate);
-            Settings s;
-            s.resonance = res;
-            s.envMod = 0.0;
-            engine.setSettings (s);
-            double hz = 0, db = 0;
-            for (int i = 0; i < 4800; ++i)              // the control path finds its rest with these knobs
-                engine.voice().lines().step();
-            peakOf (engine.voice().filter(), engine.voice().lines().ladderCurrent(), hz, db);
-            std::printf ("  %.1f: peak %7.1f Hz, %+5.1f dB\n", res * 10.0, hz, db);
+            std::printf ("\n");
         }
 
-        std::printf ("CUT OFF (RESONANCE full, ENV MOD least): the filter's peak at rest\n");
+        std::printf ("CUT OFF (ENV MOD least): the ladder current at rest, the cutoff it gives Vital's filter, and how the\n"
+                     "filter rings at RESONANCE 5, 8, 10 (ring frequency; what is left of a kick after a second)\n");
         for (double cut : { 0.0, 0.25, 0.5, 0.75, 1.0 })
         {
-            Engine engine;
-            engine.prepare (kRate);
+            ControlPath control;
+            control.prepare (kRate);
             Settings s;
             s.cutoff = cut;
-            s.resonance = 1.0;
             s.envMod = 0.0;
-            engine.setSettings (s);
-            double hz = 0, db = 0;
-            for (int i = 0; i < 4800; ++i)              // the control path finds its rest with these knobs
-                engine.voice().lines().step();
-            peakOf (engine.voice().filter(), engine.voice().lines().ladderCurrent(), hz, db);
-            std::printf ("  %.1f: %7.1f Hz (%.2f uA), the loop's gain %.3f\n", cut * 10.0, hz, engine.voice().lines().ladderCurrent() * 1e6,
-                         engine.voice().filter().loopGain (engine.voice().lines().ladderCurrent()));
-        }
-        {
-            // higher up, where the envelope takes the filter
-            DiodeLadder ladder;
-            ladder.prepare (1.0 / 96000.0);
-            ladder.setResonance (1.0);
-            std::printf ("  higher, RESONANCE full: the loop's gain");
-            for (double ua : { 50.0, 100.0, 200.0, 400.0, 600.0 })
-                std::printf ("  %.0f uA %.3f", ua, ladder.loopGain (ua * 1e-6));
+            control.setSettings (s);
+            for (int i = 0; i < 9600; ++i)              // the control path finds its rest with these knobs
+                control.step();
+            const double current = control.ladderCurrent();
+            std::printf ("  %.1f: %.2f uA, cutoff %7.1f Hz;", cut * 10.0, current * 1e6, Voice::cutoffHertz (current));
+            for (double res : { 0.5, 0.8, 1.0 })
+            {
+                double ring = 0.0;
+                const double left = ringLeft (current, res, &ring);
+                std::printf ("  %.0f: %.0f Hz, %.2g", res * 10.0, ring, left);
+            }
             std::printf ("\n");
         }
 
@@ -952,74 +933,6 @@ namespace
             std::printf ("  %s: peak %.3f (%.1f dBFS), rms %.4f\n", square ? "square" : "saw   ", peak, 20.0 * std::log10 (peak + 1e-9), rms (out));
         }
 
-        // the service notes' picture at TP6 (Q19's emitter) for the FREQ adjustment: the sawtooth, the C key (15 ms),
-        // CUT OFF at half, RESONANCE full, ENV MOD, DECAY and ACCENT at least: a ringing wave between 5.2 and
-        // 5.8 V, its ripples 2 ms apart
-        {
-            Engine engine;
-            engine.prepare (kRate);
-            Settings s;
-            s.cutoff = 0.5;
-            s.resonance = 1.0;
-            s.envMod = 0.0;
-            s.decay = 0.0;
-            s.accent = 0.0;
-            engine.setSettings (s);
-            LineEvent events[2] = { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0) };
-            float sample = 0.0f;
-            engine.render (&sample, 1, events, 2);
-            double low = 1e9, high = -1e9;
-            std::vector<double> wave;
-            const int total = (int) (1.2 * kRate), from = (int) (1.0 * kRate);
-            for (int i = 1; i < total; ++i)
-            {
-                engine.render (&sample, 1, nullptr, 0);
-                if (i >= from)
-                {
-                    const double v = engine.voice().filter().q19Emitter();
-                    low = std::min (low, v);
-                    high = std::max (high, v);
-                    wave.push_back (v);
-                }
-            }
-            // the ripples' spacing: the upward crossings of the mean within one period of the note
-            double mean = 0.0;
-            for (double v : wave)
-                mean += v;
-            mean /= (double) wave.size();
-            int crossings = 0;
-            for (size_t i = 1; i < wave.size(); ++i)
-                crossings += (wave[i - 1] < mean && wave[i] >= mean) ? 1 : 0;
-            std::printf ("TP6 as the service notes adjust it (the sheet: 0.6 V from 5.2 to 5.8 V): the model swings %.3f V (%.3f below its rest to %.3f above), %.1f upward crossings to a period of the note\n",
-                         high - low, -low, high, crossings / (0.2 * 65.41));
-            // the ripples one by one, from the tallest peak on: each peak down to the dip after it (the sheet's
-            // drawing: each about 0.6 of the one before, and about 2 ms from peak to peak)
-            const int period = (int) (kRate / 65.41);
-            size_t first = 0;
-            for (size_t i = 1; i < (size_t) period; ++i)
-                if (wave[i] > wave[first])
-                    first = i;
-            std::vector<std::pair<size_t, double>> turns;          // peaks and dips in turn
-            bool rising = false;
-            turns.push_back ({ first, wave[first] });
-            for (size_t i = first + 1; i + 1 < first + (size_t) period && i + 1 < wave.size(); ++i)
-            {
-                const bool peak = wave[i] >= wave[i - 1] && wave[i] > wave[i + 1], dip = wave[i] <= wave[i - 1] && wave[i] < wave[i + 1];
-                if ((rising && peak) || (! rising && dip))
-                {
-                    turns.push_back ({ i, wave[i] });
-                    rising = ! rising;
-                }
-            }
-            std::printf ("  its ripples, peak down to dip (mV):");
-            for (size_t i = 0; i + 1 < turns.size() && i < 12; i += 2)
-                std::printf (" %.0f", (turns[i].second - turns[i + 1].second) * 1000.0);
-            std::printf ("; from peak to peak (ms):");
-            for (size_t i = 0; i + 2 < turns.size() && i < 10; i += 2)
-                std::printf (" %.2f", (double) (turns[i + 2].first - turns[i].first) / kRate * 1000.0);
-            std::printf ("\n");
-        }
-
         // does the filter sing by itself? Nothing at its input but a short kick, RESONANCE full: what is left of
         // its ringing a second later, against the ringing just after the kick
         std::printf ("the filter alone, RESONANCE 10, a kick and then nothing: what is left after a second\n ");
@@ -1032,7 +945,7 @@ namespace
 
     double loudnessOf (const SoundValues& values)
     {
-        AcidumProcessor processor;
+        LyserginumProcessor processor;
         processor.setSound (values);
         processor.setPlayConfigDetails (0, 2, kRate, 512);
         processor.prepareToPlay (kRate, 512);
@@ -1121,7 +1034,7 @@ namespace
                 category = e->getStringAttribute ("category");
                 std::printf ("---- %s\n", category.toRawUTF8());
             }
-            AcidumProcessor processor;
+            LyserginumProcessor processor;
             processor.setSound (preset.values);
             processor.setPlayConfigDetails (0, 2, kRate, block);
             processor.prepareToPlay (kRate, block);
@@ -1180,11 +1093,11 @@ namespace
     void renderPatterns (const juce::File& folder)
     {
         folder.createDirectory();
-        AcidumProcessor processor;
+        LyserginumProcessor processor;
         const int count = (int) processor.memory().patterns().size();
         for (int p = 0; p < count; ++p)
         {
-            AcidumProcessor player;
+            LyserginumProcessor player;
             player.loadPattern (p);
             player.loadPreset (p * 16);
             setParam (player.state(), kRun, 1.0f);
@@ -1214,22 +1127,7 @@ namespace
 int main (int argc, char* argv[])
 {
     juce::ScopedJuceInitialiser_GUI gui;
-    juce::StringArray all (argv + 1, argc - 1);
-    // "loop=0.9" anywhere: a trial with the filter's feedback scaled (for --probe, --held, --compare)
-    for (int i = all.size(); --i >= 0;)
-    {
-        if (all[i].startsWith ("loop="))
-            DiodeLadder::trialFeedback = all[i].substring (5).getDoubleValue();
-        else if (all[i].startsWith ("tail="))
-            DiodeLadder::trialTail = all[i].substring (5).getDoubleValue() * 1e-3;     // in mA
-        else if (all[i].startsWith ("hfe="))
-            DiodeLadder::trialHfe = all[i].substring (4).getDoubleValue();
-        else
-            continue;
-        std::printf ("a trial: %s\n", all[i].toRawUTF8());
-        all.remove (i);
-    }
-    const juce::StringArray args (all);
+    const juce::StringArray args (argv + 1, argc - 1);
 
     if (args.size() >= 1 && args[0] == "--window")
         return windowLoad (args.size() >= 2 && args[1] != "awake" ? args[1].getDoubleValue() : 15.0, args.contains ("awake"));

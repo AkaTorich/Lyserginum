@@ -1,4 +1,4 @@
-// Acidum: a pattern of the step sequencer. Sixteen steps; each is a note (one of thirteen, C to the C above),
+// Lyserginum: a pattern of the step sequencer. Sixteen steps; each is a note (one of thirteen, C to the C above),
 // moved an octave down or up, with or without accent and slide, or a tie (the last note goes on sounding), or a
 // rest. The audio thread reads the steps while the window edits them, so each step is kept as one atomic number.
 #pragma once
@@ -7,7 +7,7 @@
 
 #include <atomic>
 
-namespace acidum
+namespace lyserginum
 {
     struct Step
     {
@@ -40,7 +40,7 @@ namespace acidum
     public:
         static constexpr int kSteps = 16;
         static constexpr const char* kXmlTag = "Pattern";
-        static constexpr const char* kExtension = ".acidumpattern";
+        static constexpr const char* kExtension = ".lyserginumpattern";
 
         Pattern()
         {

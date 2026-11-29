@@ -1,4 +1,4 @@
-// Acidum: the host's parameters, made from param_list.h, and how the audio thread reads them.
+// Lyserginum: the host's parameters, made from param_list.h, and how the audio thread reads them.
 #pragma once
 
 #include "engine/settings.h"
@@ -7,15 +7,15 @@
 
 #include <array>
 
-namespace acidum
+namespace lyserginum
 {
     enum ParamKind { kKnob, kSwitch, kNumber };
 
     enum Param
     {
-       #define ACIDUM_PARAM(Name, id, lo, hi, def, kind, shown, choices) k##Name,
+       #define LYSERGINUM_PARAM(Name, id, lo, hi, def, kind, shown, choices) k##Name,
        #include "param_list.h"
-       #undef ACIDUM_PARAM
+       #undef LYSERGINUM_PARAM
         kNumParams,
         kNumSoundParams = kTempo                // the parameters before Tempo are the sound: what a preset holds
     };

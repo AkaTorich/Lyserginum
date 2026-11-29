@@ -1,4 +1,4 @@
-// Acidum: how the window is drawn. The built-in look is drawn here after the instrument: a brushed silver plate
+// Lyserginum: how the window is drawn. The built-in look is drawn here after the instrument: a brushed silver plate
 // with black lettering, silver knobs, a dark lower plate with the keys and red lamps. When a skin is set, its
 // pictures and places are used instead, part by part (skin.h). The panel without its moving parts is one still
 // picture; the moving parts are drawn over pieces of it.
@@ -6,7 +6,7 @@
 
 #include "skin.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     class Art
     {

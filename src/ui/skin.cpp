@@ -3,7 +3,7 @@
 #include "art.h"
 #include "plugin/presets.h"
 
-namespace acidum::ui
+namespace lyserginum::ui
 {
     namespace
     {
@@ -64,8 +64,8 @@ namespace acidum::ui
 
         // Written into a skin's folder beside the template: what to draw and how the program uses it
         const char* const kSkinGuide =
-            "A skin for Acidum: how to draw it\n"
-            "=================================\n\n"
+            "A skin for Lyserginum: how to draw it\n"
+            "=====================================\n\n"
             "The window is one still picture of the instrument (panel.png) with the moving parts laid over it by the\n"
             "program: knobs it turns, levers it moves, buttons and keys it presses, lamps it lights. guide.png shows where\n"
             "every part stands and its name; skin.xml lists the same parts with their places.\n\n"
@@ -88,13 +88,13 @@ namespace acidum::ui
             "   x and y (the centre), w and h, sweep (a knob's turn in degrees), image / frames, up / down, off / on / run,\n"
             "   hidden=\"1\". So the picture decides where things are: draw first, then set the places to match it.\n"
             "4. <display ground=\"#..\" ink=\"#..\"/> sets the colours of the display and of the LENGTH window.\n\n"
-            "Put the folder into Documents\\Acidum\\Skins and choose it in the display's menu (Skin). While it is on, the\n"
+            "Put the folder into Documents\\Lyserginum\\Skins and choose it in the display's menu (Skin). While it is on, the\n"
             "window reads the folder again whenever a file in it changes: save a picture and see it.\n";
 
         // Written beside it: what to ask a picture-making assistant for, message by message
         const char* const kSkinPrompt =
-            "Requests for a picture-making assistant (ChatGPT): a photorealistic skin for Acidum\n"
-            "===================================================================================\n\n"
+            "Requests for a picture-making assistant (ChatGPT): a photorealistic skin for Lyserginum\n"
+            "=======================================================================================\n\n"
             "Send them one at a time. Attach guide.png and panel.png from this folder to the first one, and the\n"
             "picture it returned to each of the next, so every part is lit like the panel.\n\n"
             "--- 1: the panel ---\n"
@@ -104,7 +104,7 @@ namespace acidum::ui
             "above with no perspective and no lens distortion, in a darkened room: one soft warm light from the upper\n"
             "left, deep shadows around the case, fine scratches, dust and wear of an instrument that has been played\n"
             "for forty years. Keep EXACTLY the layout, proportions (1300 : 636) and lettering of panel.png: every label\n"
-            "stays where it is, readable, the name ACIDUM at the upper left, no other brand names or logos.\n"
+            "stays where it is, readable, the name LYSERGINUM at the upper left, no other brand names or logos.\n"
             "Leave out everything that moves: where a knob stands show only its bare shaft hole and scale, where a\n"
             "lever, a button or a key stands show the empty recess, lamps unlit, the display dark. The picture fills\n"
             "the frame edge to edge, 2600 x 1272 pixels. Save as panel.png.\n\n"

@@ -1,7 +1,7 @@
 @echo off
-rem Acidum build (Release): VST3 plugin, standalone app and the test program.
+rem Lyserginum build (Release): VST3 plugin, standalone app and the test program.
 rem   build.cmd              builds everything
-rem   build.cmd AcidumTest   builds one target only (quick, while looking for a fault)
+rem   build.cmd LyserginumTest   builds one target only (quick, while looking for a fault)
 rem JUCE tools crash on non-ASCII paths: the project is mapped to the letter W:, Code\Libraries (JUCE) to V:,
 rem shared by all the plugins and left mapped.
 rem Code\Libraries is found two folders up; run from another drive letter, set OVK_LIBS to it first (build.ps1 does).
@@ -27,7 +27,7 @@ exit /b 1
 :libs_ready
 
 if exist "%DRIVE%\" (
-    echo Drive %DRIVE% is taken: another build of Acidum is running. Wait for it and start again.
+    echo Drive %DRIVE% is taken: another build of Lyserginum is running. Wait for it and start again.
     exit /b 1
 )
 subst %DRIVE% "%~dp0."
@@ -44,7 +44,7 @@ if errorlevel 1 goto fail
 
 popd
 subst %DRIVE% /d
-echo Done: build\Acidum_artefacts\Release\VST3, Standalone and build\AcidumTest_artefacts\Release
+echo Done: build\Lyserginum_artefacts\Release\VST3, Standalone and build\LyserginumTest_artefacts\Release
 exit /b 0
 
 :fail

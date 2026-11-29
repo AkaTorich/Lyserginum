@@ -1,10 +1,10 @@
-// Acidum: the engine the plugin talks to. It takes where the knobs stand (and glides to it, so a moved knob does
+// Lyserginum: the engine the plugin talks to. It takes where the knobs stand (and glides to it, so a moved knob does
 // not step), the sequencer's four lines as events inside a block (gate, accent, slide, pitch voltage), and renders.
 #pragma once
 
 #include "voice.h"
 
-namespace acidum
+namespace lyserginum
 {
     struct LineEvent
     {
