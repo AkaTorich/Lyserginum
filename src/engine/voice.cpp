@@ -78,7 +78,7 @@ namespace acidum
         ladder_.setLoop (scale, s.hiResonance ? mod::kHiResonance : 1.0);
         ladder_.setResonance (s.resonance);
 
-        outputGain_ = taperA (s.volume, fit::kTaperA) * fit::kMixGain / fit::kLineFullScale;
+        outputGain_ = taperA (s.volume, fit::kTaperA) * fit::kMixGain / fit::kMixerCeiling;
         tuneOctaves_ = (s.tune - 0.5) * kVref * kTuneOctavesPerVolt;
         fmDepth_ = s.filterFm * mod::kFmOctavesPerVolt * std::log (2.0);
         mufflerLevel_ = s.muffler == 1 ? mod::kMufflerSoftVolts : s.muffler == 2 ? mod::kMufflerHardVolts : 0.0;
@@ -151,10 +151,15 @@ namespace acidum
             const double lp = vv + s38_;
             s38_ = lp + vv;
             double y = (acc - lp) * outputGain_;
-            // a soft limit above 0.7 of full scale, with the same slope at the knee
+            // the mixer runs out of swing: a soft limit above 0.7 of its ceiling, with the same slope at the knee
             const double ay = std::abs (y);
             if (ay > 0.7)
                 y = (y < 0.0 ? -1.0 : 1.0) * (0.7 + 0.3 * fastTanh ((ay - 0.7) / 0.3));
+            // the plugin's line level (calibration.h, line::), and full scale never passed
+            y *= line::kTrim;
+            const double al = std::abs (y);
+            if (al > 0.9)
+                y = (y < 0.0 ? -1.0 : 1.0) * (0.9 + 0.1 * fastTanh ((al - 0.9) / 0.1));
             out[i] = (float) y;
         }
 

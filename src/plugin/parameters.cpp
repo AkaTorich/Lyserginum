@@ -59,7 +59,7 @@ namespace acidum
                     return "Hold " + juce::String (juce::roundToInt ((value - 0.5f) * 200.0f)) + " %";
                 if (value == 0.5f)
                     return "Stock";
-                return juce::String (juce::roundToInt (1000.0 * mod::kAmpDecayMin * std::pow (fit::kVegTau / mod::kAmpDecayMin, value * 2.0))) + " ms";
+                return juce::String (juce::roundToInt (1000.0 * mod::kAmpDecayMin * std::pow (mod::kAmpDecayStock / mod::kAmpDecayMin, value * 2.0))) + " ms";
             default:
                 break;
         }

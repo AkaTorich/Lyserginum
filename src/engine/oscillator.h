@@ -1,10 +1,17 @@
-// Acidum: the oscillator, in volts as it reaches the filter. A capacitor (C33) is discharged by the exponential
-// converter's current and snapped back by the switch Q25/Q27: a falling sawtooth. The square is not a second
-// oscillator: Q8 makes it out of the sawtooth, so it is low until the sawtooth has fallen past a level that moves
-// with the pitch, and its top droops (calibration.h, fit::kSquare...).
+// Acidum: the oscillator, part by part, in volts as it reaches the filter.
+//   The sawtooth. The exponential converter's current discharges C33; when C33 has fallen to the 5.333 V reference
+//   the switch Q25 / Q27 fires and snaps it back to two junction drops under the 12 V rail (10.8 V), holds it there
+//   for a moment while its transistors leave saturation, and the fall begins again. The buffer Q28, a JFET with a
+//   10 k source resistor, follows C33 a little bent: its gate-source voltage changes with its current.
+//   The square. It is not a second oscillator: Q8, a PNP, makes it out of the sawtooth. Its emitter stands on C11,
+//   fed from +12 V through R45, and so finds its own level; the sawtooth reaches its base through R35, with R34 and
+//   C10 across to hurry the edges. While the sawtooth is under the emitter's level Q8 conducts and lifts its
+//   collector (R36 to the 5.333 V reference) to the emitter's voltage, which sags while it does (C11 emptying into
+//   R36): hence a pulse that is not symmetrical, a top that droops, a width that drifts with the pitch.
+// The pitch itself is taken as exact (the converter is trimmed to 1 V per octave).
 #pragma once
 
-#include "calibration.h"
+#include "parts.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,53 +24,63 @@ namespace acidum
         void reset()
         {
             phase_ = 0.0;
-            squareTime_ = 0.0;
-            squareHigh_ = false;
-            squareLevel_ = fit::kSquareLow;
-            edgeFor_ = 0.0;
-            edgePhase_ = 0.5;
+            emitter_ = 8.5;
+            c10_ = 0.0;
+            junction_ = -1.0;
         }
 
         // One step of h seconds at f hertz
         double step (double f, double h, bool square)
         {
+            using namespace part;
             const double dt = f * h;
             phase_ += dt;
             if (phase_ >= 1.0)
                 phase_ -= 1.0;
-            const double p = phase_;
-            const double mean = 0.5 * (fit::kSawHigh + fit::kSawLow), half = 0.5 * (fit::kSawHigh - fit::kSawLow);
-            if (! square)
-                return mean + half * (1.0 - 2.0 * p) + half * blep (p, dt);
 
-            if (f != edgeFor_)
-                findEdge (f);
-            const double pr = edgePhase_;
-            double y;
-            if (p >= pr)
+            // C33: at the top for the hold, then falling straight to the reference
+            const double top = kVcc - 2.0 * 0.6, bottom = kVref;
+            const double hold = std::min (kResetHold * f, 0.5);
+            const double fall = phase_ <= hold ? 0.0 : (phase_ - hold) / (1.0 - hold);
+            const double gate = top - (top - bottom) * fall + 0.5 * (top - bottom) * blep (phase_, dt);
+
+            // Q28: Vs = Vg + Vp (1 - sqrt (Vs / (R105 Idss)))
+            const double b = kJfetPinch / std::sqrt (kR105 * kJfetIdss);
+            const double root = 0.5 * (-b + std::sqrt (b * b + 4.0 * (std::max (gate, 0.0) + kJfetPinch)));
+            const double saw = root * root;
+            if (! square)
+                return saw;
+
+            // Q8: the base sees the sawtooth through R35 with R34 + C10 across it
+            const double rp = 1.0 / (1.0 / kR35 + 1.0 / kR34);
+            const double open = (saw / kR35 + (saw - c10_) / kR34) * rp;
+            // the base current: the emitter-base junction in series with that network
+            const double is = kIsSmall / kBetaPnp;
+            double ib = 0.0;
+            const double across = emitter_ - open;
+            if (across > 0.3)
             {
-                if (! squareHigh_)
+                // solved for the junction's voltage over Vt, from above: the answer lies under both bounds, and from
+                // there Newton's steps only ever come down to it
+                const double limit = std::min (across / kVt, std::log1p (across / (rp * is)));
+                double w = (junction_ > 0.0 && junction_ < limit) ? junction_ : limit;
+                for (int i = 0; i < 50; ++i)
                 {
-                    squareHigh_ = true;
-                    squareTime_ = (p - pr) / f;
+                    const double e = std::exp (w);
+                    const double dw = (rp * is * (e - 1.0) + kVt * w - across) / (rp * is * e + kVt);
+                    w = std::min (w - dw, limit);
+                    if (std::abs (dw) < 1e-10)
+                        break;
                 }
-                else
-                    squareTime_ += h;
-                const double top = fit::kSquareInf + (fit::kSquareStart - fit::kSquareInf) * std::exp (-squareTime_ / fit::kSquareTau);
-                const double ramp = std::min (squareTime_ * f / fit::kSquareRisePhase, 1.0);
-                squareLevel_ = top;
-                y = fit::kSquareLow + (top - fit::kSquareLow) * ramp * ramp * (3.0 - 2.0 * ramp);
+                junction_ = w;
+                ib = is * (std::exp (w) - 1.0);
             }
-            else
-            {
-                squareHigh_ = false;
-                y = fit::kSquareLow;
-            }
-            // the fall at the sawtooth's reset is fast: its step is rounded to stay under half the sample rate
-            const double drop = squareLevel_ - fit::kSquareLow;
-            if (p < dt || (p > 1.0 - dt && p >= pr))
-                y += -0.5 * drop * blep (p, dt);
-            return y;
+            const double base = open + ib * rp;
+            c10_ += h * (saw - c10_ - base) / (kR34 * kC10);
+            const double room = std::max (0.0, (emitter_ - kVceSat - kVref) / kR36);
+            const double ic = std::min (kBetaPnp * ib, room);
+            emitter_ = std::clamp (emitter_ + h * ((kVcc - emitter_) / kR45 - ib - ic) / kC11, kVref, kVcc);
+            return kVref + ic * kR36;
         }
 
         // The oscillator keeps running while the instrument is silent: only its phase is moved
@@ -71,10 +88,13 @@ namespace acidum
         {
             phase_ += f * seconds;
             phase_ -= std::floor (phase_);
-            squareHigh_ = false;
         }
 
+        // The middle of the sawtooth, where the filter's input capacitor rests
+        static double restVolts()               { return 8.2; }
+
     private:
+        // rounds the snap back so that it stays under half the sample rate
         static double blep (double t, double dt)
         {
             if (t < dt)
@@ -90,20 +110,6 @@ namespace acidum
             return 0.0;
         }
 
-        // The sawtooth's level at the square's rising edge, read between the fitted pitches in octaves
-        void findEdge (double f)
-        {
-            const double l = std::log2 (f);
-            int j = 0;
-            while (j < fit::kSquareEdges - 2 && l > std::log2 (fit::kSquareEdgeHz[j + 1]))
-                ++j;
-            const double l0 = std::log2 (fit::kSquareEdgeHz[j]), l1 = std::log2 (fit::kSquareEdgeHz[j + 1]);
-            const double volts = fit::kSquareEdgeVolts[j] + (fit::kSquareEdgeVolts[j + 1] - fit::kSquareEdgeVolts[j]) * (l - l0) / (l1 - l0);
-            edgeFor_ = f;
-            edgePhase_ = std::clamp ((fit::kSawHigh - volts) / (fit::kSawHigh - fit::kSawLow), 0.05, 0.95);
-        }
-
-        double phase_ = 0.0, squareTime_ = 0.0, squareLevel_ = fit::kSquareLow, edgeFor_ = 0.0, edgePhase_ = 0.5;
-        bool squareHigh_ = false;
+        double phase_ = 0.0, emitter_ = 8.5, c10_ = 0.0, junction_ = -1.0;
     };
 }

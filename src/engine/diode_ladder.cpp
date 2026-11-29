@@ -42,8 +42,11 @@ namespace acidum
     {
         r97_ = (kR97 + kR98) / feedback_ - kR98;
         r62_ = inputScale_ > 1e-6 ? kR62 / inputScale_ : 1e12;
-        rin_ = 1.0 / (1.0 / kR114 + fit::kQ21Tail / (2.0 * kHfeQ21 * kVt));    // per side: Q21's base || R114
-        a21_ = kR110 * fit::kQ21Tail / 2.0;                                     // Q21's collector swing
+        // Q21's tail current, from Q20: its base stands on the divider R116 / R112 / R109 off the 5.333 V reference,
+        // its emitter on R108
+        const double tail = (kVref * kR109 / (kR116 + kR112 + kR109) - fit::kQ20Vbe) / kR108;
+        rin_ = 1.0 / (1.0 / kR114 + tail / (2.0 * kHfeQ21 * kVt));             // per side: Q21's base || R114
+        a21_ = kR110 * tail / 2.0;                                              // Q21's collector swing
         g19_ = kR96 / (kR96 + kVt / (kQ19EmitterVolts / kR96));                 // the emitter followers
         const double load18 = kR94 * (r97_ + kR98) / (kR94 + r97_ + kR98);
         g18_ = 1.0 / (1.0 + kVt / (kQ18EmitterVolts / kR94) / load18);
@@ -68,7 +71,7 @@ namespace acidum
         for (auto& f : f_) f = 0.0;
         for (auto& x : xn_) x = 0.0;
         // C17 charged to the sawtooth's mean, as with the oscillator running
-        const double mean = 0.5 * (fit::kSawHigh + fit::kSawLow);
+        const double mean = 0.5 * (kVcc - 1.2 + kVref);
         xi_[0] = mean;
         xi_[1] = xi_[2] = 0.0;
         ui1_ = mean;
@@ -172,6 +175,29 @@ namespace acidum
 
     double DiodeLadder::response (double hertz, double I) const
     {
+        std::complex<double> loop;
+        return analyse (hertz, I, loop);
+    }
+
+    double DiodeLadder::loopGain (double I) const
+    {
+        // where the loop's phase passes zero with the gain positive: there the filter rings, and at 1 it would sing
+        double best = 0.0;
+        std::complex<double> before;
+        analyse (20.0, I, before);
+        for (double f = 20.2; f < 30000.0; f *= 1.01)
+        {
+            std::complex<double> now;
+            analyse (f, I, now);
+            if (now.real() > 0.0 && before.imag() * now.imag() <= 0.0)
+                best = std::max (best, now.real());
+            before = now;
+        }
+        return best;
+    }
+
+    double DiodeLadder::analyse (double hertz, double I, std::complex<double>& loopOut) const
+    {
         using cd = std::complex<double>;
         const cd s (0.0, 2.0 * 3.14159265358979323846 * hertz);
         const double g = I / (2.0 * kVt);
@@ -231,6 +257,7 @@ namespace acidum
         const cd toBase = transfer (tapNet_, 0, 0), toVca = transfer (tapNet_, 1, 0);
         const cd fromOsc = transfer (inNet_, 0, 0), fromLoop = transfer (inNet_, 0, 1);
         const cd loop = ladder * forward * toBase * fromLoop * g18_;
+        loopOut = loop;
         const cd v4 = ladder * fromOsc / (1.0 - loop);
         return std::abs (v4 * forward * toVca);
     }

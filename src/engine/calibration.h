@@ -1,15 +1,17 @@
-// Acidum: every number that is not a part value. Two kinds live here, kept apart:
-//   fit::  constants fitted to a circuit simulation of this very board. They come from the open (CC0) x0xb0x VCF
-//          Bench model (docs/sources/open_projects/x0xb0x-vcf-bench-main), whose analog section is the same circuit;
-//          each line says what it was fitted to.
-//   mod::  the additions in the spirit of the Devil Fish modification. Its schematic is not public: the ranges are
-//          the ones its manual states (docs/sources/devilfish/Devil-Fish-Manual.pdf), the rest is chosen here.
-// Tune the sound in this file, not in the code.
+// Acidum: every number that is not a part value or a device figure (those are in parts.h). Three kinds, kept apart:
+//   fit::   what the schematic does not settle and a circuit simulation of this board did: the trimmers' settings,
+//           the operating point of the cutoff's converter, tapers. They come from the open (CC0) x0xb0x VCF Bench
+//           model (docs/sources/open_projects/x0xb0x-vcf-bench-main), whose analog section is the same circuit.
+//           The oscillator, the square, the gate, the strike and the volume envelope are no longer here: they are
+//           computed from their parts (oscillator.h, control_path.cpp).
+//   line::  the plugin's output level, which no schematic gives.
+//   mod::   the additions in the spirit of the Devil Fish modification. Its schematic is not public: the ranges are
+//           the ones its manual states (docs/sources/devilfish/Devil-Fish-Manual.pdf), the rest is chosen here.
 #pragma once
 
 namespace acidum::fit
 {
-    constexpr double kQ21Tail = 0.4668e-3;        // Q21's tail current: loop margins at full RESONANCE
+    constexpr double kQ20Vbe = 0.62;              // Q20's base-emitter drop at half a milliamp (Q21's tail current)
     constexpr double kVeb10 = 0.5246;             // Q10's Veb at kVeb10RefI: R73's current against CUT OFF
     constexpr double kVeb10RefI = 8.79e-6;        // R73's current with CUT OFF at half
     constexpr double kExpGain = 1.0118;           // Q11 / Q10 current ratio
@@ -23,47 +25,26 @@ namespace acidum::fit
     constexpr double kMegDrop = 1.200;            // its drop below C62
     constexpr double kMegSoft = 0.060;
     constexpr double kMegMin = 0.017;             // its output at rest
-    constexpr double kStrikeVolts = 11.85;        // the source that strikes C62
-    constexpr double kStrikeTime = 1.3e-3;        // and for how long (Q38's one-shot)
     constexpr double kC62Rest = 0.178;            // C62 before any note
     constexpr double kD26Drop = 0.512;            // D26 under R117's bias
 
-    // The VEG as the VCA sees it: the control current of IC15
-    constexpr double kVegCurrent = 62.65e-6;      // at the top of a note
-    constexpr double kVegTau = 2.29;              // its decay while the gate is high, seconds
-    constexpr double kVegDelay = 5.63e-3;         // gate to sound
-    constexpr double kVegDelayRecover = 5.96e-3;  // a note soon after another starts sooner
-    constexpr double kVegRecoverTau = 0.1;
-    constexpr double kVegDelayMin = 0.3e-3;
-    constexpr double kVegStep = 0.942;            // 94 % at once
-    constexpr double kVegRiseTau = 3.1e-3;        // the rest with 3.1 ms
-    constexpr double kVegRamp = 0.70e-3;
-    constexpr double kVegRampTau = 0.19e-3;
-    constexpr double kVegOffHalf = 7.75e-3;       // after the gate: half at 7.75 ms
-    constexpr double kVegOffPower = 5.0;
-    constexpr double kMirror = 1.221;             // Q1 ... Q4: the accent's current into IC15
-    constexpr double kV69 = 0.598;                // the mirror's input, which D27 feeds
+    constexpr double kV69 = 0.598;                // IC15's control input, which Q31 and D27 feed: one junction above ground
     constexpr double kMixGain = 1.557;            // the mixer's gain to the line output
-    constexpr double kLineFullScale = 6.0;        // line volts that make digital full scale
-
-    // The oscillator: a falling sawtooth, 5.5 V peak to peak on 8.5 V (service notes: 12 V ... 5.5 V, about 6 V)
-    constexpr double kSawHigh = 11.25;
-    constexpr double kSawLow = 5.75;
+    constexpr double kMixerCeiling = 6.0;         // volts at which the mixer runs out of swing
     constexpr double kLowC = 65.41;               // the pitch at 2.000 V
-    // The square made from the sawtooth by Q8: low until the sawtooth falls past a level that moves with the pitch,
-    // then a top that droops; so the pulse is not symmetrical and its width drifts with the note
-    constexpr double kSquareLow = 5.375;
-    constexpr double kSquareStart = 8.90;
-    constexpr double kSquareInf = 7.07;
-    constexpr double kSquareTau = 8.83e-3;
-    constexpr double kSquareRisePhase = 0.014;
-    constexpr int kSquareEdges = 4;
-    constexpr double kSquareEdgeHz[kSquareEdges] = { 65.41, 130.81, 261.63, 523.25 };
-    constexpr double kSquareEdgeVolts[kSquareEdges] = { 8.492, 8.251, 8.015, 7.712 };
 
     // Sequencer timing (R. Whittle's measurements, docs/sources/devilfish/303-slide.html): a step is six clock pulses,
     // the gate is high for three and a half of them
     constexpr double kGateFraction = 3.5 / 6.0;
+}
+
+namespace acidum::line
+{
+    // The instrument keeps a plain note far under its mixer's ceiling, so that an accent has room: a plain note
+    // comes out near -18 dB of the ceiling and an accented one three and a half times louder. A plugin is expected
+    // hotter, so the output is raised after the mixer by as much as leaves an accent whole at VOLUME 7.5; what an
+    // accent sends past full scale at a higher VOLUME is rounded off.
+    constexpr double kTrim = 2.5;
 }
 
 namespace acidum::mod
@@ -76,14 +57,15 @@ namespace acidum::mod
     // ACCENT DECAY: a resistance added to the MEG's discharge on accented notes (stock: none, about 200 ms)
     constexpr double kAccentDecayPot = 1e6;
 
-    // SOFT ATTACK: at 0 the stock start (a delay, then 3 ms). Above 0 the note starts at once and rises in
-    // 0.3 ... 30 ms (the manual's range)
+    // SOFT ATTACK: at 0 the stock start (the gate's delay, then at once). Above 0 the delay is gone and a plain
+    // note's loudness rises in 0.3 ... 30 ms (the manual's range)
     constexpr double kSoftAttackMin = 0.3e-3;
     constexpr double kSoftAttackMax = 30e-3;
 
-    // AMP DECAY: the lower half goes from 16 ms to the stock decay, the upper half keeps the stock decay and raises
-    // the level the note settles at, up to a note that never dies
+    // AMP DECAY: the lower half makes R123 smaller, from 16 ms to the stock time to silence (R123 and C42: about
+    // 3.4 s); the upper half keeps C42 from filling, up to a note that never dies
     constexpr double kAmpDecayMin = 16e-3;
+    constexpr double kAmpDecayStock = 3.42;
 
     // SLIDE TIME: a pot in series with the slide circuit's 100 k
     constexpr double kSlidePot = 500e3;
@@ -91,7 +73,7 @@ namespace acidum::mod
     // FILTER TRACKING: linear, volts to hertz; at full about 2.7 kHz per volt, no change at 2 V (low C)
     constexpr double kTrackHertzPerVolt = 2700.0;
     constexpr double kTrackZeroVolts = 2.0;
-    constexpr double kHertzPerAmp = 62.5e6;       // the filter's peak against the ladder current (measured on the model)
+    constexpr double kHertzPerAmp = 68.0e6;       // the filter's peak against the ladder current (measured on the model)
 
     // FILTER FM: the VCA's output into the cutoff's summing node; octaves of cutoff per volt at full
     constexpr double kFmOctavesPerVolt = 1.5;

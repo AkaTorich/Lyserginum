@@ -12,6 +12,10 @@ namespace acidum
         constexpr double kNvt = kDiodeN * kVt;
         // the bias R117 puts through D26, the bottom of the discharge path's diode stack
         constexpr double kI117 = (kVref - fit::kD26Drop) / kR117;
+        constexpr double kLineLow = 0.1;                    // the CPU's gate line with Q37 on
+        constexpr double kRail = kVcc - kVceSat;            // a saturated PNP's collector
+        // the VEG's current is nothing once C42 has filled this far: the gate less D35's and Q31's drops
+        constexpr double kVegCeiling = kRail - kDiodeDrop - 0.58;
 
         // R73's current for a CUT OFF position, with the summing node at v134 and Q9's emitter at v561
         double r73Current (double knob, double v561, double v134, double guess)
@@ -29,6 +33,13 @@ namespace acidum
                 i = (vth - v147) / rt;
             }
             return i;
+        }
+
+        // A capacitor emptied by a junction for a step: the junction's current grows e-fold with every Vt across
+        // it, so the step is taken in closed form (a plain step would overshoot)
+        double junctionDrain (double volts, double current, double h, double capacitance)
+        {
+            return volts - kVt * std::log1p (current * h / (capacitance * kVt));
         }
     }
 
@@ -77,21 +88,29 @@ namespace acidum
 
         const double slideTau = (kRslide + mod::kSlidePot * s.slideTime) * kC35;
         slideStep_ = 1.0 - std::exp (-h_ / slideTau);
-        softTau_ = mod::kSoftAttackMin * std::pow (mod::kSoftAttackMax / mod::kSoftAttackMin, s.softAttack);
+        const double softTau = mod::kSoftAttackMin * std::pow (mod::kSoftAttackMax / mod::kSoftAttackMin, s.softAttack);
+        softStep_ = 1.0 - std::exp (-h_ / softTau);
+
+        // AMP DECAY: below the middle a smaller R123 (the note dies sooner), above it C42 is kept from filling
+        const double stock = kR123 * kC42 * std::log (kVcc / (kVcc - kVegCeiling));     // the stock time to silence
         if (s.ampDecay <= 0.5)
         {
-            vegTau_ = mod::kAmpDecayMin * std::pow (fit::kVegTau / mod::kAmpDecayMin, s.ampDecay * 2.0);
-            vegSustain_ = 0.0;
+            r123_ = kR123 * mod::kAmpDecayMin * std::pow (stock / mod::kAmpDecayMin, s.ampDecay * 2.0) / stock;
+            vegFloor_ = 0.0;
         }
         else
         {
-            vegTau_ = fit::kVegTau;
-            vegSustain_ = (s.ampDecay - 0.5) * 2.0;
+            r123_ = kR123;
+            vegFloor_ = (s.ampDecay - 0.5) * 2.0;
         }
     }
 
     void ControlPath::reset()
     {
+        c72_ = c54_ = c41_ = 0.0;
+        c42_ = kVcc;
+        gateVolts_ = 0.0;
+        veg_ = 0.0;
         v46_ = fit::kC62Rest;
         iDischarge_ = 0.0;
         wDischarge_ = wStrike_ = w24_ = w27_ = -1.0;
@@ -107,10 +126,6 @@ namespace acidum
         ladderCurrent_ = 7e-6;
         vcaCurrent_ = 0.0;
         gate_ = accent_ = slide_ = false;
-        strikeLeft_ = 0.0;
-        time_ = 0.0;
-        lastOff_ = -1e9;
-        note_ = previous_ = Note();
         cvDac_ = cv_ = 2.0;
 
         // let the network find its rest, with C13 and C36 at their rest as well
@@ -120,34 +135,7 @@ namespace acidum
         for (int i = 0; i < 2000; ++i)
             step();
         c13Rest_ = v161_;
-        time_ = 0.0;
-    }
-
-    void ControlPath::setGate (bool high)
-    {
-        if (high && ! gate_)                      // a struck note; a tied one keeps the gate high
-        {
-            strikeLeft_ = fit::kStrikeTime;
-            previous_ = note_;
-            note_ = Note();
-            note_.on = time_;
-            note_.soft = settings_.softAttack > 0.0 && ! accent_;
-            if (note_.soft)
-                note_.start = time_;
-            else
-            {
-                const double delay = std::max (fit::kVegDelayMin,
-                    fit::kVegDelay - fit::kVegDelayRecover * std::exp (-(time_ - lastOff_) / fit::kVegRecoverTau));
-                // the ramp starts so that it is half way at the delay
-                note_.start = time_ + delay - (fit::kVegRamp + fit::kVegRampTau * std::log (0.5));
-            }
-        }
-        if (! high && gate_)
-        {
-            note_.off = time_;
-            lastOff_ = time_;
-        }
-        gate_ = high;
+        quietFor_ = 100.0;
     }
 
     void ControlPath::setPitchVolts (double volts)
@@ -157,47 +145,113 @@ namespace acidum
             cv_ = volts;
     }
 
-    double ControlPath::vegLevel (const Note& n, double t) const
-    {
-        if (t < n.start)
-            return 0.0;
-        const double ts = t - n.start;
-        double on;
-        if (n.soft)
-            on = 1.0 - std::exp (-ts / softTau_);
-        else
-        {
-            const double tr = ts - fit::kVegRamp;
-            on = tr < 0.0 ? fit::kVegStep * std::exp (tr / fit::kVegRampTau)
-                          : 1.0 - (1.0 - fit::kVegStep) * std::exp (-tr / fit::kVegRiseTau);
-        }
-        const double off = t > n.off ? 1.0 / (1.0 + std::pow ((t - n.off) / fit::kVegOffHalf, fit::kVegOffPower)) : 1.0;
-        const double decay = vegSustain_ + (1.0 - vegSustain_) * std::exp (-(t - n.on) / vegTau_);
-        return fit::kVegCurrent * on * off * decay;
-    }
-
     void ControlPath::step()
     {
         const double h = h_;
+        quietFor_ = gate_ ? 0.0 : quietFor_ + h;
 
-        // ---- MEG: C62 struck through D37 and R150 + R152, discharged through R138 (+ DECAY) into D28, D27, D26
+        // ---- the CPU's gate line, the one-shot Q38 and the gate Q36
+        double i143 = 0.0, ib38 = 0.0;
+        if (gate_)
+        {
+            // +12 V -> Q38's emitter-base (R149 beside it) -> R148 -> C54 -> the line, held low: a pulse of base current
+            const double drive = kVcc - kLineLow - c54_;
+            double i148 = (drive - 0.65) / kR148;
+            if (i148 > 0.65 / kR149)
+                ib38 = i148 - 0.65 / kR149;
+            else
+                i148 = std::max (0.0, drive / (kR148 + kR149));
+            c54_ += h * i148 / kC54;
+            // SOFT ATTACK takes the gate's delay away, as the modification does
+            i143 = (kVcc - c72_ - kLineLow) / kR143 * (settings_.softAttack > 0.0 ? 20.0 : 1.0);
+        }
+        else
+        {
+            // the line floats: C54 empties round R148, R149 and R143, through Q36's base
+            i143 = c54_ / (kR148 + kR149 + kR143);
+            c54_ -= h * i143 / kC54;
+        }
+        // Q36: C72 across its base and emitter fills through R143 and empties through R142 and the base itself
+        c72_ += h * (i143 - c72_ / kR142) / kC72;
+        c72_ = junctionDrain (c72_, kIsSmall / kBetaPnp * std::exp (c72_ / kVt), h, kC72);
+        gateVolts_ = std::min (kIsSmall * std::exp (c72_ / kVt) * kR145, kRail);
+
+        // Q38's collector while the pulse lasts: as high as its base current lets its loads go
+        double strike = 0.0;
+        if (ib38 > 0.0)
+        {
+            const double available = kBetaPnp * ib38;
+            auto loads = [&] (double v)
+            {
+                return v / kR151 + std::max (0.0, (v - kDiodeDrop - v46_) / kR152) + std::max (0.0, (v - kDiodeDrop - c41_) / kR134);
+            };
+            strike = kRail;
+            if (loads (strike) > available)
+            {
+                double lo = 0.0, hi = kRail;
+                for (int k = 0; k < 24; ++k)
+                {
+                    const double mid = 0.5 * (lo + hi);
+                    (loads (mid) > available ? hi : lo) = mid;
+                }
+                strike = lo;
+            }
+        }
+
+        // ---- MEG: C62 struck through D37 and R152, discharged through R138 (+ DECAY) into D28, D27, D26
         const double discharge = accent_ ? dischargeAccent_ : dischargeNormal_;
         {
             double slope;
             const double v50 = kNvt * std::log1p ((kI117 + iDischarge_) / kDiodeIs);
             iDischarge_ = std::max (diodeSeries (v46_ - v50, discharge, 2.0 * kNvt, wDischarge_, slope), 0.0);
             double charge = 0.0;
-            if (strikeLeft_ > 0.0)
+            if (strike > 0.0)
             {
                 const double kh = h / kC62;
-                charge = std::max (diodeSeries (fit::kStrikeVolts - v46_ + kh * iDischarge_, kR150 + kR152 + kh, kNvt, wStrike_, slope), 0.0);
-                strikeLeft_ -= h;
+                charge = std::max (diodeSeries (strike - v46_ + kh * iDischarge_, kR150 + kR152 + kh, kNvt, wStrike_, slope), 0.0);
             }
             v46_ += h / kC62 * (charge - iDischarge_);
         }
         {
             const double x = (v46_ - fit::kMegDrop) / fit::kMegSoft;
             v53_ = fit::kMegMin + fit::kMegSoft * (x > 30.0 ? x : std::log1p (std::exp (x)));
+        }
+
+        // ---- VEG: the pulse through D36 and R134 fills C41 at Q32's base; Q32 (R130 in its emitter, R132 in its
+        // collector) empties C42; afterwards C41 drains through the base and R123 fills C42 again
+        {
+            c41_ += h * std::max (0.0, (strike - kDiodeDrop - c41_) / kR134) / kC41;
+            double ic32 = 0.0;
+            if (c41_ > 0.35)
+            {
+                const double room = std::max (0.0, (c42_ - kVceSat) / (kR132 + kR130));    // all C42 can give
+                double vbe = c41_;
+                if (c41_ > 0.6)
+                {
+                    // currents large enough for R130's drop to count: the base-emitter voltage is searched for
+                    double lo = 0.0, hi = std::min (c41_, 0.95);
+                    for (int k = 0; k < 22; ++k)
+                    {
+                        const double mid = 0.5 * (lo + hi);
+                        const double e = kIsSmall * std::exp (mid / kVt);
+                        (mid + kR130 * (std::min (e, room) + e / kBetaNpn) > c41_ ? hi : lo) = mid;
+                    }
+                    vbe = lo;
+                }
+                const double e = kIsSmall * std::exp (vbe / kVt);
+                ic32 = std::min (e, room);
+                c41_ = junctionDrain (c41_, e / kBetaNpn, h, kC41);
+            }
+            // Q31: its emitter from the gate through D35, R133 and R131, its base on C42
+            const double filled = std::min (c42_, (1.0 - vegFloor_) * kVegCeiling);
+            const double veg = std::max (0.0, (gateVolts_ - kDiodeDrop - 0.58 - filled) / (kR133 + kR131));
+            c42_ += h * ((kVcc - c42_) / r123_ + veg / kBetaPnp - ic32) / kC42;
+            c42_ = std::clamp (c42_, 0.0, kVcc);
+            // SOFT ATTACK: a plain note's current rises gently
+            if (settings_.softAttack > 0.0 && ! accent_ && veg > veg_)
+                veg_ += (veg - veg_) * softStep_;
+            else
+                veg_ = veg;
         }
 
         // ---- the accent network (backward Euler): unknowns a (ACCENT's wiper), c (RESONANCE b's wiper), e (C36)
@@ -281,11 +335,7 @@ namespace acidum
             ladder += settings_.tracking * mod::kTrackHertzPerVolt / mod::kHertzPerAmp * (cv_ - mod::kTrackZeroVolts);
         ladderCurrent_ = std::clamp (ladder, 1e-9, mod::kMaxLadderCurrent);
 
-        // ---- the VCA's control current: the VEG, plus the accent's current through D27. A note struck while the
-        // last one is still closing keeps that tail until its own start.
-        const double t = time_;
-        const double veg = std::max (vegLevel (note_, t), t < note_.start ? vegLevel (previous_, t) : 0.0);
-        vcaCurrent_ = veg + (sweep ? fit::kMirror * i27_ : 0.0);
-        time_ += h;
+        // ---- IC15's control current: Q31's, plus the accent's through D27
+        vcaCurrent_ = veg_ + (sweep ? i27_ : 0.0);
     }
 }

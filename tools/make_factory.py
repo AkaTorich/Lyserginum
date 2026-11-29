@@ -21,7 +21,7 @@ MIN_DISTANCE = 0.22
 CATEGORIES = [
     ("Classic Acid",
      ["Silver", "Warehouse", "Basement", "Midnight", "Strobe", "Vinyl", "Smoke", "Concrete"], ["Line", "Bite", "Wire", "Pulse"],
-     {"cutoff": (0.22, 0.72), "resonance": (0.45, 0.92), "envmod": (0.25, 0.9), "decay": (0.1, 0.8), "accent": (0.3, 0.95)},
+     {"cutoff": (0.15, 0.55), "resonance": (0.65, 1.0), "envmod": (0.5, 1.0), "decay": (0.1, 0.6), "accent": (0.6, 1.0)},
      {"wave": [0, 0, 1]}),
     ("Squelch",
      ["Rubber", "Wet", "Elastic", "Sticky", "Liquid", "Gummy", "Slick", "Bubble"], ["Squelch", "Chirp", "Quack", "Zap"],
@@ -30,7 +30,7 @@ CATEGORIES = [
      {"wave": [0, 1], "sweepspeed": [1, 1, 2]}),
     ("Rolling Bass",
      ["Forest", "Night", "Tunnel", "Engine", "Granite", "Tribal", "Iron", "Desert"], ["Roller", "Gallop", "Thump", "Drive"],
-     {"cutoff": (0.18, 0.5), "resonance": (0.05, 0.5), "envmod": (0.3, 0.8), "decay": (0.0, 0.3), "accent": (0.1, 0.6),
+     {"cutoff": (0.18, 0.5), "resonance": (0.35, 0.8), "envmod": (0.45, 0.9), "decay": (0.0, 0.3), "accent": (0.4, 0.9),
       "ampdecay": (0.16, 0.36), "overdrive": (0.25, 0.45), "tune": (0.2, 0.5)},
      {"wave": [0, 0, 1], "muffler": [0, 0, 1]}),
     ("Deep & Sub",

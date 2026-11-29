@@ -368,6 +368,250 @@ namespace
         std::printf ("silent:         %.4f %%\n", time (3000, false));
     }
 
+    // ---- raw measurements of the model: what the knobs do, in hertz and decibels ----
+
+    void probe()
+    {
+        auto peakOf = [] (const DiodeLadder& filter, double current, double& hz, double& db)
+        {
+            double best = 0.0;
+            for (double f = 30.0; f < 20000.0; f *= 1.01)
+            {
+                const double gain = filter.response (f, current);
+                if (gain > best)
+                {
+                    best = gain;
+                    hz = f;
+                }
+            }
+            db = 20.0 * std::log10 (best / filter.response (hz * 0.3, current));
+        };
+
+        std::printf ("RESONANCE at CUT OFF half: the peak against the level a decade below it\n");
+        for (double res : { 0.0, 0.5, 0.8, 0.9, 1.0 })
+        {
+            Engine engine;
+            engine.prepare (kRate);
+            Settings s;
+            s.resonance = res;
+            s.envMod = 0.0;
+            engine.setSettings (s);
+            double hz = 0, db = 0;
+            for (int i = 0; i < 4800; ++i)              // the control path finds its rest with these knobs
+                engine.voice().lines().step();
+            peakOf (engine.voice().filter(), engine.voice().lines().ladderCurrent(), hz, db);
+            std::printf ("  %.1f: peak %7.1f Hz, %+5.1f dB\n", res * 10.0, hz, db);
+        }
+
+        std::printf ("CUT OFF (RESONANCE full, ENV MOD least): the filter's peak at rest\n");
+        for (double cut : { 0.0, 0.25, 0.5, 0.75, 1.0 })
+        {
+            Engine engine;
+            engine.prepare (kRate);
+            Settings s;
+            s.cutoff = cut;
+            s.resonance = 1.0;
+            s.envMod = 0.0;
+            engine.setSettings (s);
+            double hz = 0, db = 0;
+            for (int i = 0; i < 4800; ++i)              // the control path finds its rest with these knobs
+                engine.voice().lines().step();
+            peakOf (engine.voice().filter(), engine.voice().lines().ladderCurrent(), hz, db);
+            std::printf ("  %.1f: %7.1f Hz (%.2f uA), the loop's gain %.3f\n", cut * 10.0, hz, engine.voice().lines().ladderCurrent() * 1e6,
+                         engine.voice().filter().loopGain (engine.voice().lines().ladderCurrent()));
+        }
+
+        std::printf ("the envelope's sweep: the ladder current at rest and at the top of a note (uA; about 67 Hz to a uA)\n");
+        for (int accent = 0; accent < 2; ++accent)
+            for (double env : { 0.0, 0.5, 1.0 })
+                for (double res : { 0.0, 1.0 })
+                {
+                    ControlPath control;
+                    control.prepare (kRate);
+                    Settings s;
+                    s.envMod = env;
+                    s.resonance = res;
+                    s.accent = 1.0;
+                    control.setSettings (s);
+                    for (int i = 0; i < 4800; ++i)
+                        control.step();
+                    const double rest = control.ladderCurrent();
+                    control.setAccent (accent == 1);
+                    control.setGate (true);
+                    double top = 0.0, vca = 0.0;
+                    int topAt = 0;
+                    for (int i = 0; i < 9600; ++i)
+                    {
+                        control.step();
+                        if (control.ladderCurrent() > top)
+                        {
+                            top = control.ladderCurrent();
+                            topAt = i;
+                        }
+                        vca = std::max (vca, control.vcaCurrent());
+                    }
+                    std::printf ("  %s ENV MOD %4.1f RESONANCE %4.1f: rest %6.2f, top %7.2f after %5.1f ms (x%.1f), VCA %5.1f uA\n",
+                                 accent == 1 ? "accent" : "plain ", env * 10.0, res * 10.0, rest * 1e6, top * 1e6, topAt / 48.0, top / rest, vca * 1e6);
+                }
+
+        std::printf ("the oscillator, in volts at the filter's input\n");
+        for (double hz : { 32.7, 65.41, 130.81, 261.63, 523.25 })
+        {
+            const double h = 1.0 / (kRate * 4.0);
+            double sawLow = 1e9, sawHigh = -1e9, low = 1e9, high = -1e9;
+            int up = 0, total = 0;
+            for (int square = 0; square < 2; ++square)
+            {
+                Oscillator osc;
+                osc.reset();
+                const int settle = (int) (0.4 / h), count = (int) (0.1 / h);
+                for (int i = 0; i < settle + count; ++i)
+                {
+                    const double v = osc.step (hz, h, square == 1);
+                    if (i < settle)
+                        continue;
+                    if (square == 0)
+                    {
+                        sawLow = std::min (sawLow, v);
+                        sawHigh = std::max (sawHigh, v);
+                    }
+                    else
+                    {
+                        low = std::min (low, v);
+                        high = std::max (high, v);
+                        up += v > 6.4 ? 1 : 0;
+                        ++total;
+                    }
+                }
+            }
+            std::printf ("  %6.1f Hz: sawtooth %.2f ... %.2f V; square %.2f ... %.2f V, high for %.0f %% of the period\n",
+                         hz, sawLow, sawHigh, low, high, 100.0 * up / std::max (1, total));
+        }
+
+        std::printf ("the harmonics at 65.4 Hz, dB against the first: the oscillator alone, then through the filter (CUT OFF 10, RESONANCE 0)\n");
+        for (int square = 0; square < 2; ++square)
+        {
+            auto harmonics = [] (const std::vector<double>& x, double rate, double hz, double* db)
+            {
+                double first = 1.0;
+                for (int n = 1; n <= 8; ++n)
+                {
+                    double re = 0.0, im = 0.0;
+                    for (size_t i = 0; i < x.size(); ++i)
+                    {
+                        const double a = 2.0 * 3.14159265358979 * hz * n * (double) i / rate;
+                        re += x[i] * std::cos (a);
+                        im += x[i] * std::sin (a);
+                    }
+                    const double mag = std::sqrt (re * re + im * im);
+                    if (n == 1)
+                        first = mag;
+                    db[n - 1] = 20.0 * std::log10 (mag / first + 1e-12);
+                }
+            };
+            const double hz = 65.41, rate = kRate * 4.0;
+            Oscillator osc;
+            osc.reset();
+            std::vector<double> x;
+            for (int i = 0; i < (int) (0.5 * rate); ++i)
+            {
+                const double v = osc.step (hz, 1.0 / rate, square == 1);
+                if (i >= (int) (0.3 * rate))
+                    x.push_back (v);
+            }
+            x.resize ((size_t) (std::floor (x.size() * hz / rate) * rate / hz));       // whole periods
+            double db[8];
+            harmonics (x, rate, hz, db);
+            std::printf ("  %s alone:  ", square ? "square" : "saw   ");
+            for (double v : db)
+                std::printf ("%6.1f", v);
+
+            Engine engine;
+            engine.prepare (kRate);
+            Settings s;
+            s.cutoff = 1.0;
+            s.resonance = 0.0;
+            s.square = square == 1;
+            engine.setSettings (s);
+            const auto out = render (engine, 1.2, { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0) });
+            std::vector<double> y (out.begin() + (int) (0.9 * kRate), out.end());
+            y.resize ((size_t) (std::floor (y.size() * hz / kRate) * kRate / hz));
+            harmonics (y, kRate, hz, db);
+            std::printf ("\n  %s filter: ", square ? "square" : "saw   ");
+            for (double v : db)
+                std::printf ("%6.1f", v);
+            std::printf ("   rms %.4f\n", rms (out, (size_t) (0.9 * kRate)));
+        }
+
+        std::printf ("short notes in a row (55 ms of gate every 96 ms): each note's rms and peak\n");
+        for (int square = 0; square < 2; ++square)
+        {
+            Engine engine;
+            engine.prepare (kRate);
+            Settings s;
+            s.cutoff = 1.0;
+            s.resonance = 0.68;
+            s.envMod = 0.72;
+            s.square = square == 1;
+            engine.setSettings (s);
+            const int stepLength = (int) (0.0958 * kRate), gateLength = (int) (0.0559 * kRate);
+            std::printf ("  %s:", square ? "square" : "saw   ");
+            for (int note = 0; note < 10; ++note)
+            {
+                std::vector<float> out ((size_t) stepLength);
+                const LineEvent events[3] = { line (0, LineEvent::kPitch, 2.25), line (0, LineEvent::kGate, 1.0), line (gateLength, LineEvent::kGate, 0.0) };
+                engine.render (out.data(), stepLength, events, 3);
+                float peak = 0.0f;
+                for (float v : out)
+                    peak = std::max (peak, std::abs (v));
+                std::printf (" %.3f/%.2f", rms (out), peak);
+            }
+            std::printf ("\n");
+        }
+
+        std::printf ("the volume envelope: the VCA's current after the gate (uA), plain note held\n ");
+        {
+            ControlPath control;
+            control.prepare (kRate);
+            control.setSettings (Settings());
+            control.setGate (true);
+            int at = 0;
+            for (double ms : { 1.0, 3.0, 5.0, 6.0, 8.0, 20.0, 60.0, 120.0, 250.0, 500.0, 1000.0, 2000.0, 3000.0, 3600.0 })
+            {
+                for (; at < (int) (ms * 48.0); ++at)
+                    control.step();
+                std::printf (" %.0f ms %.1f;", ms, control.vcaCurrent() * 1e6);
+            }
+            control.setGate (false);
+            std::printf ("\n  after the gate falls:");
+            at = 0;
+            for (double ms : { 2.0, 5.0, 8.0, 12.0, 16.0, 24.0 })
+            {
+                for (; at < (int) (ms * 48.0); ++at)
+                    control.step();
+                std::printf (" %.0f ms %.1f;", ms, control.vcaCurrent() * 1e6);
+            }
+            std::printf ("\n");
+        }
+
+        std::printf ("the output's level: a low C, CUT OFF 5, RESONANCE 8, ENV MOD 7, VOLUME 7.5\n");
+        for (int square = 0; square < 2; ++square)
+        {
+            Engine engine;
+            engine.prepare (kRate);
+            Settings s;
+            s.resonance = 0.8;
+            s.envMod = 0.7;
+            s.square = square == 1;
+            engine.setSettings (s);
+            const auto out = render (engine, 0.3, { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0) });
+            float peak = 0.0f;
+            for (float v : out)
+                peak = std::max (peak, std::abs (v));
+            std::printf ("  %s: peak %.3f (%.1f dBFS), rms %.4f\n", square ? "square" : "saw   ", peak, 20.0 * std::log10 (peak + 1e-9), rms (out));
+        }
+    }
+
     // ---- equal loudness for a bank ----
 
     double loudnessOf (const SoundValues& values)
@@ -476,6 +720,11 @@ int main (int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI gui;
     const juce::StringArray args (argv + 1, argc - 1);
 
+    if (args.contains ("--probe"))
+    {
+        probe();
+        return 0;
+    }
     if (args.contains ("--profile"))
     {
         profile();

@@ -11,6 +11,8 @@
 
 #include "circuit_math.h"
 
+#include <complex>
+
 namespace acidum
 {
     class DiodeLadder
@@ -29,8 +31,11 @@ namespace acidum
         // Small-signal gain from the oscillator to the VCA's input at f hertz, with this ladder current: the
         // model's own frequency response, for the checks
         double response (double hertz, double ladderCurrent) const;
+        // The gain round the resonance loop where its phase is zero: 1 is the edge of self-oscillation
+        double loopGain (double ladderCurrent) const;
 
     private:
+        double analyse (double hertz, double ladderCurrent, std::complex<double>& loop) const;
         void rebuildInput();
 
         double h_ = 1.0 / 192000.0;

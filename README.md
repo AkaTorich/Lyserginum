@@ -127,9 +127,23 @@ How the model follows the circuit:
 - **`src/engine/parts.h`** holds every part value under its schematic number (R62, C18, VR4 ...). Read from the
   service notes and checked against the open model and Stinchcombe's drawing (R110 / R111 are 22 k: the scan's
   "2.2K" is a smudge, the 5.2 ... 5.8 V at Q19's emitter in the notes only fits 22 k).
-- **`src/engine/calibration.h`** holds every number that is not a part value, in two groups: `fit::` (fitted to a
-  simulation of this board, taken from the CC0 model, each with what it was fitted to) and `mod::` (the second row;
-  the modification's schematic is not public, so its ranges are the manual's and the rest is chosen there).
+- **`src/engine/calibration.h`** holds every number that is neither a part value nor a device figure, in three
+  groups: `fit::` (what the schematic does not settle and a simulation of this board did: the trimmers' settings,
+  the operating point of the cutoff's converter, tapers; from the CC0 model), `line::` (the plugin's output level)
+  and `mod::` (the additions; the modification's schematic is not public, so its ranges are the manual's and the
+  rest is chosen there).
+- The oscillator (`oscillator.h`): C33 discharged by the converter's current and snapped back by Q25 / Q27 to two
+  junction drops under 12 V, down to the 5.333 V reference; the buffer Q28 (a JFET on R105) bends it a little. The
+  square is Q8's work, computed from its parts (C11 in its emitter, R35 with R34 + C10 at its base, R36 in its
+  collector): the pulse comes out unsymmetrical and its width drifts with the pitch, 57 % at a low C to 38 % three
+  octaves up, with no table behind it.
+- The gate, the strike and the volume envelope (`control_path.cpp`), from their parts: C72 across Q36's base makes
+  the gate rise about 5 ms late and fall over about 8 ms; Q38's one-shot (C54, R148) strikes C62 and, through D36
+  and R134, Q32, which empties C42; R123 fills it again and Q31 passes into the VCA a current that falls as it
+  fills. So the note starts 5 to 6 ms after its gate, holds level for about 0.1 s and dies in about 3.6 s.
+- The resonance loop's gain follows from Q21's tail current, and that from Q20's base divider and R108 (0.53 mA,
+  agreeing with the voltage the service notes show at Q19's emitter): with RESONANCE full the loop's gain is 0.5
+  at the bottom of CUT OFF, 0.8 in the middle and 1.0 at the top, the edge of self-oscillation.
 - The filter (`diode_ladder.*`): Q12's differential pair bends the input, four rungs of diode-connected transistors
   each pass `I * tanh(dv / 2Vt)` (the bottom capacitor is 18 nF against 33 nF, which is why the fourth pole stands
   higher), Q21 amplifies the top rung, and the signal returns through RESONANCE and a chain of coupling capacitors.
@@ -139,8 +153,10 @@ How the model follows the circuit:
 - The slow part (`control_path.*`): C62 struck through D37 and discharged through R138 and DECAY; the accent through
   ACCENT, D24, R46 and RESONANCE's second section with C13; CUT OFF, ENV MOD and the accent summed at Q10 / Q11, which
   turn them into the ladder's current; the volume envelope as the VCA's control current; the slide's 100 k and 0.22 uF.
-- Not modelled from parts: the oscillator's core (an ideal falling sawtooth of the measured size; the square from
-  fitted numbers) and the volume envelope (a fitted curve). Both are in `fit::`.
+- Not computed from parts: the exponential converter (the pitch is exact, 1 V per octave, no drift); the reset
+  switch's own timing (only how long it holds the top, a device figure in `parts.h`, as are the JFET's and the
+  transistors' figures); IC15, taken as an ideal transconductance amplifier; the mixer, taken as its gain and a soft
+  limit at its ceiling; the cutoff converter's operating point and the MEG's output follower (`fit::`).
 
 ## What is where
 

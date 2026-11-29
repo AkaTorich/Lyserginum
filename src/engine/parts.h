@@ -28,6 +28,9 @@ namespace acidum::part
     constexpr double kR114 = 100e3;               // R113, R114
     constexpr double kR110 = 22e3;                // R110, R111: Q21's collector loads
     constexpr double kR108 = 2.2e3;               // Q20's emitter resistor: Q21's tail current
+    constexpr double kR109 = 10e3;                // Q20's base divider: R116 from the 5.333 V reference, R112, R109
+    constexpr double kR112 = 10e3;
+    constexpr double kR116 = 10e3;
     constexpr double kR96 = 10e3;                 // Q19's emitter resistor
     constexpr double kC14 = 1e-6;
     constexpr double kC15 = 1e-6;
@@ -75,6 +78,26 @@ namespace acidum::part
     constexpr double kR152 = 100.0;
     constexpr double kR117 = 22e3;                // the bias of the discharge path's diodes
 
+    // ---- the gate (Q36), the one-shot that strikes the envelopes (Q38) ----
+    constexpr double kR142 = 10e3;                // across Q36's base and emitter, with C72
+    constexpr double kC72 = 10e-6;                // it delays the gate by about 5 ms and lets it fall over about 8 ms
+    constexpr double kR143 = 10e3;                // from the CPU's gate line (pulled low by Q37) to Q36's base
+    constexpr double kR145 = 10e3;                // Q36's collector load: the gate line
+    constexpr double kR148 = 10e3;                // the one-shot: the gate line through C54 and R148 into Q38's base
+    constexpr double kR149 = 10e3;
+    constexpr double kC54 = 0.047e-6;
+    constexpr double kR151 = 22e3;                // Q38's collector load
+
+    // ---- volume envelope generator (VEG): Q32 empties C42 at the strike, R123 fills it, Q31 turns it into current ----
+    constexpr double kR134 = 22e3;                // the strike through D36 into Q32's base
+    constexpr double kC41 = 0.1e-6;
+    constexpr double kR130 = 100.0;               // Q32's emitter
+    constexpr double kR132 = 100.0;               // Q32's collector, from C42
+    constexpr double kR123 = 1.5e6;               // fills C42 from +12 V
+    constexpr double kC42 = 1e-6;
+    constexpr double kR131 = 220e3;               // Q31's emitter, from the gate through D35 and R133
+    constexpr double kR133 = 2.2e3;
+
     // ---- VCA: IC15 (BA662A) ----
     constexpr double kR127 = 47e3;                // the load of the amplifier's output: (R127 + R129) || R128
     constexpr double kR129 = 22e3;
@@ -82,7 +105,17 @@ namespace acidum::part
     constexpr double kC38 = 1e-6;
     constexpr double kVR8 = 50e3;                 // VOLUME, taper A
 
-    // ---- VCO ----
+    // ---- VCO: the timing capacitor, its buffer, and Q8 that makes the square out of the sawtooth ----
+    constexpr double kC33 = 0.01e-6;              // discharged by the exponential converter, snapped back by Q25 / Q27
+    constexpr double kR105 = 10e3;                // the source resistor of the buffer Q28 (2SK30)
+    constexpr double kR35 = 100e3;                // the sawtooth into Q8's base ...
+    constexpr double kR34 = 10e3;                 // ... with R34 and C10 across it, hurrying the edges
+    constexpr double kC10 = 0.01e-6;
+    constexpr double kR45 = 22e3;                 // Q8's emitter from +12 V
+    constexpr double kC11 = 1e-6;                 // and its capacitor: the emitter finds its own level
+    constexpr double kR36 = 10e3;                 // Q8's collector to the 5.333 V reference: the square
+
+    // ---- VCO: pitch ----
     constexpr double kC35 = 0.22e-6;              // the slide capacitor
     constexpr double kRslide = 100e3;             // what the DAC's network shows the capacitor (the 200 k ladder)
     constexpr double kR118 = 100e3;               // TUNING into the exponential converter
@@ -98,4 +131,12 @@ namespace acidum::part
     constexpr double kBetaQ9 = 300.0;             // 2SA733(P)
     constexpr double kIsQ9 = 1.2e-14;
     constexpr double kVafQ9 = 60.0;
+    constexpr double kIsSmall = 1e-14;            // a small-signal transistor's saturation current (2SC945, 2SA733)
+    constexpr double kBetaPnp = 250.0;            // 2SA733(P): Q8, Q31, Q36, Q38
+    constexpr double kVceSat = 0.1;
+    constexpr double kDiodeDrop = 0.55;           // a signal diode carrying a fraction of a milliamp
+    // Figures of the devices themselves, typical of the type; the schematic does not give them
+    constexpr double kJfetIdss = 1.0e-3;          // 2SK30(O): 0.6 ... 1.4 mA
+    constexpr double kJfetPinch = 1.3;            // its pinch-off voltage, volts below the source
+    constexpr double kResetHold = 25e-6;          // how long Q25 / Q27, saturated, hold C33 at the top after a reset
 }
