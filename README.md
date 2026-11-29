@@ -74,6 +74,10 @@ step through presets (upper pair) and patterns (lower pair). A knob: drag up and
   steps slide), and in the roll **A** and **S** switch accent and slide on the selected notes (Alt + click on a note
   switches its slide).
 
+- **The PRESETS tab**: the memory. Down the left the groups (the factory bank's eight categories, then your own
+  banks), the shown group's presets in four columns; a click loads one, the wheel turns the pages. SAVE AS stores
+  the panel's sound under a name in the User bank, INIT puts the plain sound on the panel.
+
 Presets hold the sound only; the pattern and the arp are kept with the project and in their own files, so changing
 the sound leaves the line playing.
 
@@ -163,9 +167,10 @@ How the model follows the circuit:
 | `src/ui/controls.*` | the parts as components: knobs, levers, buttons and keys, lamps, steps, the LENGTH window, the display |
 | `src/ui/plugin_editor.*` | the window: tabs, the still picture, the timer, what the buttons do, the memory's menu |
 | `src/ui/arp_page.*`, `arp_piano_roll.*`, `tab_look.h` | the ARP tab |
+| `src/ui/preset_page.*` | the PRESETS tab |
 | `fonts/AcidumPanel.ttf`, `tools/FontMaker/` | the window's own lettering, a squared technical sans, and the program that draws it: the letters' axes (`Glyphs.cs`), the pen that turns an axis into an outline (`Pen.cs`), the TrueType writer. Build with `csc`, run `FontMaker.exe fonts`; `fonts/preview.png` is its specimen |
 | `fonts/Afterglow.ttf` | the display's segment letters, a copy of `Code\Libraries\PluginDesign\Afterglow` |
-| `tests/acidum_test.cpp` | the test program `AcidumTest` |
+| `tests/acidum_test.cpp`, `compare.cpp` | the test program `AcidumTest`; the comparison with a recording of the real instrument |
 
 ## Data
 
@@ -189,3 +194,12 @@ to W: while it builds. `build.ps1 AcidumTest` builds the test program only.
 accents, the slide's time, silence, the sequencer's lines, the plugin, the window at three sizes, a skin written and
 read back); with a folder the window's snapshots are written there. `--profile`: what a block costs. `--levels
 <bank>`: evens out the loudness of a bank file's presets. `--render <folder>`: the factory patterns as WAV files.
+`--skin-template <folder>`: the built-in look as a skin folder, as Export Skin writes it (with `guide.png`,
+`README.txt` and `PROMPT.txt`, the requests for a picture-making assistant).
+
+`--compare <recording.wav>` sets the model beside a recording of the real instrument: it reads the recording's line
+(step length, pitches, rests, slides, accents), plays the same line, turns the knobs until the spectra are closest
+and prints what is left, band by band. With `303acid.wav` (the real unit, 22 kHz, eight bits, in
+`docs/sources/open_projects/x0xb0x.github.io-master/assets/media/x0xb0x`) the closest setting leaves 3.9 dB (root
+mean square over third-octave bands and all notes). This is a count, not a listening test: the recording's knob
+settings are not known, and no real unit has been measured for this model.
