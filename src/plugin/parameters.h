@@ -1,0 +1,56 @@
+// Acidum: the host's parameters, made from param_list.h, and how the audio thread reads them.
+#pragma once
+
+#include "engine/settings.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
+
+namespace acidum
+{
+    enum ParamKind { kKnob, kSwitch, kNumber };
+
+    enum Param
+    {
+       #define ACIDUM_PARAM(Name, id, lo, hi, def, kind, shown, choices) k##Name,
+       #include "param_list.h"
+       #undef ACIDUM_PARAM
+        kNumParams,
+        kNumSoundParams = kTempo                // the parameters before Tempo are the sound: what a preset holds
+    };
+
+    struct ParamInfo
+    {
+        const char* id;
+        float minimum, maximum, initial;
+        ParamKind kind;
+        const char* shown;
+        const char* choices;
+    };
+
+    const ParamInfo& info (int param);
+    juce::String paramId (int param);
+    juce::StringArray choicesOf (int param);
+    // The value as the display shows it while a knob is turned
+    juce::String valueText (int param, float value);
+
+    juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    // Sets a parameter from the window, as one gesture
+    void setParam (juce::AudioProcessorValueTreeState& state, int param, float value);
+
+    using SoundValues = std::array<float, kNumSoundParams>;
+
+    // The audio thread's view of the parameters: the atomics are looked up once
+    class ParamReader
+    {
+    public:
+        void attach (juce::AudioProcessorValueTreeState& state);
+        float get (int param) const             { return raw_[(size_t) param]->load (std::memory_order_relaxed); }
+        Settings settings() const;
+
+    private:
+        std::array<std::atomic<float>*, kNumParams> raw_ {};
+    };
+}

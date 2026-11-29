@@ -1,0 +1,191 @@
+# Acidum
+
+Acidum is a monophonic bass line synthesizer: a VST3 plugin, an Audio Unit (macOS) and a standalone app. It does not
+imitate the sound of the classic silver bass line box by ear: it repeats its circuit. Every part of the analog board
+(the oscillator, the four-rung diode ladder filter with its feedback loop, the two envelope generators, the accent
+circuit with the capacitor that keeps charge between accents, the slide, the VCA) is modelled from the schematic, with
+the part values under the numbers the schematic gives them. The name, the mark and the front panel are Acidum's own.
+
+Written from scratch on JUCE 8. The ARP tab (its sequencer, piano roll and the Melody Atoms generators) comes from
+Wanderer and Corpuscular, which are GPL v3, so Acidum is free software under the GNU GPL v3 as well (see `LICENSE`).
+
+Version 0.1.0. Author: AkaTorich, 2026.
+
+## The panel
+
+The panel is laid out as the instrument's own: WAVEFORM and the six knobs TUNING, CUT OFF FREQ, RESONANCE, ENV MOD,
+DECAY, ACCENT along the top; TEMPO at the left and VOLUME at the right of the middle; the keys with their lamps on
+the dark plate at the bottom. The built-in look is a brushed silver plate with black lettering, silver knobs and red
+lamps. The instrument's controls do what the circuit does, with its quirks:
+
+- ENV MOD never goes to nothing, and turning it up lowers the cutoff the envelope starts from.
+- DECAY sets the filter envelope of plain notes (about 0.2 to 2.5 s); an accented note always has the short one.
+- ACCENT makes accented notes louder and opens the filter on them. With RESONANCE turned up the accent's push is
+  rounded by a capacitor that does not empty between notes, so accents in a row climb higher and higher.
+- The square is made out of the sawtooth, so its pulse is not symmetrical and its width drifts with the pitch.
+
+TEMPO, RUN/STOP and the HOST / INT switch beside TEMPO belong to the step sequencer (below). Three lamps at the
+left of the keys show GATE, ACCENT and SLIDE.
+
+**Between TEMPO and VOLUME: the additions**, in the spirit of the well known modification of the instrument and
+placed as it places its own (black knobs and levers on the silver plate). Each one stands at the stock circuit when
+you start, so with them untouched the sound is the plain instrument's.
+
+| Control | What it does | Stock |
+|---|---|---|
+| OVERDRIVE | the oscillator's level into the filter: none, stock, up to 66.6 times | x1 |
+| ACCENT DECAY | lengthens the filter envelope of accented notes | 0 (short) |
+| SOFT ATTACK | the note starts at once and rises in 0.3 to 30 ms | 0 (the stock start) |
+| AMP DECAY | below the middle: a shorter note, down to 16 ms; above it: the note holds | middle |
+| SLIDE TIME | a slower slide, up to six times | 0 |
+| TRACKING | the cutoff follows the pitch (linearly, in hertz) | 0 |
+| FILTER FM | the output moves the cutoff | 0 |
+| SWEEP SPEED | the accent capacitor: FAST (no climbing), NORMAL, SLOW (climbs further, cools slower) | NORMAL |
+| ACC SWEEP | OFF takes the accent away from the filter and the VCA | ON |
+| HI RESO | twice the feedback | OFF |
+| MUFFLER | clips what is above the bass, softly or hard | OFF |
+| RANGE | WIDE: CUT OFF reaches an octave further each way, ENV MOD is three times as deep and starts at none | STOCK |
+
+**The display** (top right; the instrument has none) shows the preset and the pattern, and a control's value while
+it is moved. A click on it opens the memory's menu: presets (the factory bank of 256 in eight categories, and your
+own), Save Preset As, patterns, Save Pattern As, the skin, Export Skin, the accent velocity. The arrows beside it
+step through presets (upper pair) and patterns (lower pair). A knob: drag up and down (Shift for fine), wheel, double click for its rest position.
+
+## Playing it
+
+- **Keys** (RUN off): notes from the host or a keyboard. A note pressed while another is held does not strike again:
+  it slides. A note struck at or above the accent velocity (100 unless changed in the menu) is accented. The A of
+  110 Hz is MIDI note 45.
+- **The step sequencer** (RUN/STOP lit): a pattern of up to sixteen steps, written as on the instrument. The row of
+  numbered steps at the bottom shows the pattern: the chosen step is lit, the sounding one is bright. Choose a step
+  (click it, or BACK and WRITE/NEXT), then press one of the thirteen keys (C to the C above): the step takes that
+  note and the next step is chosen, so a line is written key after key. DOWN and UP move the chosen step an octave,
+  ACCENT and SLIDE switch its accent and slide, NOTE / TIE / REST say what it is (TIE: the last note goes on). The
+  lamps over the keys show what the chosen step holds. LENGTH (drag it or roll the wheel) is the pattern's length,
+  1 to 16; PATTERN CLEAR empties it. The lines move as the instrument's own sequencer moves them: a step's gate is high for three and a half of its six clock pulses, a slid
+  step keeps it high into the next, where the pitch glides. With HOST the pattern follows the host's tempo and bar
+  grid and runs while the host plays; with INT (and always in the standalone app) it runs from TEMPO. A key pressed
+  while it runs moves the pattern (middle C: as written).
+- **The ARP tab**: the arpeggiator of Wanderer and Corpuscular in front of the synth, with the Melody Atoms melody
+  generators and a piano roll. With ON lit a held key is the tonic and the pattern plays from it. Added for this
+  instrument: a note's strength decides its accent (the line in the strength lane is the accent velocity; accented
+  notes are drawn in orange), a note can slide into the next one (its tail is drawn), **ACCENT** and **SLIDE** in
+  the second row say how many notes of a generated melody get them (the strongest notes are accented, the smallest
+  steps slide), and in the roll **A** and **S** switch accent and slide on the selected notes (Alt + click on a note
+  switches its slide).
+
+Presets hold the sound only; the pattern and the arp are kept with the project and in their own files, so changing
+the sound leaves the line playing.
+
+## A look made of pictures (skins)
+
+The way is Wanderer's, made modular. The window is a list of parts (`src/ui/layout.*`): every knob, lever, button,
+key, lamp, step, the LENGTH window and the display is a part with a name. A skin is a folder in
+`Documents\Acidum\Skins` with a `skin.xml` and PNG files; it gives one still picture of the whole instrument and,
+for any part by its name, a place, a size, pictures of its own, or hides it. So a skin can only redraw the built-in
+arrangement or lay the instrument out entirely anew: the picture decides, and `skin.xml` puts the parts where the
+picture has them.
+
+1. **Export Skin** (the display's menu) writes the built-in look to `Skins\Template` (`Template 2`, ... when it
+   exists): `panel.png` (the panel without its moving parts), `knob.png`, `knob_big.png`, `knob_mod.png`,
+   `lever2.png` and `lever3.png` (a strip of frames, one a position, the lowest first), `button_up/down.png`,
+   `key_white_up/down.png`, `key_black_up/down.png`, `lamp_off/on.png`, `step_off/on/run.png`, a `skin.xml` with a
+   line for every part, `guide.png` (the panel with every part's place and name marked) and `README.txt` (what to
+   draw, written for whoever draws it: a person or a picture-making program).
+2. Draw the pictures (a photograph-like view of the instrument straight from above in a darkened room, say) and put
+   them in the folder under the same names. Any pixel size will do: places are in the panel's own units and a
+   picture is stretched onto its place. A knob is drawn **pointing straight up**; the program turns it. Where the
+   light on a knob must not turn with it, a strip of frames works instead (`frames="64"`).
+3. To move, resize or hide a part, change its `<part>` line in `skin.xml`: `x`, `y` (the centre), `w`, `h`,
+   `hidden="1"`; `image`, `up` / `down`, `off` / `on` / `run` give it pictures of its own.
+4. **Skin** in the menu chooses the skin. While one is on, the window reads its folder again whenever a file in it
+   changes: save a picture and see it.
+
+`skin.xml` is described in full at the top of `src/ui/skin.h`.
+
+## The circuit and its sources
+
+Everything collected about the circuit is kept in `docs/sources`:
+
+| Folder | What is there |
+|---|---|
+| `service_notes/` | the instrument's service notes of 1982 with the schematic (the 8-sheet scan and a 3-sheet one), board photos |
+| `stinchcombe/` | Tim Stinchcombe's analysis of the filter: two pages with the circuit and its transfer function, his paper on ladder filters |
+| `devilfish/` | Robin Whittle on the accent circuit and on slide and gate timing; the manual of his modification, from which the second row's ranges are taken |
+| `ladyada_wiki/` | the x0xb0x wiki (from the web archive): oscillator, filter, envelopes, VCA, modifications |
+| `open_projects/x0xb0x-master`, `x0xb0x.github.io-master` | x0xb0x, the open clone: board schematics, firmware, build notes, recordings of the instrument and of clones |
+| `open_projects/x0xb0x-vcf-bench-main` | an open (CC0) model of the same board fitted to a circuit simulation: the source of the fitted constants here |
+| `open_projects/303-master`, `jc303-main` | measurements of a real unit's filter; another open emulation, for comparison only |
+| `anwander/`, `papers/` | the filter in F. Anwander's collection; a 2020 thesis on modelling the instrument, a dissertation and a paper on nonlinear ladder models |
+
+How the model follows the circuit:
+
+- **`src/engine/parts.h`** holds every part value under its schematic number (R62, C18, VR4 ...). Read from the
+  service notes and checked against the open model and Stinchcombe's drawing (R110 / R111 are 22 k: the scan's
+  "2.2K" is a smudge, the 5.2 ... 5.8 V at Q19's emitter in the notes only fits 22 k).
+- **`src/engine/calibration.h`** holds every number that is not a part value, in two groups: `fit::` (fitted to a
+  simulation of this board, taken from the CC0 model, each with what it was fitted to) and `mod::` (the second row;
+  the modification's schematic is not public, so its ranges are the manual's and the rest is chosen there).
+- The filter (`diode_ladder.*`): Q12's differential pair bends the input, four rungs of diode-connected transistors
+  each pass `I * tanh(dv / 2Vt)` (the bottom capacitor is 18 nF against 33 nF, which is why the fourth pole stands
+  higher), Q21 amplifies the top rung, and the signal returns through RESONANCE and a chain of coupling capacitors.
+  The rungs and the whole loop are solved together at every step (trapezoidal rule, Newton's method), at four times
+  the output rate. The coupling capacitors (`networks.*`) are kept whole: they make the loss of bass and the low hump
+  of the resonance.
+- The slow part (`control_path.*`): C62 struck through D37 and discharged through R138 and DECAY; the accent through
+  ACCENT, D24, R46 and RESONANCE's second section with C13; CUT OFF, ENV MOD and the accent summed at Q10 / Q11, which
+  turn them into the ladder's current; the volume envelope as the VCA's control current; the slide's 100 k and 0.22 uF.
+- Not modelled from parts: the oscillator's core (an ideal falling sawtooth of the measured size; the square from
+  fitted numbers) and the volume envelope (a fitted curve). Both are in `fit::`.
+
+## What is where
+
+| Path | What is there |
+|---|---|
+| `src/engine/parts.h`, `calibration.h` | the part values; the fitted and the chosen numbers |
+| `src/engine/circuit_math.h` | a diode behind a resistor, pots and tapers, small linear networks stepped by the trapezoidal rule |
+| `src/engine/networks.*` | the two networks of coupling capacitors around the filter |
+| `src/engine/diode_ladder.*` | the filter and its feedback loop; its own frequency response for the checks |
+| `src/engine/control_path.*` | envelopes, accent, cutoff control, slide, and the second row's changes to them |
+| `src/engine/oscillator.h` | sawtooth and the square made from it |
+| `src/engine/voice.*` | the voice: oversampling, the VCA, FILTER FM, MUFFLER, output, and when nothing is computed |
+| `src/engine/engine.*`, `settings.h` | the engine the plugin talks to: knob positions (glided), the four lines as events |
+| `src/seq/pattern.h`, `player.*` | the step pattern; keys or the pattern turned into gate, accent, slide and pitch |
+| `src/arp/`, `src/melody_atoms/`, `data/scales.json` | the ARP tab's sequencer, the strength of its notes, its accents and slides; the melody generators and their scales |
+| `src/plugin/param_list.h` | **every parameter, once** |
+| `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
+| `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Acidum` |
+| `data/banks/01_Factory.acidumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
+| `tools/make_factory.py` | writes the factory bank and patterns: regions of the panel a category, presets spread through them |
+| `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
+| `src/ui/art.*` | the built-in look |
+| `src/ui/skin.*` | the look made of pictures: reading a skin folder, writing the template with its guide |
+| `src/ui/controls.*` | the parts as components: knobs, levers, buttons and keys, lamps, steps, the LENGTH window, the display |
+| `src/ui/plugin_editor.*` | the window: tabs, the still picture, the timer, what the buttons do, the memory's menu |
+| `src/ui/arp_page.*`, `arp_piano_roll.*`, `tab_look.h` | the ARP tab |
+| `fonts/AcidumPanel.ttf`, `tools/FontMaker/` | the window's own lettering, a squared technical sans, and the program that draws it: the letters' axes (`Glyphs.cs`), the pen that turns an axis into an outline (`Pen.cs`), the TrueType writer. Build with `csc`, run `FontMaker.exe fonts`; `fonts/preview.png` is its specimen |
+| `fonts/Afterglow.ttf` | the display's segment letters, a copy of `Code\Libraries\PluginDesign\Afterglow` |
+| `tests/acidum_test.cpp` | the test program `AcidumTest` |
+
+## Data
+
+`Documents\Acidum`: `Banks\*.acidumbank` (your presets; Save Preset As writes to `User.acidumbank`),
+`Patterns\*.acidumpattern`, `Arps\*.acidumarp` and `Arps\MIDI`, `Skins\`, `settings.xml` (the chosen skin).
+
+## Memory and processor
+
+The window keeps the panel as one still picture and repaints only the control that changed, fifteen times a second
+at most. The sound: while a note plays, the filter is solved at four times the output rate; when the VCA has shut,
+the oscillator and filter are no longer computed (only the oscillator's phase moves); once the envelopes have run out
+nothing is computed at all. `AcidumTest --profile` prints the three figures.
+
+## Building
+
+`powershell -File build.ps1` (Windows, Visual Studio 2026) builds the VST3, the standalone app and `AcidumTest` into
+`build\`. JUCE 8 is taken from `Code\Libraries\JUCE` (two folders up), mapped to the drive V:; the project is mapped
+to W: while it builds. `build.ps1 AcidumTest` builds the test program only.
+
+`AcidumTest [folder]` runs the checks (tuning, the filter's peak and slope, the envelope's range, the climbing
+accents, the slide's time, silence, the sequencer's lines, the plugin, the window at three sizes, a skin written and
+read back); with a folder the window's snapshots are written there. `--profile`: what a block costs. `--levels
+<bank>`: evens out the loudness of a bank file's presets. `--render <folder>`: the factory patterns as WAV files.

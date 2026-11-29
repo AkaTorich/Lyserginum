@@ -1,0 +1,192 @@
+#include "plugin_processor.h"
+
+#include "ui/plugin_editor.h"
+
+namespace acidum
+{
+    AcidumProcessor::AcidumProcessor()
+        : juce::AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+          apvts (*this, nullptr, "Acidum", createParameterLayout())
+    {
+        reader.attach (apvts);
+        events.reserve (4096);
+        if (! store.patterns().empty())
+            loadPattern (0);
+    }
+
+    bool AcidumProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+    {
+        const auto out = layouts.getMainOutputChannelSet();
+        return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
+    }
+
+    void AcidumProcessor::prepareToPlay (double sampleRate, int)
+    {
+        engine.prepare (sampleRate);
+        engine.setSettings (reader.settings());
+        player.prepare (sampleRate);
+    }
+
+    void AcidumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+    {
+        juce::ScopedNoDenormals noDenormals;
+        const int numSamples = buffer.getNumSamples();
+        if (numSamples <= 0 || buffer.getNumChannels() <= 0)
+            return;
+
+        Player::Clock clock;
+        clock.internal = reader.get (kSync) > 0.5f;
+        clock.internalBpm = reader.get (kTempo);
+        clock.hostBpm = clock.internalBpm;
+        if (auto* playHead = getPlayHead())
+            if (const auto position = playHead->getPosition())
+            {
+                if (const auto bpm = position->getBpm())
+                    clock.hostBpm = *bpm;
+                if (const auto ppq = position->getPpqPosition())
+                {
+                    clock.hostHasPosition = true;
+                    clock.hostPpq = *ppq;
+                    clock.hostPlaying = position->getIsPlaying();
+                }
+            }
+        const bool followHost = clock.hostHasPosition && ! clock.internal;
+
+        // the ARP tab's sequencer: with it on, the notes that came in are the tonic and its pattern is what plays
+        sequencer.process (midi, numSamples, getSampleRate(), followHost ? clock.hostBpm : clock.internalBpm,
+                           followHost && clock.hostPlaying, clock.hostPpq);
+
+        engine.setSettings (reader.settings());
+        events.clear();
+        player.process (midi, numSamples, clock, reader.get (kRun) > 0.5f, juce::roundToInt (reader.get (kAccentVelocity)),
+                        stepPattern, events);
+
+        float* left = buffer.getWritePointer (0);
+        engine.render (left, numSamples, events.data(), (int) events.size());
+        for (int channel = 1; channel < buffer.getNumChannels(); ++channel)
+            buffer.copyFrom (channel, 0, left, numSamples);
+
+        const auto& lines = engine.voice().lines();
+        gateLight.store (lines.gate(), std::memory_order_relaxed);
+        accentLight.store (lines.gate() && lines.accent(), std::memory_order_relaxed);
+        slideLight.store (lines.gate() && lines.slide(), std::memory_order_relaxed);
+        midi.clear();
+    }
+
+    juce::AudioProcessorEditor* AcidumProcessor::createEditor()
+    {
+        return new ui::AcidumEditor (*this);
+    }
+
+    // ---- the memory ----
+
+    SoundValues AcidumProcessor::sound() const
+    {
+        SoundValues values;
+        for (int i = 0; i < kNumSoundParams; ++i)
+            values[(size_t) i] = reader.get (i);
+        return values;
+    }
+
+    void AcidumProcessor::setSound (const SoundValues& values)
+    {
+        for (int i = 0; i < kNumSoundParams; ++i)
+            setParam (apvts, i, values[(size_t) i]);
+    }
+
+    void AcidumProcessor::loadPreset (int index)
+    {
+        if (const auto* preset = store.presetAt (index))
+        {
+            setSound (preset->values);
+            presetName = preset->name;
+            presetIndex = index;
+        }
+    }
+
+    void AcidumProcessor::stepPreset (int delta)
+    {
+        const int count = store.presetCount();
+        if (count > 0)
+            loadPreset (((presetIndex < 0 ? (delta > 0 ? -1 : 0) : presetIndex) + delta + count) % count);
+    }
+
+    void AcidumProcessor::savePreset (const juce::String& name)
+    {
+        presetIndex = store.savePreset (name, sound());
+        presetName = name;
+    }
+
+    void AcidumProcessor::loadPattern (int index)
+    {
+        const auto& patterns = store.patterns();
+        if (index < 0 || index >= (int) patterns.size())
+            return;
+        if (const auto xml = juce::parseXML (patterns[(size_t) index].xml))
+        {
+            stepPattern.fromXml (*xml);
+            patternName = patterns[(size_t) index].name;
+            patternIndex = index;
+        }
+    }
+
+    void AcidumProcessor::stepPatternBy (int delta)
+    {
+        const int count = (int) store.patterns().size();
+        if (count > 0)
+            loadPattern (((patternIndex < 0 ? (delta > 0 ? -1 : 0) : patternIndex) + delta + count) % count);
+    }
+
+    void AcidumProcessor::savePattern (const juce::String& name)
+    {
+        patternIndex = store.savePattern (name, stepPattern);
+        patternName = name;
+    }
+
+    void AcidumProcessor::clearPattern()
+    {
+        for (int i = 0; i < Pattern::kSteps; ++i)
+            stepPattern.setStep (i, Step());
+        stepPattern.setLength (Pattern::kSteps);
+        patternName = "Empty";
+        patternIndex = -1;
+    }
+
+    // ---- the project ----
+
+    void AcidumProcessor::getStateInformation (juce::MemoryBlock& destination)
+    {
+        const auto xml = apvts.copyState().createXml();
+        if (xml == nullptr)
+            return;
+        xml->setAttribute ("presetName", presetName);
+        xml->setAttribute ("presetIndex", presetIndex);
+        xml->setAttribute ("patternIndex", patternIndex);
+        xml->addChildElement (stepPattern.toXml (patternName).release());
+        xml->addChildElement (sequencer.toXml().release());
+        copyXmlToBinary (*xml, destination);
+    }
+
+    void AcidumProcessor::setStateInformation (const void* data, int size)
+    {
+        auto xml = getXmlFromBinary (data, size);
+        if (xml == nullptr)
+            return;
+        presetName = xml->getStringAttribute ("presetName", presetName);
+        presetIndex = xml->getIntAttribute ("presetIndex", -1);
+        patternIndex = xml->getIntAttribute ("patternIndex", -1);
+        if (auto* patternXml = xml->getChildByName (Pattern::kXmlTag))
+        {
+            patternName = stepPattern.fromXml (*patternXml);
+            xml->removeChildElement (patternXml, true);
+        }
+        if (auto* arpXml = xml->getChildByName (ArpSequencer::kXmlTag))
+        {
+            sequencer.fromXml (*arpXml);
+            xml->removeChildElement (arpXml, true);
+        }
+        if (xml->hasTagName (apvts.state.getType()))
+            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        stateVersion.fetch_add (1);
+    }
+}
