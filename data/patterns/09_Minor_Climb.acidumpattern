@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Pattern name="Minor Climb" length="16">
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="2" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="3" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="5" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="7" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="5" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="3" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="2" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="2" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="3" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="5" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="7" octave="0" accent="0" slide="1"/>
+  <s gate="note" note="10" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="12" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="7" octave="0" accent="0" slide="0"/>
+</Pattern>

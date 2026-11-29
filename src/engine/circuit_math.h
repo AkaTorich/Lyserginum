@@ -148,6 +148,15 @@ namespace acidum
         {
             const double ex = fastExp (x);
             const double dx = (Rs * Is * (ex - 1.0) + nvt * x - U) / (Rs * Is * ex + nvt);
+            if (dx < -1.0)
+            {
+                // the guess lay far under the answer (the voltage has jumped since the last solve): a step from
+                // there lands far over it, further than the passes left can come back from. The search goes on
+                // from the bound that lies just over the answer instead; from above it only ever comes down.
+                wMax = std::min (wMax, fastLog1p (U / (Rs * Is)));
+                x = wMax;
+                continue;
+            }
             x = std::min (x - dx, wMax);
             if (std::abs (dx) < 1e-9)
                 break;

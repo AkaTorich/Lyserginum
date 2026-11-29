@@ -120,7 +120,7 @@ namespace acidum
     void ControlPath::reset()
     {
         c72_ = c54_ = c41_ = 0.0;
-        c42_ = kVcc;
+        c42_ = c55_ = kVcc;
         gateVolts_ = 0.0;
         veg_ = 0.0;
         v46_ = fit::kC62Rest;
@@ -166,8 +166,9 @@ namespace acidum
         double i143 = 0.0, ib38 = 0.0;
         if (gate_)
         {
-            // +12 V -> Q38's emitter-base (R149 beside it) -> R148 -> C54 -> the line, held low: a pulse of base current
-            const double drive = kVcc - kLineLow - c54_;
+            // Q38's emitter (on C55) -> its base (R149 beside it, to +12 V) -> R148 -> C54 -> the line, held low: a
+            // pulse of base current
+            const double drive = c55_ - kLineLow - c54_;
             double i148 = (drive - 0.65) / kR148;
             if (i148 > 0.65 / kR149)
                 ib38 = i148 - 0.65 / kR149;
@@ -194,7 +195,8 @@ namespace acidum
         else
             gateVolts_ = 0.0;                       // under 0.3 V the junction passes picoamperes: Q36 is off
 
-        // Q38's collector while the pulse lasts: as high as its base current lets its loads go
+        // Q38's collector while the pulse lasts: as high as its base current lets its loads go, and no higher than
+        // its emitter, which stands on the reservoir C55 (R150 refills it from +12 V)
         double strike = 0.0;
         if (ib38 > 0.0)
         {
@@ -203,10 +205,11 @@ namespace acidum
             {
                 return v / kR151 + std::max (0.0, (v - kDiodeDrop - v46_) / kR152) + std::max (0.0, (v - kDiodeDrop - c41_) / kR134);
             };
-            strike = kRail;
+            const double top = c55_ - kVceSat;
+            strike = top;
             if (loads (strike) > available)
             {
-                double lo = 0.0, hi = kRail;
+                double lo = 0.0, hi = top;
                 for (int k = 0; k < 24; ++k)
                 {
                     const double mid = 0.5 * (lo + hi);
@@ -215,6 +218,7 @@ namespace acidum
                 strike = lo;
             }
         }
+        strike_ = strike;
 
         // ---- MEG: C62 struck through D37 and R152, discharged through R138 (+ DECAY) into D28, D27, D26
         const double discharge = accent_ ? dischargeAccent_ : dischargeNormal_;
@@ -226,9 +230,12 @@ namespace acidum
             if (strike > 0.0)
             {
                 const double kh = h / kC62;
-                charge = std::max (diodeSeries (strike - v46_ + kh * iDischarge_, kR150 + kR152 + kh, kNvt, wStrike_, slope), 0.0);
+                charge = std::max (diodeSeries (strike - v46_ + kh * iDischarge_, kR152 + kh, kNvt, wStrike_, slope), 0.0);
             }
             v46_ += h / kC62 * (charge - iDischarge_);
+            // what the pulse took comes out of C55: Q38's base current, R151, C62's charge and Q32's base network
+            const double taken = strike > 0.0 ? ib38 + strike / kR151 + charge + std::max (0.0, (strike - kDiodeDrop - c41_) / kR134) : 0.0;
+            c55_ = std::clamp (c55_ + h * ((kVcc - c55_) / kR150 - taken) / kC55, 0.0, kVcc);
         }
         {
             const double x = (v46_ - fit::kMegDrop) / fit::kMegSoft;
@@ -339,6 +346,10 @@ namespace acidum
         // Q11's collector current is K * I(Q10) * exp(Vs / Vt), and I(Q10) is R73's current less Q11's base current
         const double ke = fit::kExpGain * fastExp (vs / kVt);
         double ladder = ke * iq10 / (1.0 + ke / kBetaNpn);
+        // the ladder cannot take more than R69 lets through: Q11 bottoms when its collector, under R69 from Q12's
+        // emitters (one junction under the 5.333 V reference), comes down to its own emitter on Q9's line
+        const double ceiling = std::max (1e-6, (kVref - 0.65 - v561 - kVceSat) / kR69);
+        ladder = std::min (ladder, ceiling);
 
         // Q9 sinks the CUT OFF divider, the ENV MOD path, R71, Q10 and Q11: its Veb, and so its emitter, follow
         const double iR63 = (vth5 - v134_) / rt5;
@@ -358,7 +369,7 @@ namespace acidum
         // FILTER TRACKING adds a current that follows the pitch voltage, linearly
         if (settings_.tracking > 0.0)
             ladder += settings_.tracking * mod::kTrackHertzPerVolt / mod::kHertzPerAmp * (cv_ - mod::kTrackZeroVolts);
-        ladderCurrent_ = std::clamp (ladder, 1e-9, mod::kMaxLadderCurrent);
+        ladderCurrent_ = std::clamp (ladder, 1e-9, ceiling);
 
         // ---- IC15's control current: Q31's, plus the accent's through D27
         vcaCurrent_ = veg_ + (sweep ? i27_ : 0.0);

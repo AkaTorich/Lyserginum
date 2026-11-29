@@ -127,25 +127,32 @@ Everything collected about the circuit is kept in `docs/sources`:
 How the model follows the circuit:
 
 - **`src/engine/parts.h`** holds every part value under its schematic number (R62, C18, VR4 ...). Read from the
-  service notes and checked against the open model and Stinchcombe's drawing (R110 / R111 are 22 k: the scan's
-  "2.2K" is a smudge, the 5.2 ... 5.8 V at Q19's emitter in the notes only fits 22 k).
+  service notes and checked against the open model and Stinchcombe's drawing. R110 / R111 are 22 k: the original
+  print reads "2.2K" and the cleaned copy of the sheet "22K", and only 22 k fits the sheet's own figures (the
+  5.2 ... 5.8 V at Q19's emitter, and a loop that rings at all). CUT OFF FREQ carries no value on the sheet: it is
+  the parts list that gives it (50 k, taper A, the same part as ENV MOD).
 - **`src/engine/calibration.h`** holds every number that is neither a part value nor a device figure, in three
   groups: `fit::` (what the schematic does not settle and a simulation of this board did: the trimmers' settings,
   the operating point of the cutoff's converter, tapers; from the CC0 model), `line::` (the plugin's output level)
   and `mod::` (the additions; the modification's schematic is not public, so its ranges are the manual's and the
   rest is chosen there).
-- The oscillator (`oscillator.h`): C33 discharged by the converter's current and snapped back by Q25 / Q27 to two
-  junction drops under 12 V, down to the 5.333 V reference; the buffer Q28 (a JFET on R105) bends it a little. The
-  square is Q8's work, computed from its parts (C11 in its emitter, R35 with R34 + C10 at its base, R36 in its
-  collector): the pulse comes out unsymmetrical and its width drifts with the pitch, 57 % at a low C to 38 % three
-  octaves up, with no table behind it.
+- The oscillator (`oscillator.h`): C33 discharged by the converter's current down to the 5.333 V reference and
+  snapped back by the latch Q25 / Q27 to where that path can take it, the rail less one junction and a saturated
+  transistor (11.25 V; the sheet prints the wave as 12 V down to 5.5 V); the buffer Q28 (a JFET on R105) bends it a
+  little. The square is Q8's work, computed from its parts (C11 in its emitter, R35 with R34 + C10 at its base, R36
+  in its collector): its top droops and its width drifts with the pitch, 54 % at the lowest C, 51 % at the next
+  (the sheet draws about half at the A key), 37 % three octaves up, with no table behind it.
 - The gate, the strike and the volume envelope (`control_path.cpp`), from their parts: C72 across Q36's base makes
-  the gate rise about 5 ms late and fall over about 8 ms; Q38's one-shot (C54, R148) strikes C62 and, through D36
-  and R134, Q32, which empties C42; R123 fills it again and Q31 passes into the VCA a current that falls as it
-  fills. So the note starts 5 to 6 ms after its gate, holds level for about 0.1 s and dies in about 3.6 s.
-- The resonance loop's gain follows from Q21's tail current, and that from Q20's base divider and R108 (0.53 mA,
-  agreeing with the voltage the service notes show at Q19's emitter): with RESONANCE full the loop's gain is 0.5
-  at the bottom of CUT OFF, 0.8 in the middle and 1.0 at the top, the edge of self-oscillation.
+  the gate rise about 5 ms late and fall over about 8 ms; Q38's one-shot (C54, R148; its emitter on the reservoir
+  C55 behind R150) strikes C62 and, through D36 and R134, Q32, which empties C42; R123 fills it again and Q31
+  passes into the VCA a current that falls as it fills. So the note starts 5 to 6 ms after its gate, holds level
+  for about 0.1 s and dies in about 3.6 s.
+- The resonance loop's gain follows from Q21's tail current. The figure used is the one the circuit simulation of
+  the board gives (0.467 mA, `fit::kQ21Tail`), not the 0.53 mA of the plain divider: with it the filter does what
+  the service notes draw at the FREQ adjustment (ripples 2 ms apart, each about 0.6 of the one before: a Q near 6)
+  and never sings by itself, as the instrument does not. With RESONANCE full the loop's gain is 0.47 at the bottom
+  of CUT OFF, 0.70 in the middle and 0.91 at the top (1 would be self-oscillation; HI RESO, an addition, doubles
+  the feedback and gets there).
 - The filter (`diode_ladder.*`): Q12's differential pair bends the input, four rungs of diode-connected transistors
   each pass `I * tanh(dv / 2Vt)` (the bottom capacitor is 18 nF against 33 nF, which is why the fourth pole stands
   higher), Q21 amplifies the top rung, and the signal returns through RESONANCE and a chain of coupling capacitors.
@@ -155,9 +162,12 @@ How the model follows the circuit:
 - The slow part (`control_path.*`): C62 struck through D37 and discharged through R138 and DECAY; the accent through
   ACCENT, D24, R46 and RESONANCE's second section with C13; CUT OFF, ENV MOD and the accent summed at Q10 / Q11, which
   turn them into the ladder's current; the volume envelope as the VCA's control current; the slide's 100 k and 0.22 uF.
-- CUT OFF is a taper B pot on the schematic, a straight track, and the FREQ trimmer is found as the service notes
-  set it (CUT OFF at half, RESONANCE full, ENV MOD least: the filter rings at 500 Hz). So the knob alone moves the
-  filter from about 110 Hz to about 920 Hz; the envelope takes it from there up to forty times higher.
+- CUT OFF is a taper A pot (Roland's parts list; the schematic prints nothing beside it), and the FREQ trimmer is
+  found as the service notes set it (CUT OFF at half, RESONANCE full, ENV MOD least: the filter rings at 500 Hz),
+  which puts the trimmer near the middle of its track. So the knob alone moves the filter from about 210 Hz
+  through 500 Hz at half to about 1.8 kHz; the envelope takes it from there up to forty times higher. The knob
+  sets a current (through R73 and the trimmer into Q10), so its law is the pot's; the envelope and the accent
+  act on the voltage across R71, so theirs is exponential.
 - The mixer (`voice.cpp`): VOLUME's wiper feeds it through R155, its gain is R153 over that path, and its output
   rests at about 4 V, so it can fall 4 V and rise nearly 8: an accented note at a high VOLUME is cut on one side
   first, as on the instrument.
@@ -184,7 +194,8 @@ How the model follows the circuit:
 | `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
 | `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Acidum` |
 | `data/banks/01_Factory.acidumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
-| `tools/make_factory.py` | writes the factory bank and patterns. The bank is Goa and the psychedelic trance of the 2000s, eight categories of 32: Goa Acid, Twilight Squelch, Spiral Leads, Liquid Slides, Overdriven Goa, Screaming Filters, Morning Rollers, Alien Chatter. A category is a region of the panel, its presets are spread through it. The patterns are in the scales the style leans on (Phrygian, Phrygian dominant, harmonic minor) |
+| `tools/make_factory.py` | writes the factory bank and patterns. Eight categories of 32, each of four sounds set by hand and seven turns of each, the name saying what was turned (Dark / Bright are CUT OFF, Short / Long DECAY, Soft / Sharp ENV MOD, Dry / Wet RESONANCE, Mild / Hard ACCENT). Bass, Acid Saw, Acid Square, Squelch and Scream use the instrument's own controls only; Overdrive, Glide and Hold, and Wild add the second row. The sixteen patterns are written out step by step in the same file |
+| `tools/crop_page.py` | cuts a region of a PDF page into close-up pictures: how the service notes' schematic was read part by part |
 | `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
 | `src/ui/art.*` | the built-in look |
 | `src/ui/skin.*` | the look made of pictures: reading a skin folder, writing the template with its guide |
@@ -194,7 +205,7 @@ How the model follows the circuit:
 | `src/ui/preset_page.*` | the PRESETS tab |
 | `fonts/AcidumPanel.ttf`, `tools/FontMaker/` | the window's own lettering, a squared technical sans, and the program that draws it: the letters' axes (`Glyphs.cs`), the pen that turns an axis into an outline (`Pen.cs`), the TrueType writer. Build with `csc`, run `FontMaker.exe fonts`; `fonts/preview.png` is its specimen |
 | `fonts/Afterglow.ttf` | the display's segment letters, a copy of `Code\Libraries\PluginDesign\Afterglow` |
-| `tests/acidum_test.cpp`, `compare.cpp`, `window_load.cpp` | the test program `AcidumTest`; the comparison with a recording of the real instrument; the load in real time with the window open |
+| `tests/acidum_test.cpp`, `compare.cpp`, `held_note.cpp`, `window_load.cpp` | the test program `AcidumTest`; the comparison with a recording of the real instrument's line, in figures and as pictures; the filter's resonant peak read from recordings of one held note; the load in real time with the window open |
 
 ## Data
 
@@ -238,9 +249,20 @@ when its correction falls under two microvolts, and parts of the control path th
 to W: while it builds. `build.ps1 AcidumTest` builds the test program only.
 
 `AcidumTest [folder]` runs the checks (tuning, the filter's peak and slope, the envelope's range, the climbing
-accents, the slide's time, silence, the sequencer's lines, the plugin, the window at three sizes, a skin written and
-read back); with a folder the window's snapshots are written there. `--profile`: what a block costs. `--levels
-<bank>`: evens out the loudness of a bank file's presets. `--render <folder>`: the factory patterns as WAV files.
+accents, every note of a line striking both envelopes at any step rate, the slide's time, silence, the sequencer's
+lines, the plugin, the window at three sizes, a skin written and read back); with a folder the window's snapshots
+are written there. `--profile`: what a block costs. `--levels <bank>`: evens out the loudness of a bank file's
+presets. `--describe <bank>`: for every preset, where its filter rests, how far a plain and an accented note carry
+it, how loud it is. `--render <folder>`: the factory patterns as WAV files.
+
+Against the real instrument: `--compare <wav> [png]` reads the line out of a recording (the three in
+`docs/sources/open_projects/x0xb0x.github.io-master/assets/media/x0xb0x/303*.wav` are a real unit), plays the same
+line on the model, looks for the knob positions that bring the two closest and, with a png named, draws both as
+pictures, the recording above (time to the right, pitch upward, the resonance as a bright line); with the knobs
+named after it (`square 10 10 5.5 9 5`) it plays at those, and `from=0 length=0.8` draws that stretch alone, finer.
+`--picture <wav> <png>` draws one recording. `--held <wav> ...` reads the filter's response out of recordings of one
+long note (the level of each harmonic against the oscillator's own): where the resonant peak stands and how far it
+rises, beside what the model reaches with its peak at the same place.
 `--skin-template <folder>`: the built-in look as a skin folder, as Export Skin writes it (with `guide.png`,
 `README.txt` and `PROMPT.txt`, the requests for a picture-making assistant).
 

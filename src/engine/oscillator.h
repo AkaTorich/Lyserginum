@@ -1,8 +1,12 @@
 // Acidum: the oscillator, part by part, in volts as it reaches the filter.
 //   The sawtooth. The exponential converter's current discharges C33; when C33 has fallen to the 5.333 V reference
-//   the switch Q25 / Q27 fires and snaps it back to two junction drops under the 12 V rail (10.8 V), holds it there
-//   for a moment while its transistors leave saturation, and the fall begins again. The buffer Q28, a JFET with a
-//   10 k source resistor, follows C33 a little bent: its gate-source voltage changes with its current.
+//   the switch fires: Q25 (its emitter on C33, its base held one junction over the reference by Q24) and Q27 (a PNP
+//   with its emitter on +12 V) latch like a thyristor and fill C33 from the rail through Q27's emitter-base junction
+//   and the saturated Q25. The latch is told to let go two junctions under the rail (D25), but its transistors are
+//   saturated and go on conducting while they clear, so C33 arrives where that path can take it: the rail less one
+//   junction and a saturated transistor, about 11.25 V. The sheet prints the wave at the buffer's source as 12 V
+//   down to 5.5 V. The buffer Q28, a JFET with a 10 k source resistor, follows C33 a little bent: its gate-source
+//   voltage changes with its current.
 //   The square. It is not a second oscillator: Q8, a PNP, makes it out of the sawtooth. Its emitter stands on C11,
 //   fed from +12 V through R45, and so finds its own level; the sawtooth reaches its base through R35, with R34 and
 //   C10 across to hurry the edges. While the sawtooth is under the emitter's level Q8 conducts and lifts its
@@ -39,7 +43,7 @@ namespace acidum
                 phase_ -= 1.0;
 
             // C33: at the top for the hold, then falling straight to the reference
-            const double top = kVcc - 2.0 * 0.6, bottom = kVref;
+            const double top = kSawTop, bottom = kVref;
             const double hold = std::min (kResetHold * f, 0.5);
             const double fall = phase_ <= hold ? 0.0 : (phase_ - hold) / (1.0 - hold);
             const double gate = top - (top - bottom) * fall + 0.5 * (top - bottom) * blep (phase_, dt);
@@ -90,8 +94,8 @@ namespace acidum
             phase_ -= std::floor (phase_);
         }
 
-        // The middle of the sawtooth, where the filter's input capacitor rests
-        static double restVolts()               { return 8.2; }
+        // The middle of the sawtooth at the buffer's source, where the filter's input capacitor rests
+        static double restVolts()               { return 0.5 * (part::kSawTop + part::kVref) + 0.15; }
 
     private:
         // rounds the snap back so that it stays under half the sample rate

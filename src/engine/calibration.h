@@ -11,17 +11,26 @@
 
 namespace acidum::fit
 {
-    constexpr double kQ20Vbe = 0.62;              // Q20's base-emitter drop at half a milliamp (Q21's tail current)
+    // Q21's tail current as the loop's gain needs it: the figure the circuit simulation of the board gives. The
+    // divider R116 / R112 / R109 with a 0.62 V junction over R108 gives 0.526 mA, and the 5.2 ... 5.8 V the sheet
+    // draws at Q19's emitter agrees with that. But the plain formula for Q21's gain (R110 times the tail current over
+    // 4 Vt) leaves out what a real stage loses (the transistors' output conductance, the followers' loading, a
+    // warm case), and with 0.526 mA in it the filter rings longer than the service notes draw it at the FREQ
+    // adjustment (their wave dies by about 0.6 from ripple to ripple: a Q near 6, the simulation's 5.9) and sings
+    // by itself at the top of CUT OFF, which the instrument does not do.
+    constexpr double kQ21Tail = 0.467e-3;
     constexpr double kVeb10 = 0.5246;             // Q10's Veb at kVeb10RefI: R73's current against CUT OFF
     constexpr double kVeb10RefI = 8.79e-6;        // R73's current with CUT OFF at half
     constexpr double kExpGain = 1.0118;           // Q11 / Q10 current ratio
     constexpr double kV561 = 3.26;                // Q9's emitter at rest
     constexpr double kTM5Set = 5e3 * 0.05665595364634864;   // the WIDTH trimmer as set for 1 octave per volt
-    // CUT OFF is a taper B pot on the schematic: a straight track (the clone's kits fitted another, which is why
-    // its model had a bent one). The FREQ trimmer TM3 is not a number here: it is found as the service notes set
-    // it, for the filter ringing at 500 Hz (2 ms) with CUT OFF at half (control_path.cpp).
-    constexpr double kCutoffTaper = 0.5;
     constexpr double kTaperA = 0.2;               // a taper A pot: 20 % of the track at half rotation
+    // CUT OFF FREQ is a taper A pot, the same part as ENV MOD: K161B0-50kA in Roland's own lists (service notes,
+    // the panel drawing of page 1 and POTENTIOMETER in the parts list of page 8); the schematic prints no taper
+    // beside VR3. The FREQ trimmer TM3 is not a number here: it is found as the service notes set it, for the
+    // filter ringing at 500 Hz (2 ms) with CUT OFF at half (control_path.cpp), and with this taper it comes out
+    // near the middle of its 470 k track.
+    constexpr double kCutoffTaper = kTaperA;
 
     // The MEG's output follower (Q41, Q40 against Q39)
     constexpr double kMegDrop = 1.200;            // its drop below C62
@@ -103,6 +112,7 @@ namespace acidum::mod
     constexpr double kWideCutoffOctaves = 1.0;
     constexpr double kWideEnvMod = 3.0;
 
-    // The ladder current is held under this (about 20 kHz), as the modification holds the filter
+    // With FILTER FM on, the ladder current is held under this (about 22 kHz), as the modification holds its filter
+    // under 20 kHz. The stock circuit's own ceiling is R69's (control_path.cpp), about 0.6 mA.
     constexpr double kMaxLadderCurrent = 320e-6;
 }

@@ -190,7 +190,10 @@ namespace acidum
             if (on >= p0 && on < p1)
             {
                 const int at = offsetOf (on);
-                push (events, at, LineEvent::kSlide, previousSlide_ ? 1.0 : 0.0);
+                // SLIDE comes on with the note after a slid step and stays on until that note ends, however many
+                // steps it is tied over (R. Whittle's second rule, docs/sources/devilfish/303-slide.html)
+                if (step.gate != Step::kTie)
+                    push (events, at, LineEvent::kSlide, previousSlide_ ? 1.0 : 0.0);
                 if (step.gate == Step::kNote)
                 {
                     push (events, at, LineEvent::kAccent, step.accent ? 1.0 : 0.0);

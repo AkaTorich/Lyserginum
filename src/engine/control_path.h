@@ -35,6 +35,10 @@ namespace acidum
         double envelopeVolts() const    { return v53_; }                // the MEG's output
         double c13Volts() const         { return v161_ - c13Rest_; }    // the accent capacitor above its rest
         double gateVolts() const        { return gateVolts_; }          // Q36's collector: the gate as the VEG sees it
+        double megCapVolts() const      { return v46_; }                // C62
+        double oneShotVolts() const     { return c54_; }                // C54
+        double strikeVolts() const      { return strike_; }             // Q38's collector: the pulse that strikes
+        double vegCapVolts() const      { return c42_; }                // C42
         bool gate() const               { return gate_; }
         bool accent() const             { return accent_; }
         bool slide() const              { return slide_; }
@@ -55,7 +59,7 @@ namespace acidum
         double slideStep_ = 0, softStep_ = 1.0, r123_ = 1.5e6, vegFloor_ = 0;
 
         // capacitors and nodes
-        double c72_ = 0, c54_ = 0, c41_ = 0, c42_ = 12.0, gateVolts_ = 0;
+        double c72_ = 0, c54_ = 0, c41_ = 0, c42_ = 12.0, c55_ = 12.0, gateVolts_ = 0, strike_ = 0;
         double v46_ = 0, iDischarge_ = 0, wDischarge_ = -1, wStrike_ = -1, w24_ = -1, w27_ = -1;
         double v161_ = 0, v34_ = 0, v35_ = 0, v152_ = 0, v561_ = 0, v134_ = 0, v53_ = 0, c13Rest_ = 0;
         double iR73_ = 8e-6, i27_ = 0, veg_ = 0;

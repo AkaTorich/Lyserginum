@@ -2,8 +2,16 @@
 //   AcidumTest [folder]            all checks; with a folder, window snapshots are written there
 //   AcidumTest --profile           what a block costs: playing, the VCA shut, silent
 //   AcidumTest --levels <bank>     plays every preset of a bank file and rewrites its VOLUME so all are equally loud
+//   AcidumTest --describe <bank>   for every preset of a bank file: where its filter rests, how far a plain and an
+//                                  accented note carry it, how loud it is
 //   AcidumTest --render <folder>   writes the factory patterns as WAV files, to listen to
-//   AcidumTest --compare <wav>     sets the model beside a recording of the real instrument (compare.cpp)
+//   AcidumTest --compare <wav> [png]   sets the model beside a recording of the real instrument (compare.cpp); with
+//                                  a png named, both are also drawn there as pictures, the recording above; with
+//                                  the knobs named after it (SAW or SQUARE, then CUT OFF, RESONANCE, ENV MOD,
+//                                  DECAY, ACCENT as 0 ... 10) the model plays at those instead of looking for them
+//   AcidumTest --picture <wav> <png>   a recording alone as a picture (compare.cpp)
+//   AcidumTest --held <wav> [more] the filter's resonant peak read from recordings of one held note of the real
+//                                  instrument, beside what the model reaches at the same place (held_note.cpp)
 //   AcidumTest --skin-template <folder>   writes the built-in look as a skin folder, as Export Skin does
 //   AcidumTest --window [seconds]  the load with the window open and the sound in real time: ten presets, each
 //                                  played for that long (15 s), then the step sequencer (window_load.cpp).
@@ -19,7 +27,9 @@
 
 using namespace acidum;
 
-int compareWithRecording (const juce::File& file);      // compare.cpp
+int compareWithRecording (const juce::File& file, const juce::File& sheet, const juce::StringArray& given);     // compare.cpp
+int pictureOfRecording (const juce::File& file, const juce::File& png);                                         // compare.cpp
+int heldNotes (const juce::StringArray& files);                                                                 // held_note.cpp
 int windowLoad (double seconds, bool awake);            // window_load.cpp
 
 namespace
@@ -179,6 +189,61 @@ namespace
             check (peaks[1] > peaks[0] * 1.05 && peaks[2] > peaks[1] && peaks[3] > peaks[2], "accents in a row climb",
                    juce::String (peaks[0] * 1000.0, 1) + ", " + juce::String (peaks[1] * 1000.0, 1) + ", "
                        + juce::String (peaks[2] * 1000.0, 1) + ", " + juce::String (peaks[3] * 1000.0, 1) + " mV on C13");
+        }
+        {
+            // every note of a line strikes both envelopes anew, at whatever rate the slow part is stepped and
+            // wherever the knobs stand: the filter opens as far on the twentieth note as on the third, the VCA
+            // gets its full current, and no capacitor leaves the supply's range
+            bool every = true;
+            juce::String worst;
+            for (double rate : { 12000.0, 24000.0, 44100.0, 48000.0, 96000.0 })
+                for (double decay : { 0.0, 0.5, 1.0 })
+                    for (double envMod : { 0.3, 1.0 })
+                        for (int stepMs : { 80, 96, 125 })
+                        {
+                            ControlPath control;
+                            control.prepare (rate);
+                            Settings s;
+                            s.resonance = 1.0;
+                            s.envMod = envMod;
+                            s.decay = decay;
+                            control.setSettings (s);
+                            for (int i = 0; i < (int) (0.1 * rate); ++i)
+                                control.step();
+                            const double rest = control.ladderCurrent();
+                            double third = 0.0;
+                            for (int note = 0; note < 24; ++note)
+                            {
+                                double top = 0.0, vca = 0.0, struck = 0.0;
+                                control.setGate (true);
+                                const int on = (int) (stepMs * 0.001 * 3.5 / 6.0 * rate), all = (int) (stepMs * 0.001 * rate);
+                                for (int i = 0; i < all; ++i)
+                                {
+                                    if (i == on)
+                                        control.setGate (false);
+                                    control.step();
+                                    top = std::max (top, control.ladderCurrent());
+                                    vca = std::max (vca, control.vcaCurrent());
+                                    struck = std::max (struck, control.megCapVolts());
+                                    if (! (control.megCapVolts() > -0.5 && control.megCapVolts() < 12.5 && control.vegCapVolts() > -0.5
+                                           && control.vegCapVolts() < 12.5 && control.oneShotVolts() > -0.5 && control.oneShotVolts() < 12.5))
+                                        every = false;
+                                }
+                                if (note == 2)
+                                    third = top;
+                                // C62 is struck to within a diode and a little of the rail, the VCA gets its 48 uA,
+                                // and the sweep stays what it was on the third note
+                                const bool ok = struck > 9.5 && vca > 40e-6 && top > rest * 1.2 && (note < 3 || std::abs (top / third - 1.0) < 0.05);
+                                if (! ok && worst.isEmpty())
+                                    worst = "at " + juce::String (rate, 0) + " Hz, DECAY " + juce::String (decay * 10.0, 0) + ", ENV MOD "
+                                                + juce::String (envMod * 10.0, 0) + ", a step of " + juce::String (stepMs) + " ms, note "
+                                                + juce::String (note + 1) + ": C62 " + juce::String (struck, 2) + " V, top "
+                                                + juce::String (top * 1e6, 1) + " uA (the third " + juce::String (third * 1e6, 1) + "), VCA "
+                                                + juce::String (vca * 1e6, 0) + " uA";
+                                every = every && ok;
+                            }
+                        }
+            check (every, "every note of a line strikes the envelopes", worst);
         }
         {
             // slide: 100 k and 0.22 uF, so 22 ms to 63 % of the way
@@ -646,6 +711,41 @@ namespace
                                  accent == 1 ? "accent" : "plain ", env * 10.0, res * 10.0, rest * 1e6, top * 1e6, topAt / 48.0, top / rest, vca * 1e6);
                 }
 
+        // every note of a line must strike the envelopes anew: the ladder current at the top of each of ten notes
+        // (56 ms of gate, 40 ms without), then the VCA's current, at the control path's own rate and at the sound's
+        std::printf ("notes in a row, CUT OFF 3, RESONANCE 10, ENV MOD 8, DECAY 2: each note's top ladder current / VCA current (uA)\n");
+        for (double rate : { 24000.0, kRate })
+        {
+            ControlPath control;
+            control.prepare (rate);
+            Settings s;
+            s.cutoff = 0.3;
+            s.resonance = 1.0;
+            s.envMod = 0.8;
+            s.decay = 0.2;
+            s.accent = 0.7;
+            control.setSettings (s);
+            for (int i = 0; i < (int) (0.1 * rate); ++i)
+                control.step();
+            std::printf ("  at %5.0f Hz: rest %.2f;", rate, control.ladderCurrent() * 1e6);
+            for (int note = 0; note < 10; ++note)
+            {
+                double top = 0.0, vca = 0.0;
+                control.setGate (true);
+                for (int i = 0; i < (int) (0.056 * rate); ++i)
+                {
+                    control.step();
+                    top = std::max (top, control.ladderCurrent());
+                    vca = std::max (vca, control.vcaCurrent());
+                }
+                control.setGate (false);
+                for (int i = 0; i < (int) (0.040 * rate); ++i)
+                    control.step();
+                std::printf (" %.1f/%.0f", top * 1e6, vca * 1e6);
+            }
+            std::printf ("\n");
+        }
+
         std::printf ("the oscillator, in volts at the filter's input\n");
         for (double hz : { 32.7, 65.41, 130.81, 261.63, 523.25 })
         {
@@ -802,6 +902,99 @@ namespace
                 peak = std::max (peak, std::abs (v));
             std::printf ("  %s: peak %.3f (%.1f dBFS), rms %.4f\n", square ? "square" : "saw   ", peak, 20.0 * std::log10 (peak + 1e-9), rms (out));
         }
+
+        // the service notes' picture at TP6 (Q19's emitter) for the FREQ adjustment: the sawtooth, the C key (15 ms),
+        // CUT OFF at half, RESONANCE full, ENV MOD, DECAY and ACCENT at least: a ringing wave between 5.2 and
+        // 5.8 V, its ripples 2 ms apart
+        {
+            Engine engine;
+            engine.prepare (kRate);
+            Settings s;
+            s.cutoff = 0.5;
+            s.resonance = 1.0;
+            s.envMod = 0.0;
+            s.decay = 0.0;
+            s.accent = 0.0;
+            engine.setSettings (s);
+            LineEvent events[2] = { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0) };
+            float sample = 0.0f;
+            engine.render (&sample, 1, events, 2);
+            double low = 1e9, high = -1e9;
+            std::vector<double> wave;
+            const int total = (int) (1.2 * kRate), from = (int) (1.0 * kRate);
+            for (int i = 1; i < total; ++i)
+            {
+                engine.render (&sample, 1, nullptr, 0);
+                if (i >= from)
+                {
+                    const double v = engine.voice().filter().q19Emitter();
+                    low = std::min (low, v);
+                    high = std::max (high, v);
+                    wave.push_back (v);
+                }
+            }
+            // the ripples' spacing: the upward crossings of the mean within one period of the note
+            double mean = 0.0;
+            for (double v : wave)
+                mean += v;
+            mean /= (double) wave.size();
+            int crossings = 0;
+            for (size_t i = 1; i < wave.size(); ++i)
+                crossings += (wave[i - 1] < mean && wave[i] >= mean) ? 1 : 0;
+            std::printf ("TP6 as the service notes adjust it (the sheet: 0.6 V from 5.2 to 5.8 V): the model swings %.3f V (%.3f below its rest to %.3f above), %.1f upward crossings to a period of the note\n",
+                         high - low, -low, high, crossings / (0.2 * 65.41));
+            // the ripples one by one, from the tallest peak on: each peak down to the dip after it (the sheet's
+            // drawing: each about 0.6 of the one before, and about 2 ms from peak to peak)
+            const int period = (int) (kRate / 65.41);
+            size_t first = 0;
+            for (size_t i = 1; i < (size_t) period; ++i)
+                if (wave[i] > wave[first])
+                    first = i;
+            std::vector<std::pair<size_t, double>> turns;          // peaks and dips in turn
+            bool rising = false;
+            turns.push_back ({ first, wave[first] });
+            for (size_t i = first + 1; i + 1 < first + (size_t) period && i + 1 < wave.size(); ++i)
+            {
+                const bool peak = wave[i] >= wave[i - 1] && wave[i] > wave[i + 1], dip = wave[i] <= wave[i - 1] && wave[i] < wave[i + 1];
+                if ((rising && peak) || (! rising && dip))
+                {
+                    turns.push_back ({ i, wave[i] });
+                    rising = ! rising;
+                }
+            }
+            std::printf ("  its ripples, peak down to dip (mV):");
+            for (size_t i = 0; i + 1 < turns.size() && i < 12; i += 2)
+                std::printf (" %.0f", (turns[i].second - turns[i + 1].second) * 1000.0);
+            std::printf ("; from peak to peak (ms):");
+            for (size_t i = 0; i + 2 < turns.size() && i < 10; i += 2)
+                std::printf (" %.2f", (double) (turns[i + 2].first - turns[i].first) / kRate * 1000.0);
+            std::printf ("\n");
+        }
+
+        // does the filter sing by itself? The oscillator is taken away (OVERDRIVE at nought), RESONANCE is full, a
+        // key is held, and what still comes out a second later is the filter's own oscillation
+        std::printf ("the filter alone, no oscillator, RESONANCE 10, a key held: what sounds after a second (rms; its pitch)\n");
+        for (double cutoff : { 0.5, 0.75, 1.0 })
+            for (double envMod : { 0.0, 1.0 })
+            {
+                Engine engine;
+                engine.prepare (kRate);
+                Settings s;
+                s.cutoff = cutoff;
+                s.resonance = 1.0;
+                s.envMod = envMod;
+                s.decay = 1.0;
+                s.overdrive = 0.0;
+                engine.setSettings (s);
+                const auto out = render (engine, 1.6, { line (0, LineEvent::kPitch, 2.0), line (0, LineEvent::kGate, 1.0) });
+                const size_t from = (size_t) (1.0 * kRate);
+                std::vector<float> tail (out.begin() + (long) from, out.end());
+                int crossings = 0;
+                for (size_t i = 1; i < tail.size(); ++i)
+                    crossings += (tail[i - 1] < 0.0f && tail[i] >= 0.0f) ? 1 : 0;
+                std::printf ("  CUT OFF %4.1f, ENV MOD %4.1f: rms %.6f, %5.0f Hz\n", cutoff * 10.0, envMod * 10.0, rms (tail),
+                             crossings / ((double) tail.size() / kRate));
+            }
     }
 
     // ---- equal loudness for a bank ----
@@ -872,6 +1065,85 @@ namespace
         return ok ? 0 : 1;
     }
 
+    // ---- what every preset of a bank does to the filter ----
+    // A line of sixteenths at 145 is played on low C: plain, plain, accented, plain. For each preset: where the
+    // filter rests before the line, how high a plain note's envelope carries it, where it has come down to when
+    // that note's gate ends, how high an accented note goes, and how loud the line is. The filter's place is given
+    // in hertz, from the ladder current (about 69 Hz to a microampere).
+    int describe (const juce::File& file)
+    {
+        const auto xml = juce::parseXML (file);
+        if (xml == nullptr)
+        {
+            std::printf ("cannot read %s\n", file.getFullPathName().toRawUTF8());
+            return 1;
+        }
+        const double hertzPerAmp = 68.8e6;
+        const int block = 16, step = (int) (kRate * 60.0 / 145.0 / 4.0), gate = step * 7 / 12;
+        juce::String category;
+        std::printf ("%-26s %-6s %8s %10s %10s %11s %8s\n", "preset", "wave", "rests", "plain top", "note ends", "accent top", "rms");
+        for (auto* e : xml->getChildWithTagNameIterator ("Preset"))
+        {
+            const Preset preset = presetFromXml (*e);
+            if (e->getStringAttribute ("category") != category)
+            {
+                category = e->getStringAttribute ("category");
+                std::printf ("---- %s\n", category.toRawUTF8());
+            }
+            AcidumProcessor processor;
+            processor.setSound (preset.values);
+            processor.setPlayConfigDetails (0, 2, kRate, block);
+            processor.prepareToPlay (kRate, block);
+            juce::AudioBuffer<float> buffer (2, block);
+            const auto& lines = processor.engineForTests().voice().lines();
+            for (int i = 0; i < (int) (0.4 * kRate) / block; ++i)
+            {
+                juce::MidiBuffer midi;
+                processor.processBlock (buffer, midi);
+            }
+            // at rest nothing is computed in the plugin: the resting place is read from the control path alone
+            double rest = 0.0;
+            {
+                ParamReader reader;
+                reader.attach (processor.state());
+                ControlPath control;
+                control.prepare (kRate);
+                control.setSettings (reader.settings());
+                for (int i = 0; i < (int) (0.2 * kRate); ++i)
+                    control.step();
+                rest = control.ladderCurrent();
+            }
+            double plainTop = 0.0, plainEnd = 0.0, accentTop = 0.0, sum = 0.0;
+            int count = 0;
+            for (int note = 0; note < 4; ++note)
+                for (int at = 0; at < step; at += block)
+                {
+                    juce::MidiBuffer midi;
+                    if (at == 0)
+                        midi.addEvent (juce::MidiMessage::noteOn (1, 36, (juce::uint8) (note == 2 ? 120 : 80)), 0);
+                    if (at <= gate && gate < at + block)
+                        midi.addEvent (juce::MidiMessage::noteOff (1, 36), 0);
+                    processor.processBlock (buffer, midi);
+                    const double current = lines.ladderCurrent();
+                    if (note == 1)
+                    {
+                        plainTop = std::max (plainTop, current);
+                        if (at <= gate && gate < at + block)
+                            plainEnd = current;
+                    }
+                    if (note == 2)
+                        accentTop = std::max (accentTop, current);
+                    const float level = buffer.getRMSLevel (0, 0, block);
+                    sum += (double) level * level;
+                    ++count;
+                }
+            std::printf ("%-26s %-6s %6.0f Hz %7.0f Hz %7.0f Hz %8.0f Hz %8.4f\n", preset.name.toRawUTF8(),
+                         preset.values[kWave] > 0.5f ? "square" : "saw", rest * hertzPerAmp, plainTop * hertzPerAmp,
+                         plainEnd * hertzPerAmp, accentTop * hertzPerAmp, std::sqrt (sum / count));
+        }
+        return 0;
+    }
+
     // ---- patterns to listen to ----
 
     void renderPatterns (const juce::File& folder)
@@ -911,7 +1183,16 @@ namespace
 int main (int argc, char* argv[])
 {
     juce::ScopedJuceInitialiser_GUI gui;
-    const juce::StringArray args (argv + 1, argc - 1);
+    juce::StringArray all (argv + 1, argc - 1);
+    // "loop=0.9" anywhere: a trial with the filter's feedback scaled (for --probe, --held, --compare)
+    for (int i = all.size(); --i >= 0;)
+        if (all[i].startsWith ("loop="))
+        {
+            DiodeLadder::trialFeedback = all[i].substring (5).getDoubleValue();
+            std::printf ("a trial: the filter's feedback times %.3f\n", DiodeLadder::trialFeedback);
+            all.remove (i);
+        }
+    const juce::StringArray args (all);
 
     if (args.size() >= 1 && args[0] == "--window")
         return windowLoad (args.size() >= 2 && args[1] != "awake" ? args[1].getDoubleValue() : 15.0, args.contains ("awake"));
@@ -939,8 +1220,25 @@ int main (int argc, char* argv[])
         std::printf ("%s %s\n", ok ? "written" : "NOT written", folder.getFullPathName().toRawUTF8());
         return ok ? 0 : 1;
     }
+    if (args.size() >= 2 && args[0] == "--describe")
+        return describe (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+    if (args.size() >= 2 && args[0] == "--held")
+    {
+        juce::StringArray files (args);
+        files.remove (0);
+        return heldNotes (files);
+    }
+    if (args.size() >= 3 && args[0] == "--picture")
+        return pictureOfRecording (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]),
+                                   juce::File::getCurrentWorkingDirectory().getChildFile (args[2]));
     if (args.size() >= 2 && args[0] == "--compare")
-        return compareWithRecording (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+    {
+        juce::StringArray given (args);
+        given.removeRange (0, 3);
+        return compareWithRecording (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]),
+                                     args.size() >= 3 ? juce::File::getCurrentWorkingDirectory().getChildFile (args[2]) : juce::File(),
+                                     given);
+    }
     if (args.size() >= 2 && args[0] == "--render")
     {
         renderPatterns (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));

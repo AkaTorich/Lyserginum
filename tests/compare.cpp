@@ -7,6 +7,7 @@
 #include "engine/engine.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_graphics/juce_graphics.h>
 
 #include <complex>
 #include <cstdio>
@@ -256,17 +257,19 @@ namespace
         return out;
     }
 
-    // Third-octave levels (dB) of a windowed stretch
-    void bandsOf (const std::vector<float>& x, double from, double* bands)
+    // The spectrum of a windowed stretch: every bin up to half the rate. `span` is how many samples in the middle
+    // of the stretch the window lets through (all of it unless told): a short span follows quick changes better
+    void spectrumOf (const std::vector<float>& x, double from, std::vector<std::complex<double>>& a, int span = kWindow)
     {
-        static std::vector<double> window;
-        if (window.empty())
-            for (int i = 0; i < kWindow; ++i)
-                window.push_back (0.5 - 0.5 * std::cos (2.0 * juce::MathConstants<double>::pi * i / (kWindow - 1)));
-        std::vector<std::complex<double>> a ((size_t) kWindow);
+        a.assign ((size_t) kWindow, 0.0);
         const size_t start = (size_t) std::max (0.0, from);
-        for (int i = 0; i < kWindow; ++i)
-            a[(size_t) i] = start + (size_t) i < x.size() ? x[start + (size_t) i] * window[(size_t) i] : 0.0;
+        const int first = (kWindow - span) / 2;
+        for (int i = 0; i < span; ++i)
+        {
+            const double w = 0.5 - 0.5 * std::cos (2.0 * juce::MathConstants<double>::pi * i / (span - 1));
+            const size_t at = start + (size_t) (first + i);
+            a[(size_t) (first + i)] = at < x.size() ? x[at] * w : 0.0;
+        }
         // a plain radix-2 transform
         for (int i = 1, j = 0; i < kWindow; ++i)
         {
@@ -292,6 +295,13 @@ namespace
                 }
             }
         }
+    }
+
+    // Third-octave levels (dB) of a windowed stretch
+    void bandsOf (const std::vector<float>& x, double from, double* bands)
+    {
+        std::vector<std::complex<double>> a;
+        spectrumOf (x, from, a);
         for (int b = 0; b < kBands; ++b)
         {
             const double lo = 63.0 * std::pow (2.0, (b - 0.5) / 3.0), hi = 63.0 * std::pow (2.0, (b + 0.5) / 3.0);
@@ -300,6 +310,72 @@ namespace
                 sum += std::norm (a[(size_t) k]);
             bands[b] = 10.0 * std::log10 (sum + 1e-12);
         }
+    }
+
+    // A sound as a picture: time runs to the right (5 ms a column), pitch upward from 40 Hz to 10 kHz (an octave is
+    // kOctaveRows rows), brightness is the level within 60 dB of the sound's loudest point. Lines are drawn at
+    // 100 Hz, 1 kHz and 10 kHz.
+    constexpr int kPictureRows = 360;
+    constexpr double kPictureLow = 40.0, kPictureHigh = 16000.0;
+
+    juce::Image pictureOf (const std::vector<float>& x, int columns, double from = 0.0, double hop = kHop, int span = kWindow)
+    {
+        juce::Image image (juce::Image::RGB, columns, kPictureRows, true);
+        std::vector<std::vector<double>> levels ((size_t) columns, std::vector<double> ((size_t) kPictureRows, -200.0));
+        std::vector<std::complex<double>> a;
+        double top = -200.0;
+        for (int c = 0; c < columns; ++c)
+        {
+            spectrumOf (x, from + (double) c * hop - kWindow / 2, a, span);
+            for (int r = 0; r < kPictureRows; ++r)
+            {
+                const double lo = kPictureLow * std::pow (kPictureHigh / kPictureLow, (double) r / kPictureRows);
+                const double hi = kPictureLow * std::pow (kPictureHigh / kPictureLow, (double) (r + 1) / kPictureRows);
+                const int low = (int) (lo * kWindow / kRate), to = juce::jmax (low, (int) (hi * kWindow / kRate));
+                double sum = 0.0;
+                for (int k = low; k <= to && k < kWindow / 2; ++k)
+                    sum = std::max (sum, std::norm (a[(size_t) k]));
+                const double db = 10.0 * std::log10 (sum + 1e-20);
+                levels[(size_t) c][(size_t) r] = db;
+                top = std::max (top, db);
+            }
+        }
+        for (int c = 0; c < columns; ++c)
+            for (int r = 0; r < kPictureRows; ++r)
+            {
+                const double v = juce::jlimit (0.0, 1.0, (levels[(size_t) c][(size_t) r] - (top - 60.0)) / 60.0);
+                // black, violet, orange, white
+                const auto colour = juce::Colour::fromFloatRGBA ((float) std::pow (v, 0.8), (float) std::pow (v, 2.2),
+                                                                 (float) (0.6 * std::sin (v * 3.0) * (1.0 - v) + std::pow (v, 5.0)), 1.0f);
+                image.setPixelAt (c, kPictureRows - 1 - r, colour);
+            }
+        for (double hz : { 100.0, 1000.0, 10000.0 })
+        {
+            const int r = (int) (kPictureRows * std::log (hz / kPictureLow) / std::log (kPictureHigh / kPictureLow));
+            for (int c = 0; c < columns; c += 4)
+                image.setPixelAt (c, kPictureRows - 1 - r, juce::Colours::grey);
+        }
+        return image;
+    }
+
+    // The recording above, the model below, on one sheet; with a stretch named (seconds), only that, drawn finer
+    void writePictures (const std::vector<float>& reference, const std::vector<float>& model, const juce::File& file,
+                        double fromSeconds = 0.0, double lengthSeconds = 0.0)
+    {
+        const bool part = lengthSeconds > 0.0;
+        const int columns = part ? 1200 : (int) (reference.size() / kHop);
+        const double from = part ? fromSeconds * kRate : 0.0, hop = part ? lengthSeconds * kRate / columns : kHop;
+        juce::Image sheet (juce::Image::RGB, columns, kPictureRows * 2 + 8, true);
+        juce::Graphics g (sheet);
+        g.fillAll (juce::Colours::darkgrey);
+        const int span = part ? 512 : kWindow;
+        g.drawImageAt (pictureOf (reference, columns, from, hop, span), 0, 0);
+        g.drawImageAt (pictureOf (model, columns, from, hop, span), 0, kPictureRows + 8);
+        file.deleteFile();
+        juce::FileOutputStream out (file);
+        juce::PNGImageFormat png;
+        if (out.openedOk())
+            png.writeImageToStream (sheet, out);
     }
 
     // The spectra of every note at two moments, each recording's own mean level taken out
@@ -352,7 +428,31 @@ namespace
     }
 }
 
-int compareWithRecording (const juce::File& file)
+// AcidumTest --picture <wav> <png>: a recording alone as a picture (time to the right, 5 ms a column; pitch upward
+// from 40 Hz to 16 kHz with dotted lines at 100 Hz, 1 kHz and 10 kHz; brightness is the level over 60 dB)
+int pictureOfRecording (const juce::File& file, const juce::File& png)
+{
+    const auto sound = load (file);
+    if (sound.empty())
+    {
+        std::printf ("cannot read %s\n", file.getFullPathName().toRawUTF8());
+        return 1;
+    }
+    double peak = 0.0;
+    for (float v : sound)
+        peak = std::max (peak, (double) std::abs (v));
+    const auto image = pictureOf (sound, (int) (sound.size() / kHop));
+    png.deleteFile();
+    juce::FileOutputStream out (png);
+    juce::PNGImageFormat format;
+    if (out.openedOk())
+        format.writeImageToStream (image, out);
+    std::printf ("%s: %.2f s, peak %.3f, rms %.4f -> %s (%d x %d)\n", file.getFileName().toRawUTF8(), sound.size() / kRate, peak,
+                 rmsOf (sound, 0.0, (double) sound.size()), png.getFileName().toRawUTF8(), image.getWidth(), image.getHeight());
+    return 0;
+}
+
+int compareWithRecording (const juce::File& file, const juce::File& sheet, const juce::StringArray& given)
 {
     const auto reference = load (file);
     if (reference.empty())
@@ -381,7 +481,14 @@ int compareWithRecording (const juce::File& file)
 
     Settings best;
     double bestDistance = 1e9;
-    for (int wave = 0; wave < 2; ++wave)
+    if (given.size() >= 6)
+    {
+        // the knobs are named: SAW or SQUARE, then CUT OFF, RESONANCE, ENV MOD, DECAY, ACCENT as 0 ... 10
+        best.square = given[0].equalsIgnoreCase ("square");
+        for (int i = 0; i < 5; ++i)
+            best.*knobs[i] = juce::jlimit (0.0, 1.0, given[i + 1].getDoubleValue() / 10.0);
+    }
+    for (int wave = 0; wave < 2 && given.size() < 6; ++wave)
     {
         Settings s;
         s.square = wave == 1;
@@ -421,5 +528,19 @@ int compareWithRecording (const juce::File& file)
     std::printf ("the model against the recording, band by band (dB):\n");
     for (int b = 0; b < 20; ++b)
         std::printf ("  %5.0f Hz %+5.1f\n", 63.0 * std::pow (2.0, b / 3.0), perBand[b]);
+    if (sheet != juce::File())
+    {
+        // "from=1.0" and "length=0.5" among the knobs: only that stretch, drawn finer
+        double fromSeconds = 0.0, lengthSeconds = 0.0;
+        for (const auto& word : given)
+        {
+            if (word.startsWith ("from="))
+                fromSeconds = word.substring (5).getDoubleValue();
+            if (word.startsWith ("length="))
+                lengthSeconds = word.substring (7).getDoubleValue();
+        }
+        writePictures (reference, play (line, best, reference.size()), sheet, fromSeconds, lengthSeconds);
+        std::printf ("the recording (above) and the model (below) as pictures: %s\n", sheet.getFullPathName().toRawUTF8());
+    }
     return 0;
 }

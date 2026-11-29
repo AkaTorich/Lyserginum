@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Pattern name="Tied Mantra" length="16">
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="tie" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="0" octave="1" accent="0" slide="0"/>
+  <s gate="tie" note="0" octave="1" accent="0" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="tie" note="0" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="1" slide="1"/>
+  <s gate="note" note="5" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="4" octave="0" accent="0" slide="0"/>
+  <s gate="tie" note="4" octave="0" accent="0" slide="0"/>
+  <s gate="note" note="1" octave="0" accent="1" slide="0"/>
+  <s gate="note" note="0" octave="0" accent="0" slide="0"/>
+</Pattern>

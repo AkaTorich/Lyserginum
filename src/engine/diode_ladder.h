@@ -27,6 +27,7 @@ namespace acidum
 
         void step (double oscillatorVolts, double ladderCurrent);
         double vcaInput() const                 { return vcaInput_; }
+        double q19Emitter() const               { return u144_; }      // test point TP6, about its working point
 
         // Small-signal gain from the oscillator to the VCA's input at f hertz, with this ladder current: the
         // model's own frequency response, for the checks
@@ -36,6 +37,8 @@ namespace acidum
 
         // For the checks: how hard the solver worked
         long steps = 0, passes = 0, unsolved = 0;
+        // For AcidumTest's trials only: the loop's feedback is multiplied by this (1 everywhere else)
+        static inline double trialFeedback = 1.0;
 
     private:
         double analyse (double hertz, double ladderCurrent, std::complex<double>& loop) const;

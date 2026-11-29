@@ -43,11 +43,11 @@ namespace acidum
     // The loop's constants. The states stay as they are: they are capacitor voltages.
     void DiodeLadder::rebuildInput()
     {
-        r97_ = (kR97 + kR98) / feedback_ - kR98;
+        r97_ = (kR97 + kR98) / (feedback_ * trialFeedback) - kR98;
         r62_ = inputScale_ > 1e-6 ? kR62 / inputScale_ : 1e12;
-        // Q21's tail current, from Q20: its base stands on the divider R116 / R112 / R109 off the 5.333 V reference,
-        // its emitter on R108
-        const double tail = (kVref * kR109 / (kR116 + kR112 + kR109) - fit::kQ20Vbe) / kR108;
+        // Q21's tail current, from Q20 (its base on the divider R116 / R112 / R109 off the 5.333 V reference, its
+        // emitter on R108): see calibration.h for the figure
+        const double tail = fit::kQ21Tail;
         rin_ = 1.0 / (1.0 / kR114 + tail / (2.0 * kHfeQ21 * kVt));             // per side: Q21's base || R114
         a21_ = kR110 * tail / 2.0;                                              // Q21's collector swing
         g19_ = kR96 / (kR96 + kVt / (kQ19EmitterVolts / kR96));                 // the emitter followers
@@ -76,7 +76,7 @@ namespace acidum
         for (auto& f : f_) f = 0.0;
         for (auto& x : xn_) x = 0.0;
         // C17 charged to the sawtooth's mean, as with the oscillator running
-        const double mean = 0.5 * (kVcc - 1.2 + kVref);
+        const double mean = 0.5 * (kSawTop + kVref);
         xi_[0] = mean;
         xi_[1] = xi_[2] = 0.0;
         ui1_ = mean;

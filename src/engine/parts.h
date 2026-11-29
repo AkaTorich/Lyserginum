@@ -50,12 +50,13 @@ namespace acidum::part
     // ---- cutoff control: Q9, Q10, Q11 ----
     constexpr double kR64 = 10e3;                 // Q9's base divider from the 5.333 V reference
     constexpr double kR65 = 10e3;
+    constexpr double kR69 = 2.2e3;                // from Q12's emitters to Q11's collector: the ladder's current
     constexpr double kR71 = 2.2e3;                // the summing node's resistor
     constexpr double kR63 = 220e3;                // ENV MOD wiper into the summing node
     constexpr double kR61 = 10e3;
     constexpr double kVR5 = 50e3;                 // ENV MOD, taper A
     constexpr double kR72 = 100e3;                // the accent sweep into the summing node
-    constexpr double kVR3 = 50e3;                 // CUT OFF FREQ, taper B on the schematic
+    constexpr double kVR3 = 50e3;                 // CUT OFF FREQ, taper A (the parts list: K161B0-50kA)
     constexpr double kR47 = 10e3;
     constexpr double kTM3 = 470e3;                // the FREQ trimmer (its setting is in calibration.h)
     constexpr double kR73 = 100e3;
@@ -74,8 +75,9 @@ namespace acidum::part
     constexpr double kC62 = 1e-6;
     constexpr double kR138 = 68e3;
     constexpr double kVR6 = 1e6;                  // DECAY, taper A
-    constexpr double kR150 = 22.0;                // the strike path: R150, D37, R152
-    constexpr double kR152 = 100.0;
+    constexpr double kR150 = 22.0;                // from +12 V to Q38's emitter, which stands on the reservoir C55
+    constexpr double kC55 = 47e-6;
+    constexpr double kR152 = 100.0;               // the strike path: Q38's collector, D37, R152 into C62
     constexpr double kR117 = 22e3;                // the bias of the discharge path's diodes
 
     // ---- the gate (Q36), the one-shot that strikes the envelopes (Q38) ----
@@ -146,4 +148,7 @@ namespace acidum::part
     constexpr double kJfetIdss = 1.0e-3;          // 2SK30(O): 0.6 ... 1.4 mA
     constexpr double kJfetPinch = 1.3;            // its pinch-off voltage, volts below the source
     constexpr double kResetHold = 25e-6;          // how long Q25 / Q27, saturated, hold C33 at the top after a reset
+    // where the switch leaves C33: +12 V less Q27's emitter-base junction under the snap's current (0.7 V) and Q25
+    // saturated (0.05 V)
+    constexpr double kSawTop = kVcc - 0.7 - 0.05;
 }
