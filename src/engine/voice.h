@@ -15,7 +15,8 @@ namespace acidum
     class Voice
     {
     public:
-        void prepare (double sampleRate);
+        // oversampling 0: as calibration.h says (line::kFastRate); another number is for the checks
+        void prepare (double sampleRate, int oversampling = 0);
         void reset();
         void setSettings (const Settings& settings);
 
@@ -37,6 +38,8 @@ namespace acidum
         std::vector<double> fir_, ring_;
         int ringPos_ = 0;
         double lastCurrent_ = 7e-6;
+        int controlEvery_ = 2, controlPhase_ = 0;          // the slow part's step, in samples
+        double fromCurrent_ = 7e-6, toCurrent_ = 7e-6, fromVca_ = 0, toVca_ = 0, fromPitch_ = 2, toPitch_ = 2;
         double outputGain_ = 0, g38_ = 0, s38_ = 0;
         double tuneOctaves_ = 0, fmDepth_ = 0;
         double mufflerLevel_ = 0, mufflerStep_ = 0, mufflerLow_ = 0;

@@ -41,6 +41,8 @@ namespace acidum::ui
         ArpPage& arpPage()                              { return *arp; }
         PresetPage& presetPage()                        { return *presets; }
         void press (const juce::String& partId);        // as a click on that button, key or step
+        // what the window has drawn so far: whole-window paints, parts painted, still pictures made, skins read
+        static std::atomic<int> windowPaints, partPaints, backdropsMade, skinsRead;
 
     private:
         enum { kSynthTab, kArpTab, kPresetTab, kNumTabs };

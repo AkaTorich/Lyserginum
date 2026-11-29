@@ -15,7 +15,7 @@ namespace acidum::ui
         // the menu's items
         enum
         {
-            kSavePreset = 1, kSavePattern, kExportSkin, kBuiltInSkin = 10, kFirstSkin = 11,
+            kSavePreset = 1, kSavePattern, kExportSkin, kPrecisionNormal, kPrecisionHigh, kBuiltInSkin = 10, kFirstSkin = 11,
             kFirstVelocity = 200, kFirstPreset = 1000, kFirstPattern = 100000
         };
         const int kVelocities[] = { 64, 80, 96, 100, 110, 120, 127 };
@@ -25,6 +25,9 @@ namespace acidum::ui
             return dataFolder().getChildFile ("settings.xml");
         }
     }
+
+    std::atomic<int> AcidumEditor::windowPaints { 0 }, AcidumEditor::partPaints { 0 }, AcidumEditor::backdropsMade { 0 },
+                     AcidumEditor::skinsRead { 0 };
 
     AcidumEditor::AcidumEditor (AcidumProcessor& p)
         : juce::AudioProcessorEditor (p), processor (p)
@@ -129,7 +132,10 @@ namespace acidum::ui
     {
         std::unique_ptr<Skin> loaded;
         if (name.isNotEmpty())
+        {
             loaded = Skin::load (Skin::skinsFolder().getChildFile (name));
+            ++skinsRead;
+        }
         panelArt.setSkin (loaded.get());
         skin = std::move (loaded);
         skinStamp = skin != nullptr ? Skin::stampOf (skin->folder) : 0;
@@ -167,11 +173,13 @@ namespace acidum::ui
             return;
         backdropScale = pixels;
         backdrop = panelArt.backdrop (pixels);
+        ++backdropsMade;
     }
 
     void AcidumEditor::paintBehind (juce::Graphics& g, juce::Component& component)
     {
         makeBackdrop();
+        ++partPaints;
         const auto area = component.getBounds() - origin;
         const float ratio = backdropScale / scale;
         g.setOpacity (1.0f);                            // a picture is drawn as strongly as the last colour set
@@ -190,6 +198,7 @@ namespace acidum::ui
 
     void AcidumEditor::paint (juce::Graphics& g)
     {
+        ++windowPaints;
         // the strip of tabs
         g.setColour (tab::kStrip);
         g.fillRect (0, 0, getWidth(), origin.y);
@@ -451,6 +460,12 @@ namespace acidum::ui
         for (int i = 0; i < (int) std::size (kVelocities); ++i)
             velocities.addItem (kFirstVelocity + i, juce::String (kVelocities[i]), true, kVelocities[i] == velocity);
         menu.addSubMenu ("Accent Velocity", velocities);
+
+        // how finely the model is stepped: the same circuit either way, High costs twice the work
+        juce::PopupMenu precision;
+        precision.addItem (kPrecisionNormal, "Normal", true, processor.precision.load() == 0);
+        precision.addItem (kPrecisionHigh, "High", true, processor.precision.load() != 0);
+        menu.addSubMenu ("Precision", precision);
         return menu;
     }
 
@@ -500,6 +515,8 @@ namespace acidum::ui
             askName ("Save Preset", processor.presetName, [safe] (const juce::String& name) { if (safe != nullptr) safe->processor.savePreset (name); });
         else if (item == kSavePattern)
             askName ("Save Pattern", processor.patternName, [safe] (const juce::String& name) { if (safe != nullptr) safe->processor.savePattern (name); });
+        else if (item == kPrecisionNormal || item == kPrecisionHigh)
+            processor.precision.store (item == kPrecisionHigh ? 1 : 0);
         else if (item == kExportSkin)
         {
             const auto folder = exportSkinTemplate();

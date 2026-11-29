@@ -61,6 +61,8 @@ namespace acidum
         int currentStep() const                                 { return player.currentStep(); }
         std::atomic<int> shownTab { 0 };
         std::atomic<int> chosenStep { 0 };                      // the step the keys write to
+        // PRECISION in the display's menu: 0 normal, 1 high (the fast part of the model stepped twice as often)
+        std::atomic<int> precision { 0 };
         std::atomic<int> editorWidth { 0 };                     // the window's width when it was last open
 
         // For the checks: the engine itself
@@ -75,6 +77,8 @@ namespace acidum
         Pattern stepPattern;
         Memory store;
         std::vector<LineEvent> events;
+        int preparedPrecision = 0;
+        void prepareEngine();
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AcidumProcessor)
     };

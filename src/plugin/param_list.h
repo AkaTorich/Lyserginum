@@ -25,7 +25,7 @@ ACIDUM_PARAM (HiResonance,    "hires",       0.0,   1.0,   0.0,   kSwitch, "Hi R
 ACIDUM_PARAM (Muffler,        "muffler",     0.0,   2.0,   0.0,   kSwitch, "Muffler",         "Off|Soft|Hard")
 ACIDUM_PARAM (Range,          "range",       0.0,   1.0,   0.0,   kSwitch, "Range",           "Stock|Wide")
 
-ACIDUM_PARAM (Tempo,          "tempo",       40.0,  300.0, 125.0, kNumber, "Tempo",           "")
+ACIDUM_PARAM (Tempo,          "tempo",       40.0,  300.0, 145.0, kNumber, "Tempo",           "")
 ACIDUM_PARAM (Run,            "run",         0.0,   1.0,   0.0,   kSwitch, "Run",             "Stop|Run")
 ACIDUM_PARAM (Sync,           "sync",        0.0,   1.0,   0.0,   kSwitch, "Sync",            "Host|Int")
 ACIDUM_PARAM (AccentVelocity, "accvel",      1.0,   127.0, 100.0, kNumber, "Accent Velocity", "")

@@ -20,18 +20,28 @@ namespace acidum
         constexpr double kMixerKnee = 0.2;                 // volts over which a transistor's end stop comes on
         constexpr double kSleepCurrent = 1e-11;            // a VCA control current under this is a shut VCA
         constexpr int kSleepAfter = 64;                    // samples of a shut VCA before the filter stops
+
+        // how many steps of about `rate` fit in a sample (upwards for the fast part, downwards for the slow one)
+        int stepsFor (double sampleRate, double rate, bool fast)
+        {
+            const double ratio = fast ? rate / sampleRate : sampleRate / rate;
+            return std::max (1, (int) (ratio + 0.5));
+        }
     }
 
-    void Voice::prepare (double sampleRate)
+    void Voice::prepare (double sampleRate, int oversampling)
     {
         sampleRate_ = sampleRate;
-        oversampling_ = sampleRate >= 88200.0 ? 2 : 4;
+        // the fast part of the circuit is stepped at about line::kFastRate, the slow part at about line::kSlowRate
+        oversampling_ = oversampling > 0 ? oversampling : stepsFor (sampleRate, line::kFastRate, true);
+        controlEvery_ = stepsFor (sampleRate, line::kSlowRate, false);
+        controlPhase_ = 0;
         h_ = 1.0 / (sampleRate * oversampling_);
-        control_.prepare (sampleRate);
+        control_.prepare (sampleRate / controlEvery_);
         ladder_.prepare (h_);
 
         // the filter that brings the rate down: a windowed sinc, cutoff at 0.45 of the output rate
-        const int n = 16 * oversampling_ + 1;
+        const int n = oversampling_ > 1 ? 16 * oversampling_ + 1 : 1;
         fir_.assign ((size_t) n, 0.0);
         ring_.assign ((size_t) n, 0.0);
         const double fc = 0.45 / oversampling_;
@@ -46,6 +56,8 @@ namespace acidum
         }
         for (auto& c : fir_)
             c /= sum;
+        if (n == 1)
+            fir_[0] = 1.0;
 
         const double gh = (1.0 / sampleRate) / (2.0 * kC38 * kVR8);
         g38_ = gh / (1.0 + gh);
@@ -61,7 +73,10 @@ namespace acidum
         ladder_.reset();
         std::fill (ring_.begin(), ring_.end(), 0.0);
         ringPos_ = 0;
-        lastCurrent_ = control_.ladderCurrent();
+        lastCurrent_ = fromCurrent_ = toCurrent_ = control_.ladderCurrent();
+        fromVca_ = toVca_ = 0.0;
+        fromPitch_ = toPitch_ = control_.pitchVolts();
+        controlPhase_ = 0;
         s38_ = 0.0;
         mufflerLow_ = 0.0;
         vcaVolts_ = 0.0;
@@ -105,13 +120,29 @@ namespace acidum
 
         for (int i = 0; i < numSamples; ++i)
         {
+            // the slow part of the circuit moves once in a few samples; between its steps its three outputs (the
+            // ladder's current, the VCA's current, the pitch) go in straight lines
+            if (controlPhase_ == 0)
+            {
+                fromCurrent_ = toCurrent_;
+                fromVca_ = toVca_;
+                fromPitch_ = toPitch_;
+                control_.step();
+                toCurrent_ = control_.ladderCurrent();
+                toVca_ = control_.vcaCurrent();
+                toPitch_ = control_.pitchVolts();
+            }
+            controlPhase_ = controlPhase_ + 1 == controlEvery_ ? 0 : controlPhase_ + 1;
+            const double along = controlPhase_ == 0 ? 1.0 : (double) controlPhase_ / controlEvery_;
             const double i0 = lastCurrent_;
-            control_.step();
-            const double i1 = control_.ladderCurrent(), ia = control_.vcaCurrent();
+            const double i1 = fromCurrent_ + (toCurrent_ - fromCurrent_) * along;
+            const double ia = fromVca_ + (toVca_ - fromVca_) * along;
             lastCurrent_ = i1;
-            const double f = fit::kLowC * fastExp ((control_.pitchVolts() - 2.0 + tuneOctaves_) * 0.6931471805599453);
+            const double f = fit::kLowC * fastExp ((fromPitch_ + (toPitch_ - fromPitch_) * along - 2.0 + tuneOctaves_) * 0.6931471805599453);
 
-            quiet_ = ia < kSleepCurrent ? std::min (quiet_ + 1, 1 << 20) : 0;
+            // the filter is kept running from the moment a gate is asked for (about 5 ms before the VCA opens), so
+            // that it has settled when the sound begins; it stops only when the VCA has shut and no gate is on
+            quiet_ = (ia < kSleepCurrent && ! control_.gate()) ? std::min (quiet_ + 1, 1 << 20) : 0;
             if (quiet_ > kSleepAfter)
             {
                 // the VCA is shut: the filter's output cannot be heard, so it is not computed

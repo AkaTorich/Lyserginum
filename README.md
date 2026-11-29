@@ -48,8 +48,10 @@ you start, so with them untouched the sound is the plain instrument's.
 
 **The display** (top right; the instrument has none) shows the preset and the pattern, and a control's value while
 it is moved. A click on it opens the memory's menu: presets (the factory bank of 256 in eight categories, and your
-own), Save Preset As, patterns, Save Pattern As, the skin, Export Skin, the accent velocity. The arrows beside it
-step through presets (upper pair) and patterns (lower pair). A knob: drag up and down (Shift for fine), wheel, double click for its rest position.
+own), Save Preset As, patterns, Save Pattern As, the skin, Export Skin, the accent velocity, and Precision: how
+finely the model is stepped. Normal steps its fast part (oscillator, filter, VCA) at about 96 kHz, High at about
+192 kHz: the same circuit either way, High costs twice the work and is kept with the project. The arrows beside the
+display step through presets (upper pair) and patterns (lower pair). A knob: drag up and down (Shift for fine), wheel, double click for its rest position.
 
 ## Playing it
 
@@ -147,8 +149,8 @@ How the model follows the circuit:
 - The filter (`diode_ladder.*`): Q12's differential pair bends the input, four rungs of diode-connected transistors
   each pass `I * tanh(dv / 2Vt)` (the bottom capacitor is 18 nF against 33 nF, which is why the fourth pole stands
   higher), Q21 amplifies the top rung, and the signal returns through RESONANCE and a chain of coupling capacitors.
-  The rungs and the whole loop are solved together at every step (trapezoidal rule, Newton's method), at four times
-  the output rate. The coupling capacitors (`networks.*`) are kept whole: they make the loss of bass and the low hump
+  The rungs and the whole loop are solved together at every step (trapezoidal rule, Newton's method), at about
+  96 kHz, or 192 kHz with Precision set to High. The coupling capacitors (`networks.*`) are kept whole: they make the loss of bass and the low hump
   of the resonance.
 - The slow part (`control_path.*`): C62 struck through D37 and discharged through R138 and DECAY; the accent through
   ACCENT, D24, R46 and RESONANCE's second section with C13; CUT OFF, ENV MOD and the accent summed at Q10 / Q11, which
@@ -182,7 +184,7 @@ How the model follows the circuit:
 | `src/plugin/parameters.*`, `plugin_processor.*` | the host's parameters; the processor |
 | `src/plugin/presets.*` | the memory: banks and patterns, the factory ones carried in the plugin, yours in `Documents\Acidum` |
 | `data/banks/01_Factory.acidumbank`, `data/patterns/` | the factory bank (256 presets) and 16 patterns, built into the plugin |
-| `tools/make_factory.py` | writes the factory bank and patterns: regions of the panel a category, presets spread through them |
+| `tools/make_factory.py` | writes the factory bank and patterns. The bank is Goa and the psychedelic trance of the 2000s, eight categories of 32: Goa Acid, Twilight Squelch, Spiral Leads, Liquid Slides, Overdriven Goa, Screaming Filters, Morning Rollers, Alien Chatter. A category is a region of the panel, its presets are spread through it. The patterns are in the scales the style leans on (Phrygian, Phrygian dominant, harmonic minor) |
 | `src/ui/layout.*` | **the list of parts**: every part's name, kind, place and what it does; the built-in arrangement |
 | `src/ui/art.*` | the built-in look |
 | `src/ui/skin.*` | the look made of pictures: reading a skin folder, writing the template with its guide |
@@ -192,7 +194,7 @@ How the model follows the circuit:
 | `src/ui/preset_page.*` | the PRESETS tab |
 | `fonts/AcidumPanel.ttf`, `tools/FontMaker/` | the window's own lettering, a squared technical sans, and the program that draws it: the letters' axes (`Glyphs.cs`), the pen that turns an axis into an outline (`Pen.cs`), the TrueType writer. Build with `csc`, run `FontMaker.exe fonts`; `fonts/preview.png` is its specimen |
 | `fonts/Afterglow.ttf` | the display's segment letters, a copy of `Code\Libraries\PluginDesign\Afterglow` |
-| `tests/acidum_test.cpp`, `compare.cpp` | the test program `AcidumTest`; the comparison with a recording of the real instrument |
+| `tests/acidum_test.cpp`, `compare.cpp`, `window_load.cpp` | the test program `AcidumTest`; the comparison with a recording of the real instrument; the load in real time with the window open |
 
 ## Data
 
@@ -202,16 +204,29 @@ How the model follows the circuit:
 ## Memory and processor
 
 The window keeps the panel as one still picture and repaints only the control that changed, fifteen times a second
-at most. The sound: while a note plays, the filter is solved at four times the output rate; when the VCA has shut,
-the oscillator and filter are no longer computed (only the oscillator's phase moves); once the envelopes have run out
-nothing is computed at all.
+at most. The sound: while a note plays, the fast part (oscillator, filter, VCA) is stepped at about 96 kHz (192 kHz
+with Precision set to High) and the slow part (envelopes, accent, cutoff control) at about 24 kHz, its outputs drawn
+as straight lines between its steps; when the VCA has shut, the oscillator and filter are no longer computed (only
+the oscillator's phase moves) and they wake as soon as a gate comes, before the VCA opens; once the envelopes have
+run out nothing is computed at all.
 
 `AcidumTest --profile` measures it as a host would load it: a line of sixteenths at 140 with accents and slides, in
 blocks of 128, in four settings (plain; full resonance and sweep; HI RESO with overdrive and FM; wide range with the
 muffler), then the whole plugin with every preset of the memory switched in turn while it plays. It prints the
 average, the worst single block and how many passes the filter's solver took. As measured on the author's machine:
-3.5 % of one core at plain settings, 4.7 to 6.7 % in the hard ones, 4.5 % over all 256 presets (the heaviest 7.5 %),
-1.3 % after a note while the envelope runs out, nothing in silence. What keeps it there without touching the model:
+1.4 % of one core at plain settings, 1.5 to 3.9 % in the hard ones, 1.7 % over all 256 presets (the heaviest 3.1 %,
+the worst single block 6.3 %), 0.7 % after a note while the envelope runs out, nothing in silence. With Precision
+set to High the figures double.
+
+`AcidumTest --window` measures the same in real time with the window open (below). There the figures depend on the
+machine's power plan: under Windows' Balanced plan the processor slows down between blocks, and the same work reads
+5.6 to 9.2 % of a core with single blocks at 11 to 18 %; with the sound's thread kept awake (`--window 15 awake`)
+it is 1.4 to 2.0 % with single blocks at 2 to 5 %. The window itself takes 0.5 to 1.9 % in the first case and under
+0.3 % in the second, with a skin of pictures twice the window's size. A host's meter shows the first kind of figure
+unless the host or the power plan keeps the processor at speed (in Cubase: Studio Setup, Audio System, Activate
+Steinberg Audio Power Scheme).
+
+What keeps it there without touching the model:
 the exponentials and logarithms of the junctions come from tables with a short series (right to parts in 1e11), the
 six tanh of a solver pass are computed two at a time, the solver starts from where the rungs were heading and stops
 when its correction falls under two microvolts, and parts of the control path that are at rest are not recomputed.
@@ -228,6 +243,15 @@ read back); with a folder the window's snapshots are written there. `--profile`:
 <bank>`: evens out the loudness of a bank file's presets. `--render <folder>`: the factory patterns as WAV files.
 `--skin-template <folder>`: the built-in look as a skin folder, as Export Skin writes it (with `guide.png`,
 `README.txt` and `PROMPT.txt`, the requests for a picture-making assistant).
+
+`--window [seconds]` is the load as a host has it: the plugin's window on the screen with the chosen skin, a thread
+playing a line in real time, ten presets each played for that long (15 s), then the step sequencer; for each it
+prints what the sound and what the window took of one core, and what the window drew. With `awake` after it the
+sound's thread spins between blocks instead of sleeping, so that the processor is not let to slow down: the
+difference between the two runs is the machine's, not the plugin's. `--quality` plays one line
+with the fast part of the model stepped 8, 4, 2 times and once a sample and prints how far each is from the finest.
+`--probe` prints raw measurements of the model: the resonance's peak and the loop's gain along CUT OFF, the
+envelope's sweep, the oscillator's levels and the square's width at five pitches, the volume envelope in time.
 
 `--compare <recording.wav>` sets the model beside a recording of the real instrument: it reads the recording's line
 (step length, pitches, rests, slides, accents), plays the same line, turns the knobs until the spectra are closest

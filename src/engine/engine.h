@@ -17,7 +17,7 @@ namespace acidum
     class Engine
     {
     public:
-        void prepare (double sampleRate);
+        void prepare (double sampleRate, int oversampling = 0);
         void reset();
 
         void setSettings (const Settings& target);

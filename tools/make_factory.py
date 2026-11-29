@@ -1,5 +1,7 @@
 # Acidum: writes the factory bank (data/banks/01_Factory.acidumbank, 256 presets in eight categories of 32) and the
 # factory patterns (data/patterns/*.acidumpattern). Run from the project folder:  python tools/make_factory.py
+# The bank is Goa and the psychedelic trance of the 2000s: resonant acid lines, long slides, lines pushed through
+# overdrive, screaming filters, low rolling lines for the morning, and the filter made to chatter.
 # A category is a region of the panel: for every knob a range, for every switch the positions allowed. The presets
 # of a category are spread through its region (a Halton sequence), and a preset too close to one already taken is
 # thrown away, so no two sound alike. After a build, "AcidumTest --levels data/banks/01_Factory.acidumbank" evens out
@@ -19,45 +21,53 @@ MIN_DISTANCE = 0.22
 
 # name, the words its presets are named from (8 x 4 = 32), knob ranges, switch choices
 CATEGORIES = [
-    ("Classic Acid",
-     ["Silver", "Warehouse", "Basement", "Midnight", "Strobe", "Vinyl", "Smoke", "Concrete"], ["Line", "Bite", "Wire", "Pulse"],
-     {"cutoff": (0.15, 0.55), "resonance": (0.65, 1.0), "envmod": (0.5, 1.0), "decay": (0.1, 0.6), "accent": (0.6, 1.0)},
-     {"wave": [0, 0, 1]}),
-    ("Squelch",
-     ["Rubber", "Wet", "Elastic", "Sticky", "Liquid", "Gummy", "Slick", "Bubble"], ["Squelch", "Chirp", "Quack", "Zap"],
-     {"cutoff": (0.12, 0.5), "resonance": (0.8, 1.0), "envmod": (0.6, 1.0), "decay": (0.0, 0.42), "accent": (0.55, 1.0),
+    # the resonant sawtooth line the style stands on: the filter well up, the envelope deep, accents strong
+    ("Goa Acid",
+     ["Astral", "Lunar", "Solar", "Cosmic", "Shanti", "Sacred", "Mystic", "Orbital"], ["Acid", "Line", "Spiral", "Pulse"],
+     {"cutoff": (0.3, 0.75), "resonance": (0.75, 1.0), "envmod": (0.55, 1.0), "decay": (0.15, 0.6), "accent": (0.65, 1.0)},
+     {"wave": [0]}),
+    # the square, hollow and nasal, with the resonance full and a short envelope: the squelch
+    ("Twilight Squelch",
+     ["Twilight", "Jungle", "Monsoon", "Bamboo", "Lotus", "Temple", "Mango", "Cobra"], ["Squelch", "Chirp", "Quack", "Zap"],
+     {"cutoff": (0.2, 0.6), "resonance": (0.85, 1.0), "envmod": (0.65, 1.0), "decay": (0.0, 0.4), "accent": (0.6, 1.0),
       "accdecay": (0.0, 0.3)},
-     {"wave": [0, 1], "sweepspeed": [1, 1, 2]}),
-    ("Rolling Bass",
-     ["Forest", "Night", "Tunnel", "Engine", "Granite", "Tribal", "Iron", "Desert"], ["Roller", "Gallop", "Thump", "Drive"],
-     {"cutoff": (0.18, 0.5), "resonance": (0.35, 0.8), "envmod": (0.45, 0.9), "decay": (0.0, 0.3), "accent": (0.4, 0.9),
-      "ampdecay": (0.16, 0.36), "overdrive": (0.25, 0.45), "tune": (0.2, 0.5)},
-     {"wave": [0, 0, 1], "muffler": [0, 0, 1]}),
-    ("Deep & Sub",
-     ["Abyss", "Cellar", "Velvet", "Hollow", "Dark", "Low", "Heavy", "Buried"], ["Sub", "Drone", "Tube", "Floor"],
-     {"cutoff": (0.05, 0.36), "resonance": (0.0, 0.55), "envmod": (0.05, 0.5), "decay": (0.3, 1.0), "accent": (0.1, 0.6),
-      "tracking": (0.0, 0.5), "tune": (0.15, 0.45), "ampdecay": (0.3, 0.6)},
-     {"wave": [1, 1, 0]}),
-    ("Overdrive",
-     ["Rusty", "Burnt", "Scorched", "Diesel", "Gravel", "Feral", "Molten", "Savage"], ["Grind", "Growl", "Saw", "Crunch"],
-     {"cutoff": (0.2, 0.75), "resonance": (0.3, 0.9), "envmod": (0.3, 0.9), "decay": (0.1, 0.7), "accent": (0.3, 0.9),
+     {"wave": [1], "sweepspeed": [1, 1, 2]}),
+    # played high as a lead: an octave up and more, a long envelope, the filter following the notes
+    ("Spiral Leads",
+     ["Dawn", "Sunrise", "Nebula", "Comet", "Aurora", "Zenith", "Mirage", "Prism"], ["Lead", "Whistle", "Cry", "Ray"],
+     {"tune": (0.75, 1.0), "cutoff": (0.45, 0.9), "resonance": (0.7, 1.0), "envmod": (0.4, 0.9), "decay": (0.4, 1.0),
+      "accent": (0.5, 1.0), "tracking": (0.1, 0.6), "accdecay": (0.2, 0.8)},
+     {"wave": [0, 0, 1], "sweepspeed": [1, 2]}),
+    # everything glides: long slides, a soft start, the notes running into one another
+    ("Liquid Slides",
+     ["Liquid", "Mercury", "Honey", "Velvet", "Serpent", "River", "Vapor", "Silk"], ["Slide", "Glide", "Drift", "Flow"],
+     {"cutoff": (0.3, 0.7), "resonance": (0.6, 0.95), "envmod": (0.4, 0.9), "decay": (0.3, 0.8), "accent": (0.4, 0.9),
+      "slidetime": (0.25, 1.0), "softattack": (0.0, 0.5), "accdecay": (0.1, 0.6)},
+     {"wave": [0, 1], "sweepspeed": [1, 2]}),
+    # the line as through a distortion box, as it was recorded then
+    ("Overdriven Goa",
+     ["Rusty", "Burnt", "Scorched", "Diesel", "Molten", "Feral", "Savage", "Thunder"], ["Grind", "Growl", "Bite", "Crunch"],
+     {"cutoff": (0.3, 0.8), "resonance": (0.55, 1.0), "envmod": (0.45, 1.0), "decay": (0.1, 0.7), "accent": (0.5, 1.0),
       "overdrive": (0.5, 1.0), "accdecay": (0.0, 0.4)},
      {"wave": [0, 1], "muffler": [0, 1, 2]}),
-    ("Screamers",
-     ["Howling", "Shrill", "Piercing", "Wailing", "Laser", "Banshee", "Neon", "Razor"], ["Scream", "Whistle", "Siren", "Cry"],
-     {"cutoff": (0.3, 0.9), "resonance": (0.7, 1.0), "envmod": (0.4, 1.0), "decay": (0.2, 0.9), "accent": (0.6, 1.0),
+    # twice the feedback: the filter sings and screams over the line
+    ("Screaming Filters",
+     ["Howling", "Shrill", "Piercing", "Wailing", "Laser", "Banshee", "Neon", "Razor"], ["Scream", "Siren", "Shriek", "Beam"],
+     {"cutoff": (0.4, 0.95), "resonance": (0.75, 1.0), "envmod": (0.5, 1.0), "decay": (0.2, 0.9), "accent": (0.6, 1.0),
       "accdecay": (0.1, 0.7), "overdrive": (0.1, 0.5)},
      {"wave": [0, 1], "hires": [1], "range": [0, 1], "sweepspeed": [0, 1, 2]}),
-    ("FM & Chaos",
-     ["Glitch", "Broken", "Alien", "Static", "Mutant", "Fractal", "Toxic", "Scrambled"], ["Talk", "Noise", "Signal", "Swarm"],
-     {"cutoff": (0.15, 0.8), "resonance": (0.3, 1.0), "envmod": (0.2, 0.9), "decay": (0.1, 0.9), "accent": (0.3, 1.0),
+    # low, short and dry under the kick: the rolling line of the morning tracks
+    ("Morning Rollers",
+     ["Forest", "Tunnel", "Granite", "Tribal", "Desert", "Monolith", "Cavern", "Engine"], ["Roller", "Gallop", "Thump", "Drive"],
+     {"tune": (0.2, 0.5), "cutoff": (0.2, 0.55), "resonance": (0.35, 0.8), "envmod": (0.45, 0.9), "decay": (0.0, 0.3),
+      "accent": (0.4, 0.9), "ampdecay": (0.16, 0.36), "overdrive": (0.25, 0.5)},
+     {"wave": [0, 0, 1], "muffler": [0, 0, 1]}),
+    # the output turned back onto the cutoff: the filter talks, croaks and chatters
+    ("Alien Chatter",
+     ["Alien", "Mutant", "Fractal", "Glitch", "Reptile", "Insect", "Plasma", "Quantum"], ["Talk", "Chatter", "Signal", "Swarm"],
+     {"cutoff": (0.25, 0.85), "resonance": (0.5, 1.0), "envmod": (0.3, 0.95), "decay": (0.1, 0.9), "accent": (0.4, 1.0),
       "filterfm": (0.3, 1.0), "tracking": (0.0, 0.8), "overdrive": (0.2, 0.75)},
      {"wave": [0, 1], "range": [0, 1], "muffler": [0, 1, 2], "hires": [0, 0, 1]}),
-    ("Soft & Long",
-     ["Misty", "Drifting", "Glass", "Slow", "Pale", "Floating", "Silk", "Distant"], ["Glide", "Swell", "Voice", "Tide"],
-     {"cutoff": (0.2, 0.7), "resonance": (0.2, 0.85), "envmod": (0.1, 0.7), "decay": (0.5, 1.0), "accent": (0.2, 0.8),
-      "softattack": (0.3, 1.0), "ampdecay": (0.5, 1.0), "slidetime": (0.2, 1.0), "accdecay": (0.3, 1.0)},
-     {"wave": [0, 1], "sweepspeed": [1, 2], "range": [0, 1]}),
 ]
 
 
@@ -80,18 +90,6 @@ def distance(a, b):
     return math.sqrt(total)
 
 
-def loudness_guess(p):
-    # a rough first setting of VOLUME; AcidumTest --levels sets it properly afterwards
-    v = 0.75
-    if p["overdrive"] > 0.5:
-        v -= 0.12
-    if p["hires"]:
-        v -= 0.05
-    if p["cutoff"] < 0.2:
-        v += 0.1
-    return min(max(v, 0.4), 0.95)
-
-
 def make_presets():
     presets = []
     seed = 1
@@ -109,7 +107,6 @@ def make_presets():
                 if switch in switches:
                     choices = switches[switch]
                     p[switch] = choices[int(halton(seed, PRIMES[len(KNOBS) + d]) * len(choices)) % len(choices)]
-            p["volume"] = round(loudness_guess(p), 3)
             if all(distance(p, q) >= MIN_DISTANCE for q in taken):
                 taken.append(p)
         for p, preset_name in zip(taken, names):
@@ -130,54 +127,55 @@ def write_bank(path, presets):
         f.write("\n".join(lines) + "\n")
 
 
-# ---- patterns: sixteen lines of the kind the instrument is played with, written here, copied from no record ----
-
-# scale degrees in semitones above C (0 ... 12), the notes a line may use
+# ---- patterns: sixteen lines in the manner of the style, written here, copied from no record ----
+# The scales the style leans on, in semitones above the root (0 ... 12).
 SCALES = {
-    "minor": [0, 2, 3, 5, 7, 8, 10, 12],
     "phrygian": [0, 1, 3, 5, 7, 8, 10, 12],
-    "pentatonic": [0, 3, 5, 7, 10, 12],
-    "harmonic": [0, 2, 3, 5, 7, 8, 11, 12],
+    "phrygian dominant": [0, 1, 4, 5, 7, 8, 10, 12],
+    "harmonic minor": [0, 2, 3, 5, 7, 8, 11, 12],
+    "minor": [0, 2, 3, 5, 7, 8, 10, 12],
 }
+# name, scale, length, rests, accents, slides, octave jumps, shape
 PATTERNS = [
-    ("Roller 16ths", "minor", 16, 0.0, 0.2, 0.15, 0.1),
-    ("Offbeat Root", "minor", 16, 0.45, 0.25, 0.1, 0.0),
-    ("Octave Jumper", "pentatonic", 16, 0.1, 0.3, 0.2, 0.5),
-    ("Phrygian Crawl", "phrygian", 16, 0.15, 0.25, 0.4, 0.15),
-    ("Squelch Talk", "minor", 16, 0.2, 0.45, 0.35, 0.25),
-    ("Slide Snake", "harmonic", 16, 0.1, 0.2, 0.6, 0.2),
-    ("Accent Ladder", "pentatonic", 16, 0.05, 0.6, 0.15, 0.3),
-    ("Sparse Signal", "minor", 16, 0.5, 0.35, 0.25, 0.3),
-    ("Triplet Feel 12", "minor", 12, 0.1, 0.3, 0.25, 0.2),
-    ("Seven Step", "phrygian", 14, 0.15, 0.3, 0.3, 0.3),
-    ("Low Gallop", "minor", 16, 0.25, 0.2, 0.1, 0.0),
-    ("High Chirps", "pentatonic", 16, 0.3, 0.4, 0.3, 0.7),
-    ("Tied Notes", "harmonic", 16, 0.2, 0.25, 0.2, 0.2),
-    ("Rising Line", "minor", 16, 0.1, 0.35, 0.45, 0.35),
-    ("Falling Line", "phrygian", 16, 0.1, 0.35, 0.45, 0.35),
-    ("Eight Bar Hook", "pentatonic", 8, 0.0, 0.4, 0.3, 0.3),
+    ("Root Gallop", "phrygian", 16, 0.0, 0.25, 0.1, 0.15, "root"),
+    ("Octave Dance", "phrygian", 16, 0.0, 0.3, 0.2, 0.5, "root"),
+    ("Snake Charmer", "phrygian dominant", 16, 0.05, 0.3, 0.45, 0.2, "wander"),
+    ("Rising Spiral", "phrygian dominant", 16, 0.0, 0.35, 0.4, 0.3, "rise"),
+    ("Falling Spiral", "harmonic minor", 16, 0.0, 0.35, 0.4, 0.3, "fall"),
+    ("Offbeat Answer", "phrygian", 16, 0.4, 0.4, 0.15, 0.3, "root"),
+    ("Slide Serpent", "harmonic minor", 16, 0.05, 0.25, 0.65, 0.2, "wander"),
+    ("Accent Storm", "phrygian", 16, 0.0, 0.6, 0.2, 0.3, "wander"),
+    ("Morning Roll", "minor", 16, 0.0, 0.2, 0.1, 0.0, "root"),
+    ("Tied Mantra", "phrygian dominant", 16, 0.1, 0.3, 0.3, 0.2, "ties"),
+    ("Triplet Dance 12", "phrygian", 12, 0.0, 0.3, 0.3, 0.3, "wander"),
+    ("Seven Step Raga", "phrygian dominant", 14, 0.1, 0.3, 0.35, 0.3, "wander"),
+    ("High Chirps", "harmonic minor", 16, 0.25, 0.45, 0.3, 0.7, "wander"),
+    ("Low Thunder", "minor", 16, 0.15, 0.3, 0.2, 0.0, "root"),
+    ("Question Answer", "phrygian dominant", 16, 0.1, 0.4, 0.4, 0.4, "rise"),
+    ("Eight Step Hook", "phrygian", 8, 0.0, 0.4, 0.3, 0.3, "wander"),
 ]
 
 
-def make_pattern(index, scale_name, length, rests, accents, slides, octaves):
+def make_pattern(index, scale_name, rests, accents, slides, octaves, shape):
     scale = SCALES[scale_name]
     steps = []
     for i in range(16):
         r = [halton(index * 97 + i + 11, b) for b in (2, 3, 5, 7, 11)]
         rest = r[0] < rests and i % 4 != 0
-        tie = (not rest) and index == 12 and i % 4 == 1
-        # the line leans on the root on the strong steps and wanders between them
-        if i % 4 == 0 and r[1] < 0.6:
-            note = 0
-        elif index == 13:
-            note = scale[min(len(scale) - 1, (i * len(scale)) // 16)]
-        elif index == 14:
-            note = scale[max(0, len(scale) - 1 - (i * len(scale)) // 16)]
+        tie = (not rest) and shape == "ties" and i % 4 == 1
+        if shape == "rise":
+            note = scale[min(len(scale) - 1, (i * len(scale)) // 16)] if i % 2 else 0
+        elif shape == "fall":
+            note = scale[max(0, len(scale) - 1 - (i * len(scale)) // 16)] if i % 2 else 0
+        elif shape == "root":
+            # the root hammered, a neighbour now and then
+            note = 0 if r[1] < 0.7 else scale[1 + int(r[2] * 3) % 3]
         else:
-            note = scale[int(r[1] * len(scale)) % len(scale)]
+            # the line leans on the root on the strong steps and wanders between them
+            note = 0 if (i % 4 == 0 and r[1] < 0.6) else scale[int(r[1] * len(scale)) % len(scale)]
         octave = 0
         if r[4] < octaves:
-            octave = 1 if r[3] < 0.6 else -1
+            octave = 1 if r[3] < 0.65 else -1
         steps.append({
             "gate": "rest" if rest else ("tie" if tie else "note"),
             "note": note,
@@ -190,9 +188,9 @@ def make_pattern(index, scale_name, length, rests, accents, slides, octaves):
 
 def write_patterns(folder):
     os.makedirs(folder, exist_ok=True)
-    for index, (name, scale, length, rests, accents, slides, octaves) in enumerate(PATTERNS):
+    for index, (name, scale, length, rests, accents, slides, octaves, shape) in enumerate(PATTERNS):
         lines = ['<?xml version="1.0" encoding="UTF-8"?>', "<Pattern name=%s length=\"%d\">" % (quoteattr(name), length)]
-        for s in make_pattern(index, scale, length, rests, accents, slides, octaves):
+        for s in make_pattern(index, scale, rests, accents, slides, octaves, shape):
             lines.append('  <s gate="%s" note="%d" octave="%d" accent="%d" slide="%d"/>'
                          % (s["gate"], s["note"], s["octave"], s["accent"], s["slide"]))
         lines.append("</Pattern>")

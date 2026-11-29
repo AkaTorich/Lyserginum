@@ -1,5 +1,6 @@
 #include "plugin_processor.h"
 
+#include "engine/calibration.h"
 #include "ui/plugin_editor.h"
 
 namespace acidum
@@ -22,9 +23,18 @@ namespace acidum
 
     void AcidumProcessor::prepareToPlay (double sampleRate, int)
     {
-        engine.prepare (sampleRate);
-        engine.setSettings (reader.settings());
+        prepareEngine();
         player.prepare (sampleRate);
+    }
+
+    void AcidumProcessor::prepareEngine()
+    {
+        preparedPrecision = precision.load();
+        const double rate = juce::jmax (8000.0, getSampleRate());
+        // PRECISION HIGH: the fast part at line::kFineRate; normal: as calibration.h says
+        const int fine = juce::jmax (1, juce::roundToInt (line::kFineRate / rate));
+        engine.prepare (rate, preparedPrecision > 0 ? fine : 0);
+        engine.setSettings (reader.settings());
     }
 
     void AcidumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -33,6 +43,8 @@ namespace acidum
         const int numSamples = buffer.getNumSamples();
         if (numSamples <= 0 || buffer.getNumChannels() <= 0)
             return;
+        if (precision.load (std::memory_order_relaxed) != preparedPrecision)
+            prepareEngine();                            // PRECISION was changed in the menu: the model starts anew
 
         Player::Clock clock;
         clock.internal = reader.get (kSync) > 0.5f;
@@ -162,6 +174,7 @@ namespace acidum
         xml->setAttribute ("presetName", presetName);
         xml->setAttribute ("presetIndex", presetIndex);
         xml->setAttribute ("patternIndex", patternIndex);
+        xml->setAttribute ("precision", precision.load());
         xml->addChildElement (stepPattern.toXml (patternName).release());
         xml->addChildElement (sequencer.toXml().release());
         copyXmlToBinary (*xml, destination);
@@ -175,6 +188,7 @@ namespace acidum
         presetName = xml->getStringAttribute ("presetName", presetName);
         presetIndex = xml->getIntAttribute ("presetIndex", -1);
         patternIndex = xml->getIntAttribute ("patternIndex", -1);
+        precision.store (juce::jlimit (0, 1, xml->getIntAttribute ("precision", 0)));
         if (auto* patternXml = xml->getChildByName (Pattern::kXmlTag))
         {
             patternName = stepPattern.fromXml (*patternXml);

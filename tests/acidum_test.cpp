@@ -5,6 +5,10 @@
 //   AcidumTest --render <folder>   writes the factory patterns as WAV files, to listen to
 //   AcidumTest --compare <wav>     sets the model beside a recording of the real instrument (compare.cpp)
 //   AcidumTest --skin-template <folder>   writes the built-in look as a skin folder, as Export Skin does
+//   AcidumTest --window [seconds]  the load with the window open and the sound in real time: ten presets, each
+//                                  played for that long (15 s), then the step sequencer (window_load.cpp).
+//                                  With "awake" after it the sound's thread does not sleep between blocks: what
+//                                  the same work costs when the processor is not let to slow down
 #include "plugin/plugin_processor.h"
 #include "ui/plugin_editor.h"
 
@@ -16,6 +20,7 @@
 using namespace acidum;
 
 int compareWithRecording (const juce::File& file);      // compare.cpp
+int windowLoad (double seconds, bool awake);            // window_load.cpp
 
 namespace
 {
@@ -490,6 +495,71 @@ namespace
         }
     }
 
+    // ---- how finely the model has to be stepped ----
+
+    // A line of sixteenths at 140 with accents and slides, with the fast part stepped `oversampling` times a sample
+    std::vector<float> playLine (const Settings& settings, int oversampling, double seconds)
+    {
+        Engine engine;
+        engine.prepare (kRate, oversampling);
+        engine.setSettings (settings);
+        const int stepLength = (int) (kRate * 60.0 / 140.0 / 4.0), gateLength = stepLength * 7 / 12;
+        std::vector<LineEvent> events;
+        const int total = (int) (seconds * kRate);
+        for (int step = 0; step * stepLength < total; ++step)
+        {
+            const int at = step * stepLength;
+            events.push_back (line (at, LineEvent::kSlide, (step - 1) % 4 == 1 ? 1.0 : 0.0));
+            events.push_back (line (at, LineEvent::kAccent, step % 3 == 0 ? 1.0 : 0.0));
+            events.push_back (line (at, LineEvent::kPitch, 2.0 + ((step * 5) % 13) / 12.0));
+            events.push_back (line (at, LineEvent::kGate, 1.0));
+            if (step % 4 != 1)
+                events.push_back (line (at + gateLength, LineEvent::kGate, 0.0));
+        }
+        std::vector<float> out ((size_t) total);
+        engine.render (out.data(), total, events.data(), (int) events.size());
+        return out;
+    }
+
+    // The same line stepped 8, 4, 2 times and once a sample: how far each is from the finest, against the line's level
+    void quality()
+    {
+        Settings plain, hard;
+        hard.resonance = 1.0;
+        hard.cutoff = 0.8;
+        hard.envMod = 1.0;
+        hard.accent = 1.0;
+        Settings square = hard;
+        square.square = true;
+        square.overdrive = 0.6;
+        const Settings* cases[3] = { &plain, &hard, &square };
+        const char* const names[3] = { "plain settings", "full resonance and sweep", "square, overdrive, full resonance" };
+        for (int c = 0; c < 3; ++c)
+        {
+            const auto reference = playLine (*cases[c], 8, 4.0);
+            std::printf ("%s: against 8 steps a sample:", names[c]);
+            for (int os : { 4, 2, 1 })
+            {
+                const auto trial = playLine (*cases[c], os, 4.0);
+                // each rate has its own delay through its down-sampling filter: the best of a few shifts is taken
+                double best = 1e9;
+                for (int shift = -10; shift <= 10; ++shift)
+                {
+                    double difference = 0.0, level = 0.0;
+                    for (size_t i = 4800; i + 4800 < reference.size(); ++i)
+                    {
+                        const double d = (double) trial[(size_t) ((long) i + shift)] - reference[i];
+                        difference += d * d;
+                        level += (double) reference[i] * reference[i];
+                    }
+                    best = std::min (best, 10.0 * std::log10 (difference / level + 1e-20));
+                }
+                std::printf ("  %d steps %+.1f dB;", os, best);
+            }
+            std::printf ("\n");
+        }
+    }
+
     // ---- raw measurements of the model: what the knobs do, in hertz and decibels ----
 
     void probe()
@@ -792,7 +862,8 @@ namespace
         {
             auto& preset = presets[i];
             const double gain = taper (preset.values[kVolume]) * (loud[i] > 1e-6 ? target / loud[i] : 1.0);
-            preset.values[kVolume] = (float) juce::jlimit (0.2, 1.0, untaper (juce::jlimit (0.02, 1.0, gain)));
+            // never past 8: above it an accented note meets the mixer's end stop, as on the instrument
+            preset.values[kVolume] = (float) juce::jlimit (0.2, 0.8, untaper (juce::jlimit (0.02, 1.0, gain)));
             auto fresh = presetToXml (preset);
             xml->replaceChildElement (elements[i], fresh.release());
         }
@@ -842,6 +913,13 @@ int main (int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI gui;
     const juce::StringArray args (argv + 1, argc - 1);
 
+    if (args.size() >= 1 && args[0] == "--window")
+        return windowLoad (args.size() >= 2 && args[1] != "awake" ? args[1].getDoubleValue() : 15.0, args.contains ("awake"));
+    if (args.contains ("--quality"))
+    {
+        quality();
+        return 0;
+    }
     if (args.contains ("--probe"))
     {
         probe();

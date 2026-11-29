@@ -42,8 +42,18 @@ namespace acidum::line
 {
     // The mixer's output volts that make digital full scale. The mixer itself (voice.cpp) rests at about 4 V and
     // can fall those 4 V and rise nearly 8: an accented note at a high VOLUME is cut on one side first, as on the
-    // instrument. A plain note is under a volt, so full scale is put at 3 V; what passes it is rounded off.
-    constexpr double kFullScaleVolts = 3.0;
+    // instrument. Full scale is put at those 4 V, so that nothing is cut before the mixer itself cuts it; the
+    // rise beyond is rounded off at full scale.
+    constexpr double kFullScaleVolts = 4.0;
+
+    // How finely the model is stepped. The fast part (oscillator, filter, VCA) at about kFastRate, the slow part
+    // (envelopes, accent, cutoff control) at about kSlowRate; a whole number of steps to a sample either way.
+    // PRECISION HIGH in the display's menu steps the fast part at kFineRate instead: the same circuit, twice the
+    // work. Against a run eight times as fine as the sound's rate, a plain line is 33 dB down at kFastRate and
+    // 47 dB down at kFineRate (AcidumTest --quality).
+    constexpr double kFastRate = 96000.0;
+    constexpr double kFineRate = 192000.0;
+    constexpr double kSlowRate = 24000.0;
 }
 
 namespace acidum::mod

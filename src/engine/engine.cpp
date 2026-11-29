@@ -14,10 +14,10 @@ namespace acidum
             &Settings::ampDecay, &Settings::slideTime, &Settings::tracking, &Settings::filterFm };
     }
 
-    void Engine::prepare (double sampleRate)
+    void Engine::prepare (double sampleRate, int oversampling)
     {
         glideStep_ = 1.0 - std::exp (-kChunk / (kGlideSeconds * sampleRate));
-        voice_.prepare (sampleRate);
+        voice_.prepare (sampleRate, oversampling);
         first_ = true;
     }
 
