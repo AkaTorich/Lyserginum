@@ -6,55 +6,55 @@
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.3500"/>
-    <p id="volume" v="0.7389"/>
+    <p id="volume" v="0.7332"/>
   </Preset>
   <Preset name="Round Bass Dark" category="Bass">
     <p id="cutoff" v="0.2300"/>
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.3500"/>
-    <p id="volume" v="0.7496"/>
+    <p id="volume" v="0.7410"/>
   </Preset>
   <Preset name="Round Bass Bright" category="Bass">
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.3500"/>
-    <p id="volume" v="0.7289"/>
+    <p id="volume" v="0.7258"/>
   </Preset>
   <Preset name="Round Bass Short" category="Bass">
     <p id="cutoff" v="0.3500"/>
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.1500"/>
-    <p id="volume" v="0.7414"/>
+    <p id="volume" v="0.7351"/>
   </Preset>
   <Preset name="Round Bass Long" category="Bass">
     <p id="cutoff" v="0.3500"/>
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.6000"/>
-    <p id="volume" v="0.7346"/>
+    <p id="volume" v="0.7300"/>
   </Preset>
   <Preset name="Round Bass Soft" category="Bass">
     <p id="cutoff" v="0.3500"/>
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.1700"/>
     <p id="decay" v="0.3500"/>
-    <p id="volume" v="0.7422"/>
+    <p id="volume" v="0.7356"/>
   </Preset>
   <Preset name="Round Bass Wet" category="Bass">
     <p id="cutoff" v="0.3500"/>
     <p id="resonance" v="0.3700"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.3500"/>
-    <p id="volume" v="0.7662"/>
+    <p id="volume" v="0.7609"/>
   </Preset>
   <Preset name="Round Bass Square" category="Bass">
     <p id="cutoff" v="0.3500"/>
     <p id="resonance" v="0.2500"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.3500"/>
-    <p id="volume" v="0.7548"/>
+    <p id="volume" v="0.7483"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Picked Bass" category="Bass">
@@ -63,7 +63,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7409"/>
+    <p id="volume" v="0.7385"/>
   </Preset>
   <Preset name="Picked Bass Dark" category="Bass">
     <p id="cutoff" v="0.1800"/>
@@ -71,7 +71,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7492"/>
+    <p id="volume" v="0.7443"/>
   </Preset>
   <Preset name="Picked Bass Bright" category="Bass">
     <p id="cutoff" v="0.4500"/>
@@ -79,7 +79,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7333"/>
+    <p id="volume" v="0.7332"/>
   </Preset>
   <Preset name="Picked Bass Long" category="Bass">
     <p id="cutoff" v="0.3000"/>
@@ -87,7 +87,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7377"/>
+    <p id="volume" v="0.7362"/>
   </Preset>
   <Preset name="Picked Bass Sharp" category="Bass">
     <p id="cutoff" v="0.3000"/>
@@ -95,7 +95,7 @@
     <p id="envmod" v="0.7300"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7270"/>
+    <p id="volume" v="0.7289"/>
   </Preset>
   <Preset name="Picked Bass Dry" category="Bass">
     <p id="cutoff" v="0.3000"/>
@@ -103,7 +103,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.6851"/>
+    <p id="volume" v="0.6788"/>
   </Preset>
   <Preset name="Picked Bass Hard" category="Bass">
     <p id="cutoff" v="0.3000"/>
@@ -111,7 +111,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8500"/>
-    <p id="volume" v="0.6850"/>
+    <p id="volume" v="0.6858"/>
   </Preset>
   <Preset name="Picked Bass Square" category="Bass">
     <p id="cutoff" v="0.3000"/>
@@ -119,7 +119,7 @@
     <p id="envmod" v="0.5500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7612"/>
+    <p id="volume" v="0.7579"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass" category="Bass">
@@ -127,7 +127,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.4000"/>
-    <p id="volume" v="0.7331"/>
+    <p id="volume" v="0.7269"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Dark" category="Bass">
@@ -135,7 +135,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.4000"/>
-    <p id="volume" v="0.7425"/>
+    <p id="volume" v="0.7338"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Bright" category="Bass">
@@ -143,7 +143,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.4000"/>
-    <p id="volume" v="0.7082"/>
+    <p id="volume" v="0.7079"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Short" category="Bass">
@@ -151,7 +151,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.2000"/>
-    <p id="volume" v="0.7351"/>
+    <p id="volume" v="0.7285"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Long" category="Bass">
@@ -159,7 +159,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.6500"/>
-    <p id="volume" v="0.7288"/>
+    <p id="volume" v="0.7237"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Sharp" category="Bass">
@@ -167,7 +167,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.4800"/>
     <p id="decay" v="0.4000"/>
-    <p id="volume" v="0.7301"/>
+    <p id="volume" v="0.7248"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Wet" category="Bass">
@@ -175,7 +175,7 @@
     <p id="resonance" v="0.3200"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.4000"/>
-    <p id="volume" v="0.7736"/>
+    <p id="volume" v="0.7677"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Tube Bass Low" category="Bass">
@@ -184,7 +184,7 @@
     <p id="resonance" v="0.2000"/>
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.4000"/>
-    <p id="volume" v="0.7614"/>
+    <p id="volume" v="0.7537"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass" category="Bass">
@@ -192,7 +192,7 @@
     <p id="resonance" v="0.1000"/>
     <p id="envmod" v="0.2500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7253"/>
+    <p id="volume" v="0.7101"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Bright" category="Bass">
@@ -200,7 +200,7 @@
     <p id="resonance" v="0.1000"/>
     <p id="envmod" v="0.2500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7066"/>
+    <p id="volume" v="0.6949"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Short" category="Bass">
@@ -209,7 +209,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7280"/>
+    <p id="volume" v="0.7123"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Long" category="Bass">
@@ -218,7 +218,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.7500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7180"/>
+    <p id="volume" v="0.7043"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Sharp" category="Bass">
@@ -226,7 +226,7 @@
     <p id="resonance" v="0.1000"/>
     <p id="envmod" v="0.4300"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7198"/>
+    <p id="volume" v="0.7058"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Wet" category="Bass">
@@ -234,7 +234,7 @@
     <p id="resonance" v="0.2200"/>
     <p id="envmod" v="0.2500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7801"/>
+    <p id="volume" v="0.7654"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Hard" category="Bass">
@@ -242,7 +242,7 @@
     <p id="resonance" v="0.1000"/>
     <p id="envmod" v="0.2500"/>
     <p id="accent" v="0.6500"/>
-    <p id="volume" v="0.6747"/>
+    <p id="volume" v="0.6634"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Sub Bass Saw" category="Bass">
@@ -250,7 +250,7 @@
     <p id="resonance" v="0.1000"/>
     <p id="envmod" v="0.2500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7228"/>
+    <p id="volume" v="0.7085"/>
   </Preset>
   <Preset name="Classic Acid" category="Acid Saw">
     <p id="cutoff" v="0.3500"/>
@@ -258,7 +258,7 @@
     <p id="envmod" v="0.6500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7452"/>
+    <p id="volume" v="0.7493"/>
   </Preset>
   <Preset name="Classic Acid Dark" category="Acid Saw">
     <p id="cutoff" v="0.2300"/>
@@ -266,14 +266,14 @@
     <p id="envmod" v="0.6500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7452"/>
+    <p id="volume" v="0.7477"/>
   </Preset>
   <Preset name="Classic Acid Bright" category="Acid Saw">
     <p id="resonance" v="0.8000"/>
     <p id="envmod" v="0.6500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7457"/>
+    <p id="volume" v="0.7512"/>
   </Preset>
   <Preset name="Classic Acid Short" category="Acid Saw">
     <p id="cutoff" v="0.3500"/>
@@ -281,7 +281,7 @@
     <p id="envmod" v="0.6500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7456"/>
+    <p id="volume" v="0.7492"/>
   </Preset>
   <Preset name="Classic Acid Long" category="Acid Saw">
     <p id="cutoff" v="0.3500"/>
@@ -289,7 +289,7 @@
     <p id="envmod" v="0.6500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7448"/>
+    <p id="volume" v="0.7497"/>
   </Preset>
   <Preset name="Classic Acid Soft" category="Acid Saw">
     <p id="cutoff" v="0.3500"/>
@@ -297,7 +297,7 @@
     <p id="envmod" v="0.4700"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7444"/>
+    <p id="volume" v="0.7448"/>
   </Preset>
   <Preset name="Classic Acid Sharp" category="Acid Saw">
     <p id="cutoff" v="0.3500"/>
@@ -305,7 +305,7 @@
     <p id="envmod" v="0.8300"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7479"/>
+    <p id="volume" v="0.7549"/>
   </Preset>
   <Preset name="Classic Acid Wet" category="Acid Saw">
     <p id="cutoff" v="0.3500"/>
@@ -313,14 +313,14 @@
     <p id="envmod" v="0.6500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7422"/>
+    <p id="volume" v="0.7428"/>
   </Preset>
   <Preset name="Biting Acid" category="Acid Saw">
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7278"/>
+    <p id="volume" v="0.7339"/>
   </Preset>
   <Preset name="Biting Acid Dark" category="Acid Saw">
     <p id="cutoff" v="0.3800"/>
@@ -328,7 +328,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7264"/>
+    <p id="volume" v="0.7314"/>
   </Preset>
   <Preset name="Biting Acid Bright" category="Acid Saw">
     <p id="cutoff" v="0.6500"/>
@@ -336,42 +336,42 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7393"/>
+    <p id="volume" v="0.7501"/>
   </Preset>
   <Preset name="Biting Acid Short" category="Acid Saw">
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7277"/>
+    <p id="volume" v="0.7327"/>
   </Preset>
   <Preset name="Biting Acid Long" category="Acid Saw">
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7282"/>
+    <p id="volume" v="0.7347"/>
   </Preset>
   <Preset name="Biting Acid Soft" category="Acid Saw">
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.5700"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7224"/>
+    <p id="volume" v="0.7254"/>
   </Preset>
   <Preset name="Biting Acid Dry" category="Acid Saw">
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7174"/>
+    <p id="volume" v="0.7252"/>
   </Preset>
   <Preset name="Biting Acid Mild" category="Acid Saw">
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7874"/>
+    <p id="volume" v="0.7871"/>
   </Preset>
   <Preset name="Slow Acid" category="Acid Saw">
     <p id="cutoff" v="0.3000"/>
@@ -379,7 +379,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7670"/>
+    <p id="volume" v="0.7697"/>
   </Preset>
   <Preset name="Slow Acid Dark" category="Acid Saw">
     <p id="cutoff" v="0.1800"/>
@@ -387,7 +387,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7664"/>
+    <p id="volume" v="0.7675"/>
   </Preset>
   <Preset name="Slow Acid Bright" category="Acid Saw">
     <p id="cutoff" v="0.4500"/>
@@ -395,14 +395,14 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7682"/>
+    <p id="volume" v="0.7724"/>
   </Preset>
   <Preset name="Slow Acid Short" category="Acid Saw">
     <p id="cutoff" v="0.3000"/>
     <p id="resonance" v="0.8500"/>
     <p id="envmod" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7669"/>
+    <p id="volume" v="0.7685"/>
   </Preset>
   <Preset name="Slow Acid Long" category="Acid Saw">
     <p id="cutoff" v="0.3000"/>
@@ -410,7 +410,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.9500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7671"/>
+    <p id="volume" v="0.7700"/>
   </Preset>
   <Preset name="Slow Acid Soft" category="Acid Saw">
     <p id="cutoff" v="0.3000"/>
@@ -418,7 +418,7 @@
     <p id="envmod" v="0.5200"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7641"/>
+    <p id="volume" v="0.7615"/>
   </Preset>
   <Preset name="Slow Acid Sharp" category="Acid Saw">
     <p id="cutoff" v="0.3000"/>
@@ -426,7 +426,7 @@
     <p id="envmod" v="0.8800"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7726"/>
+    <p id="volume" v="0.7783"/>
   </Preset>
   <Preset name="Slow Acid Hard" category="Acid Saw">
     <p id="cutoff" v="0.3000"/>
@@ -434,28 +434,28 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.9500"/>
-    <p id="volume" v="0.7139"/>
+    <p id="volume" v="0.7204"/>
   </Preset>
   <Preset name="Open Acid" category="Acid Saw">
     <p id="cutoff" v="0.7000"/>
     <p id="resonance" v="0.7500"/>
     <p id="envmod" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7647"/>
+    <p id="volume" v="0.7741"/>
   </Preset>
   <Preset name="Open Acid Dark" category="Acid Saw">
     <p id="cutoff" v="0.5800"/>
     <p id="resonance" v="0.7500"/>
     <p id="envmod" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7624"/>
+    <p id="volume" v="0.7687"/>
   </Preset>
   <Preset name="Open Acid Bright" category="Acid Saw">
     <p id="cutoff" v="0.8500"/>
     <p id="resonance" v="0.7500"/>
     <p id="envmod" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7673"/>
+    <p id="volume" v="0.7782"/>
   </Preset>
   <Preset name="Open Acid Short" category="Acid Saw">
     <p id="cutoff" v="0.7000"/>
@@ -463,7 +463,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7648"/>
+    <p id="volume" v="0.7740"/>
   </Preset>
   <Preset name="Open Acid Long" category="Acid Saw">
     <p id="cutoff" v="0.7000"/>
@@ -471,28 +471,28 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.7500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7645"/>
+    <p id="volume" v="0.7741"/>
   </Preset>
   <Preset name="Open Acid Soft" category="Acid Saw">
     <p id="cutoff" v="0.7000"/>
     <p id="resonance" v="0.7500"/>
     <p id="envmod" v="0.2700"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7645"/>
+    <p id="volume" v="0.7736"/>
   </Preset>
   <Preset name="Open Acid Dry" category="Acid Saw">
     <p id="cutoff" v="0.7000"/>
     <p id="resonance" v="0.5500"/>
     <p id="envmod" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7339"/>
+    <p id="volume" v="0.7435"/>
   </Preset>
   <Preset name="Open Acid Wet" category="Acid Saw">
     <p id="cutoff" v="0.7000"/>
     <p id="resonance" v="0.8700"/>
     <p id="envmod" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7745"/>
+    <p id="volume" v="0.7823"/>
   </Preset>
   <Preset name="Rubber Acid" category="Acid Square">
     <p id="cutoff" v="0.3000"/>
@@ -500,7 +500,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7753"/>
+    <p id="volume" v="0.7757"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Dark" category="Acid Square">
@@ -509,7 +509,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7756"/>
+    <p id="volume" v="0.7743"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Bright" category="Acid Square">
@@ -518,7 +518,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7759"/>
+    <p id="volume" v="0.7781"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Short" category="Acid Square">
@@ -527,7 +527,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7759"/>
+    <p id="volume" v="0.7756"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Long" category="Acid Square">
@@ -536,7 +536,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.5500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7750"/>
+    <p id="volume" v="0.7762"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Soft" category="Acid Square">
@@ -545,7 +545,7 @@
     <p id="envmod" v="0.4200"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7746"/>
+    <p id="volume" v="0.7721"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Sharp" category="Acid Square">
@@ -554,7 +554,7 @@
     <p id="envmod" v="0.7800"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7794"/>
+    <p id="volume" v="0.7830"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rubber Acid Wet" category="Acid Square">
@@ -563,7 +563,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7716"/>
+    <p id="volume" v="0.7674"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid" category="Acid Square">
@@ -571,7 +571,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7946"/>
+    <p id="volume" v="0.7863"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid Dark" category="Acid Square">
@@ -579,7 +579,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7958"/>
+    <p id="volume" v="0.7854"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid Bright" category="Acid Square">
@@ -595,7 +595,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7948"/>
+    <p id="volume" v="0.7861"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid Long" category="Acid Square">
@@ -603,7 +603,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7951"/>
+    <p id="volume" v="0.7879"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid Soft" category="Acid Square">
@@ -612,7 +612,7 @@
     <p id="envmod" v="0.3200"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7939"/>
+    <p id="volume" v="0.7842"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid Sharp" category="Acid Square">
@@ -621,7 +621,7 @@
     <p id="envmod" v="0.6800"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7995"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Hollow Acid Dry" category="Acid Square">
@@ -629,7 +629,7 @@
     <p id="resonance" v="0.7000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7912"/>
+    <p id="volume" v="0.7892"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Nasal Acid" category="Acid Square">
@@ -638,7 +638,7 @@
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7945"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Nasal Acid Dark" category="Acid Square">
@@ -647,7 +647,7 @@
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7875"/>
+    <p id="volume" v="0.7770"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Nasal Acid Bright" category="Acid Square">
@@ -665,7 +665,7 @@
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.4000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7987"/>
+    <p id="volume" v="0.7940"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Nasal Acid Long" category="Acid Square">
@@ -674,7 +674,7 @@
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.8500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7951"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Nasal Acid Sharp" category="Acid Square">
@@ -692,7 +692,7 @@
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7968"/>
+    <p id="volume" v="0.8000"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Nasal Acid Hard" category="Acid Square">
@@ -701,7 +701,7 @@
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.9500"/>
-    <p id="volume" v="0.7452"/>
+    <p id="volume" v="0.7476"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid" category="Acid Square">
@@ -710,7 +710,7 @@
     <p id="envmod" v="0.8500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7597"/>
+    <p id="volume" v="0.7648"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Dark" category="Acid Square">
@@ -719,7 +719,7 @@
     <p id="envmod" v="0.8500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7579"/>
+    <p id="volume" v="0.7621"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Bright" category="Acid Square">
@@ -728,7 +728,7 @@
     <p id="envmod" v="0.8500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7619"/>
+    <p id="volume" v="0.7684"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Short" category="Acid Square">
@@ -737,7 +737,7 @@
     <p id="envmod" v="0.8500"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7595"/>
+    <p id="volume" v="0.7638"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Long" category="Acid Square">
@@ -746,7 +746,7 @@
     <p id="envmod" v="0.8500"/>
     <p id="decay" v="0.4000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7604"/>
+    <p id="volume" v="0.7661"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Soft" category="Acid Square">
@@ -755,7 +755,7 @@
     <p id="envmod" v="0.6700"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7535"/>
+    <p id="volume" v="0.7563"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Dry" category="Acid Square">
@@ -764,7 +764,7 @@
     <p id="envmod" v="0.8500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7382"/>
+    <p id="volume" v="0.7458"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Barking Acid Mild" category="Acid Square">
@@ -782,7 +782,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7532"/>
+    <p id="volume" v="0.7376"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Bright" category="Squelch">
@@ -791,7 +791,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7547"/>
+    <p id="volume" v="0.7425"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Long" category="Squelch">
@@ -800,7 +800,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7523"/>
+    <p id="volume" v="0.7367"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Soft" category="Squelch">
@@ -809,7 +809,7 @@
     <p id="envmod" v="0.5200"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7573"/>
+    <p id="volume" v="0.7406"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Sharp" category="Squelch">
@@ -818,7 +818,7 @@
     <p id="envmod" v="0.8800"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7623"/>
+    <p id="volume" v="0.7436"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Dry" category="Squelch">
@@ -827,7 +827,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7779"/>
+    <p id="volume" v="0.7772"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Hard" category="Squelch">
@@ -836,7 +836,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7034"/>
+    <p id="volume" v="0.6951"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Bubble Saw" category="Squelch">
@@ -845,7 +845,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7234"/>
+    <p id="volume" v="0.7122"/>
   </Preset>
   <Preset name="Chirp" category="Squelch">
     <p id="cutoff" v="0.2000"/>
@@ -853,7 +853,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7094"/>
+    <p id="volume" v="0.7052"/>
   </Preset>
   <Preset name="Chirp Dark" category="Squelch">
     <p id="cutoff" v="0.0800"/>
@@ -861,7 +861,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7077"/>
+    <p id="volume" v="0.7019"/>
   </Preset>
   <Preset name="Chirp Bright" category="Squelch">
     <p id="cutoff" v="0.3500"/>
@@ -869,7 +869,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7107"/>
+    <p id="volume" v="0.7078"/>
   </Preset>
   <Preset name="Chirp Long" category="Squelch">
     <p id="cutoff" v="0.2000"/>
@@ -877,7 +877,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7088"/>
+    <p id="volume" v="0.7064"/>
   </Preset>
   <Preset name="Chirp Soft" category="Squelch">
     <p id="cutoff" v="0.2000"/>
@@ -885,7 +885,7 @@
     <p id="envmod" v="0.7200"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7033"/>
+    <p id="volume" v="0.6957"/>
   </Preset>
   <Preset name="Chirp Dry" category="Squelch">
     <p id="cutoff" v="0.2000"/>
@@ -893,7 +893,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7276"/>
+    <p id="volume" v="0.7337"/>
   </Preset>
   <Preset name="Chirp Mild" category="Squelch">
     <p id="cutoff" v="0.2000"/>
@@ -901,7 +901,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7672"/>
+    <p id="volume" v="0.7563"/>
   </Preset>
   <Preset name="Chirp Square" category="Squelch">
     <p id="cutoff" v="0.2000"/>
@@ -909,7 +909,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7386"/>
+    <p id="volume" v="0.7358"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wow" category="Squelch">
@@ -918,7 +918,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6774"/>
+    <p id="volume" v="0.6677"/>
   </Preset>
   <Preset name="Wow Dark" category="Squelch">
     <p id="cutoff" v="0.2300"/>
@@ -926,14 +926,14 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6782"/>
+    <p id="volume" v="0.6680"/>
   </Preset>
   <Preset name="Wow Bright" category="Squelch">
     <p id="resonance" v="1.0000"/>
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6779"/>
+    <p id="volume" v="0.6712"/>
   </Preset>
   <Preset name="Wow Short" category="Squelch">
     <p id="cutoff" v="0.3500"/>
@@ -941,7 +941,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6782"/>
+    <p id="volume" v="0.6691"/>
   </Preset>
   <Preset name="Wow Long" category="Squelch">
     <p id="cutoff" v="0.3500"/>
@@ -949,7 +949,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.5500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6779"/>
+    <p id="volume" v="0.6697"/>
   </Preset>
   <Preset name="Wow Sharp" category="Squelch">
     <p id="cutoff" v="0.3500"/>
@@ -957,7 +957,7 @@
     <p id="envmod" v="0.4300"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6774"/>
+    <p id="volume" v="0.6691"/>
   </Preset>
   <Preset name="Wow Mild" category="Squelch">
     <p id="cutoff" v="0.3500"/>
@@ -965,7 +965,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7440"/>
+    <p id="volume" v="0.7296"/>
   </Preset>
   <Preset name="Wow Square" category="Squelch">
     <p id="cutoff" v="0.3500"/>
@@ -973,7 +973,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7028"/>
+    <p id="volume" v="0.6926"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip" category="Squelch">
@@ -982,7 +982,7 @@
     <p id="envmod" v="1.0000"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7894"/>
+    <p id="volume" v="0.7776"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip Bright" category="Squelch">
@@ -991,7 +991,7 @@
     <p id="envmod" v="1.0000"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7920"/>
+    <p id="volume" v="0.7833"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip Short" category="Squelch">
@@ -1000,7 +1000,7 @@
     <p id="envmod" v="1.0000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7885"/>
+    <p id="volume" v="0.7752"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip Long" category="Squelch">
@@ -1009,7 +1009,7 @@
     <p id="envmod" v="1.0000"/>
     <p id="decay" v="0.4000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7925"/>
+    <p id="volume" v="0.7790"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip Soft" category="Squelch">
@@ -1018,7 +1018,7 @@
     <p id="envmod" v="0.8200"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7814"/>
+    <p id="volume" v="0.7681"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip Dry" category="Squelch">
@@ -1036,7 +1036,7 @@
     <p id="envmod" v="1.0000"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9500"/>
-    <p id="volume" v="0.7334"/>
+    <p id="volume" v="0.7283"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Drip Saw" category="Squelch">
@@ -1045,7 +1045,7 @@
     <p id="envmod" v="1.0000"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7508"/>
+    <p id="volume" v="0.7449"/>
   </Preset>
   <Preset name="Scream" category="Scream">
     <p id="cutoff" v="0.6500"/>
@@ -1053,7 +1053,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7050"/>
+    <p id="volume" v="0.7116"/>
   </Preset>
   <Preset name="Scream Dark" category="Scream">
     <p id="cutoff" v="0.5300"/>
@@ -1061,7 +1061,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6935"/>
+    <p id="volume" v="0.6955"/>
   </Preset>
   <Preset name="Scream Bright" category="Scream">
     <p id="cutoff" v="0.8000"/>
@@ -1069,7 +1069,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7145"/>
+    <p id="volume" v="0.7235"/>
   </Preset>
   <Preset name="Scream Short" category="Scream">
     <p id="cutoff" v="0.6500"/>
@@ -1077,7 +1077,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.4000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7037"/>
+    <p id="volume" v="0.7097"/>
   </Preset>
   <Preset name="Scream Long" category="Scream">
     <p id="cutoff" v="0.6500"/>
@@ -1085,7 +1085,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.8500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7056"/>
+    <p id="volume" v="0.7123"/>
   </Preset>
   <Preset name="Scream Soft" category="Scream">
     <p id="cutoff" v="0.6500"/>
@@ -1093,7 +1093,7 @@
     <p id="envmod" v="0.6200"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6966"/>
+    <p id="volume" v="0.7006"/>
   </Preset>
   <Preset name="Scream Mild" category="Scream">
     <p id="cutoff" v="0.6500"/>
@@ -1101,7 +1101,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7657"/>
+    <p id="volume" v="0.7696"/>
   </Preset>
   <Preset name="Scream Square" category="Scream">
     <p id="cutoff" v="0.6500"/>
@@ -1109,7 +1109,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7433"/>
+    <p id="volume" v="0.7287"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle" category="Scream">
@@ -1118,7 +1118,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7971"/>
+    <p id="volume" v="0.7747"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Dark" category="Scream">
@@ -1127,7 +1127,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7838"/>
+    <p id="volume" v="0.7681"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Bright" category="Scream">
@@ -1136,7 +1136,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7807"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Short" category="Scream">
@@ -1145,7 +1145,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7968"/>
+    <p id="volume" v="0.7750"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Soft" category="Scream">
@@ -1154,7 +1154,7 @@
     <p id="envmod" v="0.4200"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7889"/>
+    <p id="volume" v="0.7716"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Sharp" category="Scream">
@@ -1163,7 +1163,7 @@
     <p id="envmod" v="0.7800"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7792"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Dry" category="Scream">
@@ -1172,7 +1172,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7933"/>
+    <p id="volume" v="0.8000"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Whistle Saw" category="Scream">
@@ -1181,7 +1181,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7498"/>
+    <p id="volume" v="0.7563"/>
   </Preset>
   <Preset name="Lead" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1189,7 +1189,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7218"/>
+    <p id="volume" v="0.7302"/>
   </Preset>
   <Preset name="Lead Dark" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1197,7 +1197,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7122"/>
+    <p id="volume" v="0.7157"/>
   </Preset>
   <Preset name="Lead Bright" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1205,7 +1205,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7305"/>
+    <p id="volume" v="0.7414"/>
   </Preset>
   <Preset name="Lead Short" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1214,7 +1214,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7213"/>
+    <p id="volume" v="0.7295"/>
   </Preset>
   <Preset name="Lead Long" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1223,7 +1223,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.7500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7228"/>
+    <p id="volume" v="0.7318"/>
   </Preset>
   <Preset name="Lead Soft" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1231,7 +1231,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.5200"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7150"/>
+    <p id="volume" v="0.7210"/>
   </Preset>
   <Preset name="Lead Wet" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1239,7 +1239,7 @@
     <p id="resonance" v="1.0000"/>
     <p id="envmod" v="0.7000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.6997"/>
+    <p id="volume" v="0.7001"/>
   </Preset>
   <Preset name="Lead Square" category="Scream">
     <p id="tune" v="0.8500"/>
@@ -1247,7 +1247,7 @@
     <p id="resonance" v="0.9000"/>
     <p id="envmod" v="0.7000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7470"/>
+    <p id="volume" v="0.7542"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Siren" category="Scream">
@@ -1256,7 +1256,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7101"/>
+    <p id="volume" v="0.7182"/>
   </Preset>
   <Preset name="Siren Dark" category="Scream">
     <p id="cutoff" v="0.6800"/>
@@ -1264,7 +1264,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7026"/>
+    <p id="volume" v="0.7087"/>
   </Preset>
   <Preset name="Siren Bright" category="Scream">
     <p id="cutoff" v="0.9500"/>
@@ -1272,7 +1272,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7173"/>
+    <p id="volume" v="0.7270"/>
   </Preset>
   <Preset name="Siren Short" category="Scream">
     <p id="cutoff" v="0.8000"/>
@@ -1280,7 +1280,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.8000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7100"/>
+    <p id="volume" v="0.7184"/>
   </Preset>
   <Preset name="Siren Soft" category="Scream">
     <p id="cutoff" v="0.8000"/>
@@ -1288,7 +1288,7 @@
     <p id="envmod" v="0.5200"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7008"/>
+    <p id="volume" v="0.7066"/>
   </Preset>
   <Preset name="Siren Dry" category="Scream">
     <p id="cutoff" v="0.8000"/>
@@ -1296,7 +1296,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7095"/>
+    <p id="volume" v="0.7211"/>
   </Preset>
   <Preset name="Siren Mild" category="Scream">
     <p id="cutoff" v="0.8000"/>
@@ -1304,7 +1304,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7721"/>
+    <p id="volume" v="0.7774"/>
   </Preset>
   <Preset name="Siren Square" category="Scream">
     <p id="cutoff" v="0.8000"/>
@@ -1312,6 +1312,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="1.0000"/>
     <p id="accent" v="1.0000"/>
+    <p id="volume" v="0.7338"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Rolling Bass" category="Rolling">
@@ -1320,7 +1321,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7545"/>
+    <p id="volume" v="0.7523"/>
   </Preset>
   <Preset name="Rolling Bass Dark" category="Rolling">
     <p id="cutoff" v="0.1300"/>
@@ -1328,7 +1329,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7605"/>
+    <p id="volume" v="0.7554"/>
   </Preset>
   <Preset name="Rolling Bass Bright" category="Rolling">
     <p id="cutoff" v="0.4000"/>
@@ -1336,7 +1337,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7492"/>
+    <p id="volume" v="0.7496"/>
   </Preset>
   <Preset name="Rolling Bass Short" category="Rolling">
     <p id="cutoff" v="0.2500"/>
@@ -1344,7 +1345,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7563"/>
+    <p id="volume" v="0.7533"/>
   </Preset>
   <Preset name="Rolling Bass Long" category="Rolling">
     <p id="cutoff" v="0.2500"/>
@@ -1352,7 +1353,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.4000"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7529"/>
+    <p id="volume" v="0.7513"/>
   </Preset>
   <Preset name="Rolling Bass Sharp" category="Rolling">
     <p id="cutoff" v="0.2500"/>
@@ -1360,7 +1361,7 @@
     <p id="envmod" v="0.6300"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7476"/>
+    <p id="volume" v="0.7491"/>
   </Preset>
   <Preset name="Rolling Bass Wet" category="Rolling">
     <p id="cutoff" v="0.2500"/>
@@ -1368,7 +1369,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7644"/>
+    <p id="volume" v="0.7613"/>
   </Preset>
   <Preset name="Rolling Bass Square" category="Rolling">
     <p id="cutoff" v="0.2500"/>
@@ -1376,7 +1377,7 @@
     <p id="envmod" v="0.4500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7801"/>
+    <p id="volume" v="0.7759"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Deep Roll" category="Rolling">
@@ -1425,7 +1426,7 @@
     <p id="envmod" v="0.6800"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7996"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Deep Roll Wet" category="Rolling">
@@ -1441,50 +1442,50 @@
     <p id="resonance" v="0.6000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7827"/>
+    <p id="volume" v="0.7758"/>
   </Preset>
   <Preset name="Dub Roll" category="Rolling">
     <p id="cutoff" v="0.3000"/>
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.3500"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7975"/>
   </Preset>
   <Preset name="Dub Roll Dark" category="Rolling">
     <p id="cutoff" v="0.1800"/>
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.3500"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7992"/>
   </Preset>
   <Preset name="Dub Roll Bright" category="Rolling">
     <p id="cutoff" v="0.4500"/>
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.3500"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7964"/>
   </Preset>
   <Preset name="Dub Roll Short" category="Rolling">
     <p id="cutoff" v="0.3000"/>
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.3000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7979"/>
   </Preset>
   <Preset name="Dub Roll Long" category="Rolling">
     <p id="cutoff" v="0.3000"/>
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.3500"/>
     <p id="decay" v="0.7500"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7966"/>
   </Preset>
   <Preset name="Dub Roll Sharp" category="Rolling">
     <p id="cutoff" v="0.3000"/>
     <p id="resonance" v="0.7000"/>
     <p id="envmod" v="0.5300"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7970"/>
   </Preset>
   <Preset name="Dub Roll Dry" category="Rolling">
     <p id="cutoff" v="0.3000"/>
     <p id="envmod" v="0.3500"/>
-    <p id="volume" v="0.7885"/>
+    <p id="volume" v="0.7814"/>
   </Preset>
   <Preset name="Dub Roll Square" category="Rolling">
     <p id="cutoff" v="0.3000"/>
@@ -1498,7 +1499,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7406"/>
+    <p id="volume" v="0.7442"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Dark" category="Rolling">
@@ -1506,14 +1507,14 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7436"/>
+    <p id="volume" v="0.7457"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Bright" category="Rolling">
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7380"/>
+    <p id="volume" v="0.7429"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Long" category="Rolling">
@@ -1521,7 +1522,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7390"/>
+    <p id="volume" v="0.7432"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Soft" category="Rolling">
@@ -1529,7 +1530,7 @@
     <p id="envmod" v="0.4200"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7444"/>
+    <p id="volume" v="0.7458"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Sharp" category="Rolling">
@@ -1537,7 +1538,7 @@
     <p id="envmod" v="0.7800"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7367"/>
+    <p id="volume" v="0.7428"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Wet" category="Rolling">
@@ -1546,7 +1547,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7591"/>
+    <p id="volume" v="0.7622"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Pulse Roll Saw" category="Rolling">
@@ -1554,7 +1555,7 @@
     <p id="envmod" v="0.6000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7182"/>
+    <p id="volume" v="0.7216"/>
   </Preset>
   <Preset name="Talker" category="Talking">
     <p id="cutoff" v="0.3000"/>
@@ -1562,7 +1563,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7255"/>
+    <p id="volume" v="0.7302"/>
   </Preset>
   <Preset name="Talker Dark" category="Talking">
     <p id="cutoff" v="0.1800"/>
@@ -1570,7 +1571,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7240"/>
+    <p id="volume" v="0.7274"/>
   </Preset>
   <Preset name="Talker Bright" category="Talking">
     <p id="cutoff" v="0.4500"/>
@@ -1578,7 +1579,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7274"/>
+    <p id="volume" v="0.7334"/>
   </Preset>
   <Preset name="Talker Short" category="Talking">
     <p id="cutoff" v="0.3000"/>
@@ -1586,7 +1587,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.1500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7254"/>
+    <p id="volume" v="0.7295"/>
   </Preset>
   <Preset name="Talker Long" category="Talking">
     <p id="cutoff" v="0.3000"/>
@@ -1594,7 +1595,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7260"/>
+    <p id="volume" v="0.7316"/>
   </Preset>
   <Preset name="Talker Soft" category="Talking">
     <p id="cutoff" v="0.3000"/>
@@ -1602,7 +1603,7 @@
     <p id="envmod" v="0.5700"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7204"/>
+    <p id="volume" v="0.7213"/>
   </Preset>
   <Preset name="Talker Dry" category="Talking">
     <p id="cutoff" v="0.3000"/>
@@ -1610,7 +1611,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7172"/>
+    <p id="volume" v="0.7241"/>
   </Preset>
   <Preset name="Talker Square" category="Talking">
     <p id="cutoff" v="0.3000"/>
@@ -1618,7 +1619,7 @@
     <p id="envmod" v="0.7500"/>
     <p id="decay" v="0.3500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7573"/>
+    <p id="volume" v="0.7610"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah" category="Talking">
@@ -1627,7 +1628,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7796"/>
+    <p id="volume" v="0.7794"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Dark" category="Talking">
@@ -1636,7 +1637,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7773"/>
+    <p id="volume" v="0.7756"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Bright" category="Talking">
@@ -1644,7 +1645,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7821"/>
+    <p id="volume" v="0.7832"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Short" category="Talking">
@@ -1653,7 +1654,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7789"/>
+    <p id="volume" v="0.7784"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Long" category="Talking">
@@ -1662,7 +1663,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.7000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7813"/>
+    <p id="volume" v="0.7817"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Soft" category="Talking">
@@ -1671,7 +1672,7 @@
     <p id="envmod" v="0.5200"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7717"/>
+    <p id="volume" v="0.7672"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Dry" category="Talking">
@@ -1680,7 +1681,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7679"/>
+    <p id="volume" v="0.7728"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Wah Saw" category="Talking">
@@ -1689,7 +1690,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7454"/>
+    <p id="volume" v="0.7482"/>
   </Preset>
   <Preset name="Yoi" category="Talking">
     <p id="cutoff" v="0.2500"/>
@@ -1697,7 +1698,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6840"/>
+    <p id="volume" v="0.6812"/>
   </Preset>
   <Preset name="Yoi Dark" category="Talking">
     <p id="cutoff" v="0.1300"/>
@@ -1705,7 +1706,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6822"/>
+    <p id="volume" v="0.6778"/>
   </Preset>
   <Preset name="Yoi Bright" category="Talking">
     <p id="cutoff" v="0.4000"/>
@@ -1713,7 +1714,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6869"/>
+    <p id="volume" v="0.6854"/>
   </Preset>
   <Preset name="Yoi Short" category="Talking">
     <p id="cutoff" v="0.2500"/>
@@ -1721,14 +1722,14 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6840"/>
+    <p id="volume" v="0.6802"/>
   </Preset>
   <Preset name="Yoi Long" category="Talking">
     <p id="cutoff" v="0.2500"/>
     <p id="resonance" v="1.0000"/>
     <p id="envmod" v="0.8000"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6845"/>
+    <p id="volume" v="0.6822"/>
   </Preset>
   <Preset name="Yoi Soft" category="Talking">
     <p id="cutoff" v="0.2500"/>
@@ -1736,7 +1737,7 @@
     <p id="envmod" v="0.6200"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.6792"/>
+    <p id="volume" v="0.6725"/>
   </Preset>
   <Preset name="Yoi Mild" category="Talking">
     <p id="cutoff" v="0.2500"/>
@@ -1744,7 +1745,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.7000"/>
-    <p id="volume" v="0.7451"/>
+    <p id="volume" v="0.7370"/>
   </Preset>
   <Preset name="Yoi Square" category="Talking">
     <p id="cutoff" v="0.2500"/>
@@ -1752,7 +1753,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="1.0000"/>
-    <p id="volume" v="0.7112"/>
+    <p id="volume" v="0.7034"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl" category="Talking">
@@ -1761,7 +1762,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7604"/>
+    <p id="volume" v="0.7659"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl Bright" category="Talking">
@@ -1770,7 +1771,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7629"/>
+    <p id="volume" v="0.7698"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl Short" category="Talking">
@@ -1779,7 +1780,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.1000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7597"/>
+    <p id="volume" v="0.7645"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl Long" category="Talking">
@@ -1788,7 +1789,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.5500"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7617"/>
+    <p id="volume" v="0.7678"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl Soft" category="Talking">
@@ -1797,7 +1798,7 @@
     <p id="envmod" v="0.7200"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7536"/>
+    <p id="volume" v="0.7565"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl Dry" category="Talking">
@@ -1806,7 +1807,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7383"/>
+    <p id="volume" v="0.7460"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Growl Mild" category="Talking">
@@ -1824,7 +1825,7 @@
     <p id="envmod" v="0.9000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.9000"/>
-    <p id="volume" v="0.7287"/>
+    <p id="volume" v="0.7352"/>
   </Preset>
   <Preset name="Pluck" category="Plucks">
     <p id="cutoff" v="0.3500"/>
@@ -1832,7 +1833,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7387"/>
+    <p id="volume" v="0.7407"/>
   </Preset>
   <Preset name="Pluck Dark" category="Plucks">
     <p id="cutoff" v="0.2300"/>
@@ -1840,14 +1841,14 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7438"/>
+    <p id="volume" v="0.7442"/>
   </Preset>
   <Preset name="Pluck Bright" category="Plucks">
     <p id="resonance" v="0.4000"/>
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7341"/>
+    <p id="volume" v="0.7376"/>
   </Preset>
   <Preset name="Pluck Long" category="Plucks">
     <p id="cutoff" v="0.3500"/>
@@ -1855,7 +1856,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.3000"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7348"/>
+    <p id="volume" v="0.7380"/>
   </Preset>
   <Preset name="Pluck Soft" category="Plucks">
     <p id="cutoff" v="0.3500"/>
@@ -1863,7 +1864,7 @@
     <p id="envmod" v="0.5200"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7510"/>
+    <p id="volume" v="0.7485"/>
   </Preset>
   <Preset name="Pluck Wet" category="Plucks">
     <p id="cutoff" v="0.3500"/>
@@ -1871,7 +1872,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7597"/>
+    <p id="volume" v="0.7617"/>
   </Preset>
   <Preset name="Pluck Hard" category="Plucks">
     <p id="cutoff" v="0.3500"/>
@@ -1879,7 +1880,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.8500"/>
-    <p id="volume" v="0.6880"/>
+    <p id="volume" v="0.6915"/>
   </Preset>
   <Preset name="Pluck Square" category="Plucks">
     <p id="cutoff" v="0.3500"/>
@@ -1887,7 +1888,7 @@
     <p id="envmod" v="0.7000"/>
     <p id="decay" v="0.0500"/>
     <p id="accent" v="0.6000"/>
-    <p id="volume" v="0.7621"/>
+    <p id="volume" v="0.7632"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted" category="Plucks">
@@ -1896,7 +1897,7 @@
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7952"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted Bright" category="Plucks">
@@ -1905,7 +1906,7 @@
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7973"/>
+    <p id="volume" v="0.7849"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted Short" category="Plucks">
@@ -1914,7 +1915,7 @@
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7991"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted Long" category="Plucks">
@@ -1923,7 +1924,7 @@
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.4500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7927"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted Sharp" category="Plucks">
@@ -1932,7 +1933,7 @@
     <p id="envmod" v="0.4800"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7928"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted Wet" category="Plucks">
@@ -1950,7 +1951,7 @@
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.6500"/>
-    <p id="volume" v="0.7536"/>
+    <p id="volume" v="0.7460"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Muted Saw" category="Plucks">
@@ -1959,7 +1960,7 @@
     <p id="envmod" v="0.3000"/>
     <p id="decay" v="0.2000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7927"/>
+    <p id="volume" v="0.7770"/>
   </Preset>
   <Preset name="Soft Square" category="Plucks">
     <p id="cutoff" v="0.4500"/>
@@ -1967,7 +1968,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7646"/>
+    <p id="volume" v="0.7589"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Dark" category="Plucks">
@@ -1976,7 +1977,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7728"/>
+    <p id="volume" v="0.7644"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Bright" category="Plucks">
@@ -1985,7 +1986,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7342"/>
+    <p id="volume" v="0.7378"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Short" category="Plucks">
@@ -1994,7 +1995,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.4000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7682"/>
+    <p id="volume" v="0.7614"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Long" category="Plucks">
@@ -2003,7 +2004,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.8500"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7629"/>
+    <p id="volume" v="0.7578"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Sharp" category="Plucks">
@@ -2012,7 +2013,7 @@
     <p id="envmod" v="0.4300"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7614"/>
+    <p id="volume" v="0.7569"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Wet" category="Plucks">
@@ -2021,7 +2022,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.8000"/>
+    <p id="volume" v="0.7946"/>
     <p id="wave" v="1.0000"/>
   </Preset>
   <Preset name="Soft Square Saw" category="Plucks">
@@ -2030,7 +2031,7 @@
     <p id="envmod" v="0.2500"/>
     <p id="decay" v="0.6000"/>
     <p id="accent" v="0.4000"/>
-    <p id="volume" v="0.7462"/>
+    <p id="volume" v="0.7419"/>
   </Preset>
   <Preset name="Blip" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2039,7 +2040,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7151"/>
+    <p id="volume" v="0.7203"/>
   </Preset>
   <Preset name="Blip Dark" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2048,7 +2049,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7156"/>
+    <p id="volume" v="0.7198"/>
   </Preset>
   <Preset name="Blip Bright" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2057,7 +2058,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7152"/>
+    <p id="volume" v="0.7233"/>
   </Preset>
   <Preset name="Blip Long" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2066,7 +2067,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.2500"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7143"/>
+    <p id="volume" v="0.7206"/>
   </Preset>
   <Preset name="Blip Soft" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2075,7 +2076,7 @@
     <p id="envmod" v="0.6200"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7148"/>
+    <p id="volume" v="0.7178"/>
   </Preset>
   <Preset name="Blip Dry" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2083,7 +2084,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.6933"/>
+    <p id="volume" v="0.6975"/>
   </Preset>
   <Preset name="Blip Low" category="Plucks">
     <p id="tune" v="0.5500"/>
@@ -2092,7 +2093,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7320"/>
+    <p id="volume" v="0.7384"/>
   </Preset>
   <Preset name="Blip Square" category="Plucks">
     <p id="tune" v="0.8000"/>
@@ -2101,7 +2102,7 @@
     <p id="envmod" v="0.8000"/>
     <p id="decay" v="0.0000"/>
     <p id="accent" v="0.8000"/>
-    <p id="volume" v="0.7340"/>
+    <p id="volume" v="0.7397"/>
     <p id="wave" v="1.0000"/>
   </Preset>
 </AcidumBank>

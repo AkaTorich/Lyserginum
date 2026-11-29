@@ -135,7 +135,11 @@ namespace acidum::part
     constexpr double kVt = 0.025693;              // kT/q at 25 C
     constexpr double kDiodeIs = 2.52e-9;          // 1S2473 class signal diode: saturation current
     constexpr double kDiodeN = 1.752;             // and its emission coefficient
-    constexpr double kHfeQ21 = 400.0;             // 2SC1583
+    // 2SC1583, Mitsubishi's low-noise matched pair (ZIP5): hFE at least 500, the maker's figure. Q21's bases load
+    // the ladder's top through C25 / C27 (its input resistance falls with hFE), and the more they load it the weaker
+    // the resonance at a low CUT OFF. 1000 is taken; the schematic gives none (the CC0 model's 400 lies under the
+    // maker's minimum).
+    constexpr double kHfeQ21 = 1000.0;
     constexpr double kBetaNpn = 240.0;            // 2SC945(P): Q18, Q19, Q11
     constexpr double kBetaQ9 = 300.0;             // 2SA733(P)
     constexpr double kIsQ9 = 1.2e-14;

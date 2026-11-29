@@ -29,7 +29,7 @@
 using namespace acidum;
 
 int compareWithRecording (const juce::File& file, const juce::File& sheet, const juce::StringArray& given);     // compare.cpp
-int pictureOfRecording (const juce::File& file, const juce::File& png);                                         // compare.cpp
+int pictureOfRecording (const juce::File& file, const juce::File& png, double fromSeconds, double lengthSeconds); // compare.cpp
 int heldNotes (const juce::StringArray& files);                                                                 // held_note.cpp
 int windowLoad (double seconds, bool awake);            // window_load.cpp
 
@@ -1267,7 +1267,8 @@ int main (int argc, char* argv[])
     }
     if (args.size() >= 3 && args[0] == "--picture")
         return pictureOfRecording (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]),
-                                   juce::File::getCurrentWorkingDirectory().getChildFile (args[2]));
+                                   juce::File::getCurrentWorkingDirectory().getChildFile (args[2]),
+                                   args.size() >= 4 ? args[3].getDoubleValue() : 0.0, args.size() >= 5 ? args[4].getDoubleValue() : 0.0);
     if (args.size() >= 2 && args[0] == "--compare")
     {
         juce::StringArray given (args);

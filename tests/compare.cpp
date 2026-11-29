@@ -444,7 +444,7 @@ namespace
 
 // AcidumTest --picture <wav> <png>: a recording alone as a picture (time to the right, 5 ms a column; pitch upward
 // from 40 Hz to 16 kHz with dotted lines at 100 Hz, 1 kHz and 10 kHz; brightness is the level over 60 dB)
-int pictureOfRecording (const juce::File& file, const juce::File& png)
+int pictureOfRecording (const juce::File& file, const juce::File& png, double fromSeconds, double lengthSeconds)
 {
     const auto sound = load (file);
     if (sound.empty())
@@ -455,7 +455,10 @@ int pictureOfRecording (const juce::File& file, const juce::File& png)
     double peak = 0.0;
     for (float v : sound)
         peak = std::max (peak, (double) std::abs (v));
-    const auto image = pictureOf (sound, (int) (sound.size() / kHop));
+    // a stretch alone (seconds), drawn finer, or the whole recording
+    const bool part = lengthSeconds > 0.0;
+    const auto image = part ? pictureOf (sound, 1200, fromSeconds * kRate, lengthSeconds * kRate / 1200.0, 512)
+                            : pictureOf (sound, (int) (sound.size() / kHop));
     png.deleteFile();
     juce::FileOutputStream out (png);
     juce::PNGImageFormat format;
