@@ -13,6 +13,7 @@ namespace lyserginum
 
     const ParamInfo& info (int param)           { return kInfo[juce::jlimit (0, (int) kNumParams - 1, param)]; }
     juce::String paramId (int param)            { return info (param).id; }
+    bool storedInPreset (int param)             { return param != kRun; }
 
     juce::StringArray choicesOf (int param)
     {

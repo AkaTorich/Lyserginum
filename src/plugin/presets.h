@@ -1,18 +1,21 @@
-// Lyserginum: the memory. Presets hold the sound (the parameters down to Range), patterns hold the step sequencer's
-// sixteen steps; the two are kept apart, so changing the sound leaves the line playing.
-//   Presets: the memory of Code\Libraries\PresetMenu that the synths of the line share. The sixteen factory banks
-//   (data/banks of the project) are carried inside the plugin and written to Documents\Lyserginum\Banks when their
-//   files are missing or come from an older issue; the player's banks are the other files there, the User bank among
-//   them (Save Preset As... stores there). A preset also keeps the ARP tab's pattern that goes with the sound (<Arp>,
-//   without its ON and LATCH).
+// Lyserginum: the memory.
+//   Presets: the memory of Code\Libraries\PresetMenu that the synths of the line share. A preset holds what makes the
+//   sound and what is played, so it can be handed to someone whole: every parameter but RUN (storedInPreset,
+//   parameters.h) and the ARP tab whole (<Arp> with its ON and LATCH), and inside <Arp> the step sequencer's whole
+//   memory (<Memory303>: its patterns and tracks). The factory banks carry the ARP tab's pattern and no sequencer
+//   memory: a preset without it leaves the sequencer's memory as it is, so trying factory sounds leaves the line
+//   playing. The sixteen factory banks (data/banks of the project) are carried inside the plugin and written to
+//   Documents\Lyserginum\Banks when their files are missing or come from an older issue; the player's banks are the
+//   other files there, the User bank among them (Save Preset As... stores there).
 //   Patterns: Documents\Lyserginum\Patterns\*.lyserginumpattern, one a file; the factory ones are copied there from
 //   data/patterns of the project.
 // A bank file:  <LyserginumBank name="..." factory="..." edited="0"> <Preset name="..." category="...">
-//               <p id="cutoff" v="0.62"/> ... <Arp .../> </Preset> ...
+//               <p id="cutoff" v="0.62"/> ... <Arp ...> <Memory303 .../> </Arp> </Preset> ...
 // Only values that differ from the plain sound are written.
 #pragma once
 
 #include "parameters.h"
+#include "seq/memory303.h"
 #include "seq/pattern.h"
 
 #include "presetmenu/bank_memory.h"
@@ -28,10 +31,11 @@ namespace lyserginum
     SoundValues soundOf (const Preset& preset);
     std::vector<float> valuesOf (const SoundValues& values);
 
-    // An <Arp> element as a preset keeps it: one line of text, without ON and LATCH (those stay as the player has them)
-    juce::String arpForPreset (const juce::XmlElement& arp);
+    // An <Arp> element as a preset keeps it: whole, on one line of text, with the step sequencer's memory inside it
+    // when one is given
+    juce::String arpForPreset (const juce::XmlElement& arp, const Memory303* memory = nullptr);
 
-    // How Lyserginum keeps its presets: the sound's parameters by their ids, the files' names, <Arp> beside the values
+    // How Lyserginum keeps its presets: the parameters by their ids, the files' names, <Arp> beside the values
     presetmenu::Format memoryFormat();
     const presetmenu::FileForm& fileForm();
 

@@ -178,16 +178,19 @@ namespace lyserginum
 
     void LyserginumProcessor::setSound (const SoundValues& values)
     {
+        // RUN stays as the player left it
         for (int i = 0; i < kNumSoundParams; ++i)
-            setParam (apvts, i, values[(size_t) i]);
+            if (storedInPreset (i))
+                setParam (apvts, i, values[(size_t) i]);
     }
 
     Preset LyserginumProcessor::panelSound() const
     {
+        // the sound, the step sequencer's settings, the ARP tab whole and the step sequencer's memory
         Preset preset;
         preset.name = soundName;
         preset.values = valuesOf (sound());
-        preset.extra = arpForPreset (*sequencer.toXml());
+        preset.extra = arpForPreset (*sequencer.toXml(), &bassMemory);
         return preset;
     }
 
@@ -195,12 +198,16 @@ namespace lyserginum
     {
         setSound (soundOf (preset));
         soundName = preset.name;
-        // the ARP tab's pattern that goes with the sound; ON and LATCH stay as they are (the preset has none)
+        // the ARP tab whole, and the step sequencer's memory when the preset has it (a factory preset has none: the line
+        // plays on)
         if (preset.extra.isNotEmpty())
             if (auto arp = juce::parseXML (preset.extra))
             {
-                arp->removeAttribute ("enabled");
-                arp->removeAttribute ("latch");
+                if (auto* memoryXml = arp->getChildByName (Memory303::kXmlTag))
+                {
+                    bassMemory.fromXml (*memoryXml);
+                    arp->removeChildElement (memoryXml, true);
+                }
                 sequencer.fromXml (*arp);
                 stateVersion.fetch_add (1);
             }

@@ -2,6 +2,14 @@ Lyserginum is a free bass line synthesizer: the control circuits of the 1982 sil
 from its service notes, in front of Vital's diode ladder filter. VST3 and standalone for Windows, macOS (also AU)
 and Linux. GPL v3.
 
+## New in 0.1.2
+
+- A preset now holds everything that makes the sound and what is played, so a bank or a preset file handed to someone
+  plays the same: the sound, the step sequencer's settings (tempo, sync, accent velocity, mode, track), the ARP tab
+  whole with its ON and LATCH, and the step sequencer's whole memory, its patterns and tracks. The factory presets
+  carry no sequencer memory: trying them leaves the line you wrote playing.
+- The ARP tab keeps its rows and lettering in proportion in windows of any shape.
+
 ## New in 0.1.1
 
 - The PRESETS tab is the one the synths of the line share: the banks down the left, a click loads a place, a right
@@ -15,9 +23,9 @@ and Linux. GPL v3.
 
 One zip a system. Each holds the plugin, the factory banks, patterns and skins and `INSTALL.txt`:
 
-- `Lyserginum-0.1.1-windows.zip`
-- `Lyserginum-0.1.1-macos.zip` (universal: Intel and Apple silicon; not signed, see INSTALL.txt)
-- `Lyserginum-0.1.1-linux.zip`
+- `Lyserginum-0.1.2-windows.zip`
+- `Lyserginum-0.1.2-macos.zip` (universal: Intel and Apple silicon; not signed, see INSTALL.txt)
+- `Lyserginum-0.1.2-linux.zip`
 
 The factory banks are built into the plugin; copy the `Lyserginum` folder of the zip into your Documents folder for
 the patterns and the skins.

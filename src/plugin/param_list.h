@@ -2,8 +2,8 @@
 // list; new ones go to the end of their group so saved projects keep reading.
 //   LYSERGINUM_PARAM(Name, "id", minimum, maximum, default, kind, "Name shown", "choices|for|a|switch")
 // kinds: kKnob (0 ... 1 of a rotation), kSwitch (positions), kNumber (a plain number).
-// The parameters down to Waveform are the sound, the instrument's own panel, and are kept in presets; the rest
-// belong to the project.
+// The parameters down to Waveform are the sound, the instrument's own panel; the rest are the step sequencer's. A preset
+// keeps all of them but RUN (storedInPreset, parameters.h), so a preset handed on plays the same.
 // The knobs start (the Init preset) where the instrument is known by its sound: the filter low, RESONANCE nearly
 // full, the envelope deep and quick, ACCENT well up. tools/make_factory.py has the same figures in PLAIN.
 

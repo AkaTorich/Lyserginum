@@ -14,7 +14,7 @@ Corpuscular, and the filter from Vital; all are GPL v3, so Lyserginum is free so
 whoever is given the plugin may ask for its source. The ARP tab, the memory of presets with its PRESETS tab and the
 look made of pictures are shared by the synths of the line (Lyserginum, Wanderer, Expanse, Polaris).
 
-Version 0.1.1. Author: AkaTorich, 2026.
+Version 0.1.2. Author: AkaTorich, 2026.
 
 ## The panel
 
@@ -82,9 +82,11 @@ work and is kept with the project). The arrows beside the display step through p
   presets as files, the panel stored as a new place, the plain sound, the factory sounds back. Its messages show at
   the right end of the tab strip.
 
-A preset holds the sound and the ARP tab's pattern that goes with it (every factory preset has one of its own, a
-PSY ARP in C minor made by the tab's own generator); whether the arp is on stays as you have it. The sequencer's
-patterns and tracks are kept with the project, so changing the sound leaves the line playing.
+A preset holds what makes the sound and what is played, so a bank or a preset file handed to someone plays the same:
+the sound, the step sequencer's settings (tempo, sync, accent velocity, mode, track - not RUN, which you press), the
+ARP tab whole with its ON and LATCH, and the step sequencer's whole memory, its patterns and tracks. Every factory
+preset has an ARP pattern of its own (a PSY ARP in C minor made by the tab's own generator) and no sequencer memory,
+so trying the factory sounds leaves the line you wrote playing.
 
 ## A look made of pictures (skins)
 

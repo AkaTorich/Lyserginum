@@ -17,8 +17,12 @@ namespace lyserginum
        #include "param_list.h"
        #undef LYSERGINUM_PARAM
         kNumParams,
-        kNumSoundParams = kTempo                // the parameters before Tempo are the sound: what a preset holds
+        kNumSoundParams = kNumParams            // what a preset holds: every parameter but those storedInPreset leaves out
     };
+
+    // Whether a preset keeps the parameter: the sound and the step sequencer's settings (TEMPO, SYNC, ACCENT VELOCITY,
+    // the mode, the track) - everything but RUN, which starts and stops it
+    bool storedInPreset (int param);
 
     struct ParamInfo
     {

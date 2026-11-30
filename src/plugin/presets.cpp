@@ -34,11 +34,11 @@ namespace lyserginum
         return { values.begin(), values.end() };
     }
 
-    juce::String arpForPreset (const juce::XmlElement& arp)
+    juce::String arpForPreset (const juce::XmlElement& arp, const Memory303* memory)
     {
         juce::XmlElement kept (arp);
-        kept.removeAttribute ("enabled");
-        kept.removeAttribute ("latch");
+        if (memory != nullptr)
+            kept.addChildElement (memory->toXml().release());
         return kept.toString (juce::XmlElement::TextFormat().singleLine().withoutHeader());
     }
 
@@ -51,7 +51,11 @@ namespace lyserginum
         format.initName = "Init";
         format.extraTag = arpeggiator::ArpSequencer::kXmlTag;
         for (int i = 0; i < kNumSoundParams; ++i)
-            format.params.push_back ({ info (i).id, info (i).minimum, info (i).maximum, info (i).initial });
+        {
+            presetmenu::Param param { info (i).id, info (i).minimum, info (i).maximum, info (i).initial };
+            param.stored = storedInPreset (i);
+            format.params.push_back (param);
+        }
         return format;
     }
 
