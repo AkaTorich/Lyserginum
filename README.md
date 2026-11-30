@@ -14,7 +14,7 @@ Corpuscular, and the filter from Vital; all are GPL v3, so Lyserginum is free so
 whoever is given the plugin may ask for its source. The ARP tab, the memory of presets with its PRESETS tab and the
 look made of pictures are shared by the synths of the line (Lyserginum, Wanderer, Expanse, Polaris).
 
-Version 0.1.0. Author: AkaTorich, 2026.
+Version 0.1.1. Author: AkaTorich, 2026.
 
 ## The panel
 
