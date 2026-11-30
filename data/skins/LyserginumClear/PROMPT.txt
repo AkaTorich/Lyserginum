@@ -1,0 +1,42 @@
+Requests for a picture-making assistant (ChatGPT): a photorealistic skin for Lyserginum
+=======================================================================================
+
+Send them one at a time. Attach guide.png and panel.png from this folder to the first one, and the
+picture it returned to each of the next, so every part is lit like the panel.
+
+--- 1: the panel ---
+Attached: guide.png (the layout: every part's place is a magenta frame with its name) and panel.png (the
+same layout drawn plainly). Make a photorealistic picture of this instrument: a small silver 1980s bass line
+synthesizer with a brushed aluminium-look plastic top and a dark lower plate, photographed from straight
+above with no perspective and no lens distortion, in a darkened room: one soft warm light from the upper
+left, deep shadows around the case, fine scratches, dust and wear of an instrument that has been played
+for forty years. Keep EXACTLY the layout, proportions (1300 : 636) and lettering of panel.png: every label
+stays where it is, readable, the name LYSERGINUM at the upper left, no other brand names or logos.
+Leave out everything that moves: where a knob stands show only its bare shaft hole and scale, where a
+lever, a button or a key stands show the empty recess, lamps unlit, the display dark. The picture fills
+the frame edge to edge, 2600 x 1272 pixels. Save as panel.png.
+
+--- 2: the knobs ---
+For the panel you made: two knobs, each alone on a fully transparent ground, seen from straight above,
+lit by the same light, POINTING STRAIGHT UP (its line at twelve o'clock), square pictures, the knob
+touching the edges: knob.png - a small silver knob with a milled rim and a black line (the six along the
+top), 256 x 256; knob_big.png - the same kind, larger and heavier (TEMPO, VOLUME), 384 x 384.
+
+--- 3: the levers ---
+A small metal slide switch seen from straight above, on a transparent ground, lit the same way.
+lever2.png: two frames stacked top to bottom in one picture 88 x 304 (each frame 88 x 152): the handle
+at the bottom of its slot in the first frame, at the top in the second.
+
+--- 4: buttons and keys ---
+On a transparent ground, from straight above, lit the same way, each not pressed and pressed (the pressed
+one a little darker and lower, its shadow shorter): button_up.png / button_down.png - a flat light grey
+plastic button with no lettering, 288 x 136; key_white_up.png / key_white_down.png - a light silver key
+cap, 184 x 208; key_black_up.png / key_black_down.png - a black key cap, 152 x 224.
+
+--- 5: lamps and steps ---
+lamp_off.png / lamp_on.png - a small red LED, dark and lit; the lit one glows into the dark around it;
+120 x 120, transparent ground. step_off.png / step_on.png / step_run.png - a small dark window with no
+number, 176 x 96: unlit, dimly red, brightly red.
+
+Put every picture into this folder under these names. If the panel came out with parts in other places
+than guide.png shows, change x, y, w, h of those parts' lines in skin.xml to match the picture.

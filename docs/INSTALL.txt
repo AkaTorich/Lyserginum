@@ -13,13 +13,14 @@ This folder holds two things: Plugin (the instrument) and Lyserginum (its preset
    Linux:   copy Plugin/Lyserginum.vst3 to ~/.vst3 (Plugin/Lyserginum is the standalone program)
 
 2. The presets and patterns
-   Copy the folder Lyserginum into your Documents folder, so that there is
-       Documents/Lyserginum/Banks      16 banks of 64 presets (1024), each with an arpeggio of its own
+   The 16 factory banks of 64 presets (1024, each with an arpeggio of its own) are built into the plugin: at its
+   first start it writes them to Documents/Lyserginum/Banks. Copy the folder Lyserginum into your Documents folder
+   for the rest, so that there is
        Documents/Lyserginum/Patterns   16 patterns for the sequencer
-       Documents/Lyserginum/Skins      the skin LyserginumClearV2 (choose it in the display's menu: Skin)
-   The plugin carries no presets inside itself: it reads these files. Without them it has its Init sound only.
-   Your own presets are saved to Documents/Lyserginum/Banks/User.lyserginumbank, skins go to
-   Documents/Lyserginum/Skins (the display's menu: Skin, Export Skin).
+       Documents/Lyserginum/Skins      the skins LyserginumClear and LyserginumClearV2 (the display's menu: Skin)
+   (its Banks hold the same factory banks as files, to have them at hand). Your own presets are saved to
+   Documents/Lyserginum/Banks/User.lyserginumbank, skins go to Documents/Lyserginum/Skins (the display's menu: Skin,
+   Export Skin).
 
 3. Scan for new plugins in your DAW and load Lyserginum as an instrument.
 

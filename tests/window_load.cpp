@@ -138,12 +138,12 @@ int windowLoad (double seconds, bool awake)
         std::fflush (stdout);
     };
 
-    const int count = processor.memory().presetCount();
+    const int count = processor.memory().size();
     for (int i = 0; i < 10; ++i)
     {
         const int index = (i * 26 + 3) % juce::jmax (1, count);
         processor.loadPreset (index);
-        measure (processor.presetName);
+        measure (processor.soundName);
     }
 
     // the step sequencer running on its own clock: the row of steps and the key lamps move

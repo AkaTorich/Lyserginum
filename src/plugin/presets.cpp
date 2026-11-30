@@ -1,5 +1,11 @@
 #include "presets.h"
 
+#include "arpeggiator/arp_sequencer.h"
+
+#include "LyserginumBanks.h"
+
+#include <map>
+
 namespace lyserginum
 {
     juce::File dataFolder()
@@ -15,24 +21,17 @@ namespace lyserginum
         return values;
     }
 
-    std::unique_ptr<juce::XmlElement> presetToXml (const Preset& preset)
+    SoundValues soundOf (const Preset& preset)
     {
-        auto xml = std::make_unique<juce::XmlElement> ("Preset");
-        xml->setAttribute ("name", preset.name);
-        if (preset.category.isNotEmpty())
-            xml->setAttribute ("category", preset.category);
-        for (int i = 0; i < kNumSoundParams; ++i)
-            if (std::abs (preset.values[(size_t) i] - info (i).initial) > 1e-6f)
-            {
-                auto* p = xml->createNewChildElement ("p");
-                p->setAttribute ("id", info (i).id);
-                p->setAttribute ("v", juce::String (preset.values[(size_t) i], 4));
-            }
-        if (preset.arp.isNotEmpty())
-            if (auto arp = juce::parseXML (preset.arp))
-                if (arp->hasTagName (ArpSequencer::kXmlTag))
-                    xml->addChildElement (arp.release());
-        return xml;
+        SoundValues values = plainSound();
+        for (size_t i = 0; i < values.size() && i < preset.values.size(); ++i)
+            values[i] = preset.values[i];
+        return values;
+    }
+
+    std::vector<float> valuesOf (const SoundValues& values)
+    {
+        return { values.begin(), values.end() };
     }
 
     juce::String arpForPreset (const juce::XmlElement& arp)
@@ -43,72 +42,83 @@ namespace lyserginum
         return kept.toString (juce::XmlElement::TextFormat().singleLine().withoutHeader());
     }
 
+    presetmenu::Format memoryFormat()
+    {
+        presetmenu::Format format;
+        format.product = "Lyserginum";
+        format.bankExtension = ".lyserginumbank";
+        format.presetExtension = ".lyserginumpreset";
+        format.initName = "Init";
+        format.extraTag = arpeggiator::ArpSequencer::kXmlTag;
+        for (int i = 0; i < kNumSoundParams; ++i)
+            format.params.push_back ({ info (i).id, info (i).minimum, info (i).maximum, info (i).initial });
+        return format;
+    }
+
+    const presetmenu::FileForm& fileForm()
+    {
+        static const presetmenu::FileForm form (memoryFormat());
+        return form;
+    }
+
+    std::unique_ptr<juce::XmlElement> presetToXml (const Preset& preset)
+    {
+        return fileForm().presetToXml (preset);
+    }
+
     Preset presetFromXml (const juce::XmlElement& xml)
     {
-        Preset preset;
-        preset.name = xml.getStringAttribute ("name", "Preset");
-        preset.category = xml.getStringAttribute ("category");
-        preset.values = plainSound();
-        for (auto* p : xml.getChildWithTagNameIterator ("p"))
-        {
-            const auto id = p->getStringAttribute ("id");
-            for (int i = 0; i < kNumSoundParams; ++i)
-                if (id == info (i).id)
-                    preset.values[(size_t) i] = juce::jlimit (info (i).minimum, info (i).maximum, (float) p->getDoubleAttribute ("v"));
-        }
-        if (const auto* arp = xml.getChildByName (ArpSequencer::kXmlTag))
-            preset.arp = arpForPreset (*arp);
+        Preset preset = fileForm().initPreset();
+        fileForm().presetFromXml (xml, preset);
         return preset;
     }
 
     namespace
     {
-        bool readBank (const juce::String& text, Bank& bank)
+        // The factory banks the plugin carries (data/banks), in the order of their files' names
+        std::vector<presetmenu::FactoryBank> carriedBanks (const presetmenu::Format& format)
         {
-            const auto xml = juce::parseXML (text);
-            if (xml == nullptr || ! xml->hasTagName ("LyserginumBank"))
-                return false;
-            bank.name = xml->getStringAttribute ("name", "Bank");
-            for (auto* e : xml->getChildWithTagNameIterator ("Preset"))
-                bank.presets.push_back (presetFromXml (*e));
-            return true;
-        }
-
-        void writeBank (const Bank& bank)
-        {
-            juce::XmlElement xml ("LyserginumBank");
-            xml.setAttribute ("name", bank.name);
-            for (const auto& preset : bank.presets)
-                xml.addChildElement (presetToXml (preset).release());
-            bank.file.getParentDirectory().createDirectory();
-            xml.writeTo (bank.file);
+            std::map<juce::String, juce::String> files;
+            for (int i = 0; i < lyserginumbanks::namedResourceListSize; ++i)
+            {
+                int size = 0;
+                if (const char* data = lyserginumbanks::getNamedResource (lyserginumbanks::namedResourceList[i], size))
+                    files[lyserginumbanks::originalFilenames[i]] = juce::String::fromUTF8 (data, size);
+            }
+            juce::StringArray names, texts;
+            for (const auto& [name, text] : files)
+            {
+                names.add (name);
+                texts.add (text);
+            }
+            return presetmenu::factoryBanksFrom (format, names, texts);
         }
     }
 
-    Memory::Memory()
+    LyserginumMemory::LyserginumMemory()
+        : presetmenu::BankMemory (memoryFormat(), carriedBanks (memoryFormat()))
+    {
+    }
+
+    int LyserginumMemory::userBank()
+    {
+        const int found = findBank (kUserBank);
+        return found >= 0 ? found : addBank (kUserBank);
+    }
+
+    // ---- the patterns ----
+
+    PatternStore::PatternStore()
     {
         reload();
     }
 
-    void Memory::reload()
+    void PatternStore::reload()
     {
-        banks_.clear();
         patterns_.clear();
-
-        // the plugin carries no presets and no patterns: all of them are files in Documents\Lyserginum, in the order
-        // of the files' names
-        auto files = dataFolder().getChildFile ("Banks").findChildFiles (juce::File::findFiles, false, juce::String ("*") + kBankExtension);
-        files.sort();
-        for (const auto& file : files)
-        {
-            Bank bank;
-            if (readBank (file.loadFileAsString(), bank))
-            {
-                bank.file = file;
-                banks_.push_back (std::move (bank));
-            }
-        }
-        files = dataFolder().getChildFile ("Patterns").findChildFiles (juce::File::findFiles, false, juce::String ("*") + Pattern::kExtension);
+        // the plugin carries no patterns: all of them are files in Documents\Lyserginum\Patterns, in the order of
+        // the files' names
+        auto files = dataFolder().getChildFile ("Patterns").findChildFiles (juce::File::findFiles, false, juce::String ("*") + Pattern::kExtension);
         files.sort();
         for (const auto& file : files)
         {
@@ -119,67 +129,7 @@ namespace lyserginum
         }
     }
 
-    int Memory::presetCount() const
-    {
-        int count = 0;
-        for (const auto& bank : banks_)
-            count += (int) bank.presets.size();
-        return count;
-    }
-
-    const Preset* Memory::presetAt (int index) const
-    {
-        for (const auto& bank : banks_)
-        {
-            if (index < (int) bank.presets.size())
-                return index >= 0 ? &bank.presets[(size_t) index] : nullptr;
-            index -= (int) bank.presets.size();
-        }
-        return nullptr;
-    }
-
-    int Memory::indexOf (int bankIndex, int preset) const
-    {
-        int index = 0;
-        for (int b = 0; b < bankIndex && b < (int) banks_.size(); ++b)
-            index += (int) banks_[(size_t) b].presets.size();
-        return index + preset;
-    }
-
-    int Memory::savePreset (const juce::String& name, const SoundValues& values, const juce::String& arp)
-    {
-        int bankIndex = -1;
-        for (int b = 0; b < (int) banks_.size(); ++b)
-            if (banks_[(size_t) b].name == kUserBank)
-                bankIndex = b;
-        if (bankIndex < 0)
-        {
-            Bank bank;
-            bank.name = kUserBank;
-            bank.file = dataFolder().getChildFile ("Banks").getChildFile (juce::String (kUserBank) + kBankExtension);
-            banks_.push_back (std::move (bank));
-            bankIndex = (int) banks_.size() - 1;
-        }
-        auto& bank = banks_[(size_t) bankIndex];
-        int at = -1;
-        for (int i = 0; i < (int) bank.presets.size(); ++i)
-            if (bank.presets[(size_t) i].name == name)
-                at = i;
-        if (at < 0)
-        {
-            bank.presets.push_back ({ name, "User", values, arp });
-            at = (int) bank.presets.size() - 1;
-        }
-        else
-        {
-            bank.presets[(size_t) at].values = values;
-            bank.presets[(size_t) at].arp = arp;
-        }
-        writeBank (bank);
-        return indexOf (bankIndex, at);
-    }
-
-    int Memory::savePattern (const juce::String& name, const Pattern& pattern)
+    int PatternStore::savePattern (const juce::String& name, const Pattern& pattern)
     {
         const auto file = dataFolder().getChildFile ("Patterns").getChildFile (juce::File::createLegalFileName (name) + Pattern::kExtension);
         file.getParentDirectory().createDirectory();

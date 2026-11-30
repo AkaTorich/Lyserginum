@@ -1,5 +1,6 @@
 // Lyserginum: the window. A strip over the panel switches three tabs: SYNTH (the panel), ARP (the arpeggiator with
-// the Melody Atoms generators and a piano roll) and PRESETS (the memory). The panel is built from the list of parts (layout.h): one component
+// the Melody Atoms generators, a piano roll, accents and slides: Code\Libraries\Arpeggiator) and PRESETS (the memory,
+// Code\Libraries\PresetMenu); the strip's right end shows the PRESETS tab's messages. The panel is built from the list of parts (layout.h): one component
 // a part, placed where the built-in look or the skin puts it. The panel without its moving parts is one still
 // picture, drawn once for the window's size; fifteen times a second the timer lets every part compare what it shows
 // with what it should show, and only what changed is painted again.
@@ -9,10 +10,11 @@
 // A click on the display opens the memory's menu: presets, patterns, the skin, the accent velocity.
 #pragma once
 
-#include "arp_page.h"
 #include "controls.h"
-#include "preset_page.h"
 #include "plugin/plugin_processor.h"
+
+#include "arpeggiator/arp_page.h"
+#include "presetmenu/preset_page.h"
 
 namespace lyserginum::ui
 {
@@ -38,8 +40,8 @@ namespace lyserginum::ui
         void chooseSkin (const juce::String& name);     // empty: the built-in look
         juce::File exportSkinTemplate();
         juce::PopupMenu memoryMenu();
-        ArpPage& arpPage()                              { return *arp; }
-        PresetPage& presetPage()                        { return *presets; }
+        arpeggiator::ArpPage& arpPage()                 { return *arp; }
+        presetmenu::PresetPage& presetPage()            { return *presets; }
         void press (const juce::String& partId);        // as a click on that button, key or step
         // what the window has drawn so far: whole-window paints, parts painted, still pictures made, skins read
         static std::atomic<int> windowPaints, partPaints, backdropsMade, skinsRead;
@@ -54,6 +56,7 @@ namespace lyserginum::ui
         void syncConsole();
         static int switchOf (const Part& part);
         juce::Rectangle<int> tabBounds (int tab) const;
+        juce::Rectangle<int> messageBounds() const;     // the strip's right end
         void menuChosen (int item);
         void askName (const juce::String& title, const juce::String& initial, std::function<void (const juce::String&)> done);
         static juce::String savedSkin();
@@ -76,10 +79,11 @@ namespace lyserginum::ui
         std::unique_ptr<NumberWindow> length;
         std::unique_ptr<Display> display;
         std::vector<PartComponent*> all;
-        std::unique_ptr<ArpPage> arp;
-        std::unique_ptr<PresetPage> presets;
+        std::unique_ptr<arpeggiator::ArpPage> arp;
+        std::unique_ptr<presetmenu::PresetPage> presets;
 
         int tab = kSynthTab, ticks = 0, touchedParam = -1, touchedTicks = 0, seenState = -1, seenPreset = -2;
+        int seenMessages = 0, messageTicks = 0;         // the PRESETS tab's message: shown for two seconds
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LyserginumEditor)
     };

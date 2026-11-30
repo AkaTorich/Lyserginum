@@ -1,18 +1,21 @@
 // LyserginumTest --arps <bank>: gives every preset of a bank file an ARP pattern of its own, made by the ARP tab's
-// own GENERATE (arp/arp_generate.cpp, the Melody Atoms generators), and writes it into the preset as <Arp>.
-// The patterns are in C minor (a held key moves them), four bars long. The generator's
+// own GENERATE (Code\Libraries\Arpeggiator: arp_generate.cpp, the Melody Atoms generators), and writes it into the
+// preset as <Arp>. The patterns are in C minor (a held key moves them), four bars long. The generator's
 // mode is PSY ARP for every preset; its other settings (COLOR NOTES, OCTAVES, STRUCTURE) are drawn by lot.
 // The lot is seeded by the preset's name, so the same bank always gets the same patterns.
-#include "arp/arp_generate.h"
-#include "melody_atoms/ArpGen.h"
-#include "melody_atoms/ArpTurnaround.h"
-#include "melody_atoms/ArpsyGen.h"
-#include "melody_atoms/BassGen.h"
 #include "plugin/presets.h"
+
+#include "arpeggiator/arp_generate.h"
+#include "arpeggiator/arp_sequencer.h"
+#include "arpeggiator/melody_atoms/ArpGen.h"
+#include "arpeggiator/melody_atoms/ArpTurnaround.h"
+#include "arpeggiator/melody_atoms/ArpsyGen.h"
+#include "arpeggiator/melody_atoms/BassGen.h"
 
 #include <cstdio>
 
 using namespace lyserginum;
+using namespace arpeggiator;
 
 int presetArps (const juce::File& file)
 {

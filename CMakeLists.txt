@@ -17,17 +17,22 @@ add_subdirectory(${OVK_LIBRARIES}/JUCE ${CMAKE_BINARY_DIR}/JUCE)
 file(GLOB LYSERGINUM_FONTS CONFIGURE_DEPENDS fonts/*.ttf)
 juce_add_binary_data(LyserginumFonts HEADER_NAME LyserginumFonts.h NAMESPACE lyserginumfonts SOURCES ${LYSERGINUM_FONTS})
 
-# What the plugin carries: the scale library of the Melody Atoms generators (read by src/melody_atoms/MusicData.cpp).
-# Presets and patterns are not carried: data/banks and data/patterns are copied to Documents\Lyserginum (Banks,
-# Patterns), where src/plugin/presets.cpp reads them.
-juce_add_binary_data(LyserginumData SOURCES data/scales.json)
+# What the plugin carries: the factory banks (data/banks), written to Documents\Lyserginum\Banks when their files are
+# missing or come from an older issue (Code\Libraries\PresetMenu). Patterns are not carried: data/patterns is copied
+# to Documents\Lyserginum\Patterns, where src/plugin/presets.cpp reads them.
+file(GLOB LYSERGINUM_BANKS CONFIGURE_DEPENDS data/banks/*.lyserginumbank)
+juce_add_binary_data(LyserginumBanks HEADER_NAME LyserginumBanks.h NAMESPACE lyserginumbanks SOURCES ${LYSERGINUM_BANKS})
+
+# The libraries the synths of the line share, one copy each in Code\Libraries: the ARP tab, the presets' memory and
+# the PRESETS tab, the look made of pictures
+add_subdirectory(${OVK_LIBRARIES}/Arpeggiator ${CMAKE_BINARY_DIR}/Arpeggiator)
+add_subdirectory(${OVK_LIBRARIES}/PresetMenu ${CMAKE_BINARY_DIR}/PresetMenu)
+add_subdirectory(${OVK_LIBRARIES}/SkinLibrary ${CMAKE_BINARY_DIR}/SkinLibrary)
 
 # Code shared by the plugin and the test program:
 #   src/engine        the circuit model: parts, the filter, the envelopes, the voice
 #   src/seq           the step sequencer's pattern and what plays the voice
-#   src/arp           the ARP tab's sequencer (from Wanderer, there from Corpuscular)
-#   src/melody_atoms  the Melody Atoms melody generators (copied as they are)
-#   src/plugin        the plugin: parameters, presets, the processor
+#   src/plugin        the plugin: parameters, the memory's form, the processor
 #   src/ui            the window
 file(GLOB_RECURSE LYSERGINUM_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(REMOVE_ITEM LYSERGINUM_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/plugin_entry.cpp)
@@ -51,7 +56,7 @@ function(lyserginum_common target)
     target_sources(${target} PRIVATE ${LYSERGINUM_SOURCES})
     target_include_directories(${target} PRIVATE src)
     target_compile_definitions(${target} PRIVATE ${LYSERGINUM_DEFINES})
-    target_link_libraries(${target} PRIVATE ${LYSERGINUM_MODULES} LyserginumData LyserginumFonts
+    target_link_libraries(${target} PRIVATE ${LYSERGINUM_MODULES} LyserginumBanks LyserginumFonts Arpeggiator PresetMenu SkinLibrary
         juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
     if(MSVC)
         # /fp:fast as in Wanderer: the circuit model is arithmetic from end to end

@@ -2,12 +2,15 @@
 
 #include "tab_look.h"
 
+#include "skinlib/skin_file.h"
+
 namespace lyserginum::ui
 {
     namespace
     {
         constexpr int kTimerHz = 15;
         constexpr int kTouchedTicks = 22;               // how long the display shows a moved control: 1.5 s
+        constexpr int kMessageTicks = 30;               // how long the strip shows a message of the PRESETS tab: 2 s
         constexpr int kSkinCheckTicks = 30;             // the skin's folder is looked at every 2 s
         constexpr float kMinScale = 0.6f, kMaxScale = 2.0f;
         const char* const kTabNames[] = { "SYNTH", "ARP", "PRESETS" };
@@ -92,11 +95,26 @@ namespace lyserginum::ui
             }
         }
 
-        arp = std::make_unique<ArpPage> (processor, *this);
+        // the ARP and PRESETS tabs, the libraries' own, in the panel's lettering and the instrument's colours; the ARP
+        // tab with ACCENT and SLIDE: a note at or above the ACCENT VELOCITY of the display's menu is accented
+        const auto font = [this] (float height) { return panelArt.panelFont (height); };
+        arpeggiator::Host arpHost;
+        arpHost.sequencer = &processor.arp();
+        arpHost.dataFolder = dataFolder();
+        arpHost.extension = ".lyserginumarp";
+        arpHost.colours = tab::arpColours();
+        arpHost.font = font;
+        arpHost.articulation = true;
+        arpHost.accentVelocity = [this]
+        {
+            return juce::roundToInt (processor.state().getRawParameterValue (paramId (kAccentVelocity))->load());
+        };
+        arp = std::make_unique<arpeggiator::ArpPage> (arpHost);
         addChildComponent (*arp);
-        presets = std::make_unique<PresetPage> (processor, *this);
-        presets->onAskName = [this] (std::function<void (const juce::String&)> done) { askName ("Save Preset", processor.presetName, done); };
+        presets = std::make_unique<presetmenu::PresetPage> (processor, presetmenu::Look { tab::presetColours(), font });
+        presets->onLoaded = [this] { timerCallback(); };
         addChildComponent (*presets);
+        seenMessages = processor.messages;
 
         setResizable (true, true);
         if (processor.editorWidth.load() > 0)           // opened again: the size it had
@@ -160,9 +178,7 @@ namespace lyserginum::ui
     juce::File LyserginumEditor::exportSkinTemplate()
     {
         // a new folder every time: what is being drawn in an older one is never written over
-        auto folder = Skin::skinsFolder().getChildFile ("Template");
-        for (int n = 2; folder.exists(); ++n)
-            folder = Skin::skinsFolder().getChildFile ("Template " + juce::String (n));
+        const auto folder = skinlib::newTemplateFolder (dataFolder());
         return exportSkin (folder) ? folder : juce::File();
     }
 
@@ -197,6 +213,12 @@ namespace lyserginum::ui
         return { juce::roundToInt (10.0f * scale) + index * width, 0, width, origin.y };
     }
 
+    juce::Rectangle<int> LyserginumEditor::messageBounds() const
+    {
+        const int left = tabBounds (kNumTabs - 1).getRight() + juce::roundToInt (20.0f * scale);
+        return { left, 0, juce::jmax (0, getWidth() - left - juce::roundToInt (14.0f * scale)), origin.y };
+    }
+
     void LyserginumEditor::paint (juce::Graphics& g)
     {
         ++windowPaints;
@@ -216,6 +238,11 @@ namespace lyserginum::ui
             }
             g.setColour (i == tab ? tab::kText : tab::kValue.withAlpha (0.6f));
             g.drawText (kTabNames[i], area, juce::Justification::centred, false);
+        }
+        if (messageTicks > 0)
+        {
+            g.setColour (tab::kActive);
+            g.drawText (processor.message.toUpperCase(), messageBounds(), juce::Justification::centredRight, true);
         }
 
         if (tab == kSynthTab)
@@ -402,9 +429,19 @@ namespace lyserginum::ui
                                        valueText (touchedParam, processor.state().getRawParameterValue (paramId (touchedParam))->load()));
                 }
                 else
-                    display->setLines (processor.presetName, processor.console().status());
+                    display->setLines (processor.soundName, processor.console().status());
             }
         }
+
+        // a message of the PRESETS tab: on the strip's right end for two seconds
+        if (processor.messages != seenMessages)
+        {
+            seenMessages = processor.messages;
+            messageTicks = kMessageTicks;
+            repaint (messageBounds());
+        }
+        else if (messageTicks > 0 && --messageTicks == 0)
+            repaint (messageBounds());
 
         // the PRESETS tab marks the sound on the panel, however it was loaded
         if (processor.presetIndex != seenPreset)
@@ -424,41 +461,38 @@ namespace lyserginum::ui
     juce::PopupMenu LyserginumEditor::memoryMenu()
     {
         auto& memory = processor.memory();
-        memory.reload();
+        processor.reloadPatterns();
 
-        juce::PopupMenu menu, presets, patterns, skins, velocities;
-        int index = 0;
-        for (const auto& bank : memory.banks())
+        juce::PopupMenu menu, presetsMenu, patterns, skins, velocities;
+        for (int bank = 0; bank < memory.numBanks(); ++bank)
         {
-            // a bank's presets under their categories, in the order they stand
-            juce::PopupMenu bankMenu, category;
-            juce::String categoryName;
-            auto closeCategory = [&]
+            // a bank's presets, under its categories when it files them under several
+            juce::PopupMenu bankMenu;
+            const auto categories = memory.categories (bank);
+            auto addPlaces = [&] (juce::PopupMenu& to, int first, int count)
             {
-                if (category.getNumItems() > 0)
-                    bankMenu.addSubMenu (categoryName, category);
-                category = juce::PopupMenu();
-            };
-            for (const auto& preset : bank.presets)
-            {
-                if (preset.category != categoryName)
+                for (int place = first; place < first + count; ++place)
                 {
-                    closeCategory();
-                    categoryName = preset.category;
+                    const int index = memory.indexOf (bank, place);
+                    to.addItem (kFirstPreset + index, memory.get (index).name, true, index == processor.presetIndex);
                 }
-                (preset.category.isNotEmpty() ? category : bankMenu)
-                    .addItem (kFirstPreset + index, preset.name, true, index == processor.presetIndex);
-                ++index;
+            };
+            if (categories.empty())
+                addPlaces (bankMenu, 0, memory.bankSize (bank));
+            for (const auto& category : categories)
+            {
+                juce::PopupMenu places;
+                addPlaces (places, category.first, category.count);
+                bankMenu.addSubMenu (category.title.isNotEmpty() ? category.title : memory.bankName (bank), places);
             }
-            closeCategory();
-            presets.addSubMenu (bank.name, bankMenu);
+            presetsMenu.addSubMenu (memory.bankName (bank), bankMenu);
         }
-        menu.addSubMenu ("Presets", presets);
+        menu.addSubMenu ("Presets", presetsMenu);
         menu.addItem (kSavePreset, "Save Preset As...");
         menu.addSeparator();
 
         int pattern = 0;
-        for (const auto& stored : memory.patterns())
+        for (const auto& stored : processor.patterns())
         {
             patterns.addItem (kFirstPattern + pattern, stored.name, true, pattern == processor.patternIndex);
             ++pattern;
@@ -530,7 +564,14 @@ namespace lyserginum::ui
             chooseSkin ({});
         }
         else if (item == kSavePreset)
-            askName ("Save Preset", processor.presetName, [safe] (const juce::String& name) { if (safe != nullptr) safe->processor.savePreset (name); });
+            askName ("Save Preset", processor.soundName, [safe] (const juce::String& name)
+            {
+                if (safe != nullptr)
+                {
+                    safe->processor.savePreset (name);
+                    safe->processor.say ("Saved to User");
+                }
+            });
         else if (item == kSavePattern)
             askName ("Save Pattern", processor.patternName, [safe] (const juce::String& name) { if (safe != nullptr) safe->processor.savePattern (name); });
         else if (item == kPrecisionNormal || item == kPrecisionHigh)

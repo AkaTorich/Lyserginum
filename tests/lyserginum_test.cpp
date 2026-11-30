@@ -1,5 +1,7 @@
 // LyserginumTest: checks of the sound and the window without a DAW.
 //   LyserginumTest [folder]            all checks; with a folder, window snapshots are written there
+//   LyserginumTest --plugin <folder>   only the plugin and its window: the memory, the tabs, the sequencer's keys,
+//                                  the skins (the template, every skin of Documents\Lyserginum\Skins)
 //   LyserginumTest --profile           what a block costs: playing, the VCA shut, silent
 //   LyserginumTest --levels <bank>     plays every preset of a bank file and rewrites its VOLUME so all are equally loud
 //   LyserginumTest --describe <bank>   for every preset of a bank file: where its filter rests, how far a plain and an
@@ -344,8 +346,8 @@ namespace
     void pluginChecks (const juce::File& folder)
     {
         LyserginumProcessor processor;
-        check (processor.memory().presetCount() >= 256, "the factory presets are there", juce::String (processor.memory().presetCount()));
-        check (processor.memory().patterns().size() >= 16, "the factory patterns are there", juce::String ((int) processor.memory().patterns().size()));
+        check (processor.memory().size() >= 256, "the factory presets are there", juce::String (processor.memory().size()));
+        check (processor.patterns().size() >= 16, "the factory patterns are there", juce::String ((int) processor.patterns().size()));
 
         processor.setPlayConfigDetails (0, 2, kRate, 512);
         processor.prepareToPlay (kRate, 512);
@@ -363,13 +365,13 @@ namespace
 
         // the project comes back as it was saved
         processor.loadPreset (40);
-        const auto name = processor.presetName;
+        const auto name = processor.soundName;
         const auto sound = processor.sound();
         juce::MemoryBlock saved;
         processor.getStateInformation (saved);
         processor.loadPreset (3);
         processor.setStateInformation (saved.getData(), (int) saved.getSize());
-        bool same = processor.presetName == name;
+        bool same = processor.soundName == name;
         const auto back = processor.sound();
         for (size_t i = 0; i < sound.size(); ++i)
             same = same && std::abs (sound[i] - back[i]) < 1e-4f;
@@ -408,8 +410,10 @@ namespace
         check (! processor.arp().getNotes().empty(), "the ARP tab writes a melody", juce::String ((int) processor.arp().getNotes().size()) + " notes");
         snapshot ("arp_100.png");
         editor->showTab (2);
-        editor->presetPage().clickPreset (1, 5);
-        check (editor->presetPage().groupCount() >= 8 && processor.presetIndex == 37, "the PRESETS tab loads a preset", processor.presetName);
+        editor->presetPage().showBank (1);
+        editor->presetPage().choosePlace (processor.memory().indexOf (1, 5));
+        check (processor.memory().numBanks() >= 16 && processor.presetIndex == processor.memory().indexOf (1, 5),
+               "the PRESETS tab loads a preset", processor.soundName);
         snapshot ("presets_100.png");
         editor->showTab (0);
         check (editor->memoryMenu().getNumItems() > 5, "the memory's menu opens");
@@ -455,6 +459,16 @@ namespace
         if (folder != juce::File() && written)
             skins.copyDirectoryTo (folder.getChildFile ("skin_template"));
         skins.deleteRecursively();
+
+        // every skin in Documents\Lyserginum\Skins: read and drawn (the folders are only read)
+        editor->setSize (ui::kWidth, ui::kHeight + ui::kTabStrip);
+        for (const auto& name : ui::Skin::available())
+        {
+            editor->chooseSkin (name);
+            const auto image = snapshot ("skin_" + juce::File::createLegalFileName (name) + ".png");
+            check (image.isValid(), "the skin " + name + " is read and drawn");
+        }
+        editor->chooseSkin ({});
     }
 
     // ---- what a block costs ----
@@ -545,7 +559,7 @@ namespace
             processor.setPlayConfigDetails (0, 2, kRate, kBlock);
             processor.prepareToPlay (kRate, kBlock);
             juce::AudioBuffer<float> buffer (2, kBlock);
-            const int count = processor.memory().presetCount();
+            const int count = processor.memory().size();
             const int stepLength = (int) (kRate * 60.0 / 140.0 / 4.0), gateLength = stepLength * 7 / 12, perPreset = 64;
             double total = 0.0, worst = 0.0, heaviest = 0.0;
             int worstPreset = 0, heaviestPreset = 0, lastNote = -1;
@@ -597,7 +611,10 @@ namespace
                     heaviestPreset = preset;
                 }
             }
-            auto nameOf = [&] (int index) { const auto* p = processor.memory().presetAt (index); return p != nullptr ? p->name : juce::String(); };
+            auto nameOf = [&] (int index)
+            {
+                return juce::isPositiveAndBelow (index, processor.memory().size()) ? processor.memory().get (index).name : juce::String();
+            };
             std::printf ("the plugin, all %d presets switched while playing: %.2f %% of one core; the worst block %.1f %% (%s); "
                          "the heaviest preset %.2f %% (%s)%s\n", count, 100.0 * total / (count * perPreset * blockSeconds),
                          100.0 * worst / blockSeconds, nameOf (worstPreset).toRawUTF8(),
@@ -1194,7 +1211,7 @@ namespace
         {
             elements.push_back (e);
             presets.push_back (presetFromXml (*e));
-            loud.push_back (loudnessOf (presets.back().values));
+            loud.push_back (loudnessOf (soundOf (presets.back())));
         }
         auto sorted = loud;
         std::sort (sorted.begin(), sorted.end());
@@ -1239,7 +1256,7 @@ namespace
                 std::printf ("---- %s\n", category.toRawUTF8());
             }
             LyserginumProcessor processor;
-            processor.setSound (preset.values);
+            processor.setSound (soundOf (preset));
             processor.setPlayConfigDetails (0, 2, kRate, block);
             processor.prepareToPlay (kRate, block);
             juce::AudioBuffer<float> buffer (2, block);
@@ -1298,7 +1315,7 @@ namespace
     {
         folder.createDirectory();
         LyserginumProcessor processor;
-        const int count = (int) processor.memory().patterns().size();
+        const int count = (int) processor.patterns().size();
         for (int p = 0; p < count; ++p)
         {
             LyserginumProcessor player;
@@ -1391,6 +1408,12 @@ int main (int argc, char* argv[])
     {
         renderPatterns (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
         return 0;
+    }
+    if (args.size() >= 2 && args[0] == "--plugin")
+    {
+        pluginChecks (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
+        std::printf (failures == 0 ? "\nall checks passed\n" : "\n%d checks FAILED\n", failures);
+        return failures;
     }
 
     soundChecks();

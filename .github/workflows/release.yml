@@ -1,7 +1,8 @@
 name: release
 
 # Builds Lyserginum for Windows, macOS and Linux and, for a tag v*, publishes the three builds with the factory
-# banks and patterns as a release. JUCE is fetched at the tag the plugin is developed with.
+# banks and patterns as a release. JUCE is fetched at the tag the plugin is developed with, the libraries the synths
+# of the line share from their own repositories.
 on:
   workflow_dispatch:
   push:
@@ -36,6 +37,14 @@ jobs:
       - name: Fetch JUCE
         shell: bash
         run: git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE libs/JUCE
+
+      # the ARP tab, the presets' memory and the PRESETS tab, the skins: shared by the synths of the line
+      - name: Fetch the shared libraries
+        shell: bash
+        run: |
+          for L in Arpeggiator PresetMenu SkinLibrary; do
+            git clone --depth 1 "https://github.com/AkaTorich/$L.git" "libs/$L"
+          done
 
       - name: Linux build dependencies
         if: matrix.label == 'linux'

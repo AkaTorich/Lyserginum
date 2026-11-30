@@ -7,36 +7,6 @@ namespace lyserginum::ui
 {
     namespace
     {
-        juce::Image read (const juce::File& folder, const juce::String& name)
-        {
-            if (name.isEmpty())
-                return {};
-            const auto file = folder.getChildFile (name);
-            if (! file.existsAsFile())
-                return {};
-            // kept as plain memory pictures: nothing of a skin lives in the graphics card
-            auto image = juce::ImageFileFormat::loadFrom (file);
-            if (image.isValid())
-                image = juce::SoftwareImageType().convert (image);
-            return image;
-        }
-
-        // A place written as its centre and size
-        Place placeFrom (const juce::XmlElement& e, Place fallback)
-        {
-            const float w = (float) e.getDoubleAttribute ("w", fallback.getWidth());
-            const float h = (float) e.getDoubleAttribute ("h", fallback.getHeight());
-            const float x = (float) e.getDoubleAttribute ("x", fallback.getCentreX());
-            const float y = (float) e.getDoubleAttribute ("y", fallback.getCentreY());
-            return { x - w * 0.5f, y - h * 0.5f, w, h };
-        }
-
-        juce::Colour colourFrom (const juce::XmlElement& e, const char* name, juce::Colour fallback)
-        {
-            const auto text = e.getStringAttribute (name).trimCharactersAtStart ("#");
-            return text.length() == 6 ? juce::Colour::fromString ("ff" + text) : fallback;
-        }
-
         juce::String colourText (juce::Colour colour)
         {
             return "#" + colour.toDisplayString (false).toLowerCase();
@@ -44,22 +14,13 @@ namespace lyserginum::ui
 
         bool save (const juce::Image& image, const juce::File& file)
         {
-            file.deleteFile();
-            juce::FileOutputStream stream (file);
-            return stream.openedOk() && juce::PNGImageFormat().writeImageToStream (image, stream);
+            return skinlib::savePng (image, file);
         }
 
         // A picture of moving parts, four pixels to a unit, on a clear ground
-        template <typename Draw>
-        juce::Image drawn (float w, float h, Draw&& draw)
+        juce::Image drawn (float w, float h, const std::function<void (juce::Graphics&)>& draw)
         {
-            constexpr float density = 4.0f;
-            juce::Image image (juce::Image::ARGB, juce::roundToInt (w * density), juce::roundToInt (h * density), true,
-                               juce::SoftwareImageType());
-            juce::Graphics g (image);
-            g.addTransform (juce::AffineTransform::scale (density));
-            draw (g);
-            return image;
+            return skinlib::drawn (w, h, 4.0f, draw);
         }
 
         // Written into a skin's folder beside the template: what to draw and how the program uses it
@@ -139,12 +100,6 @@ namespace lyserginum::ui
         }
     }
 
-    const PartLook* Skin::lookOf (const Part& part) const
-    {
-        const auto found = looks.find (part.id);
-        return found != looks.end() ? &found->second : nullptr;
-    }
-
     const Picture* Skin::pictureFor (const Part& part) const
     {
         if (const auto* look = lookOf (part))
@@ -164,99 +119,52 @@ namespace lyserginum::ui
 
     juce::File Skin::skinsFolder()
     {
-        return dataFolder().getChildFile ("Skins");
+        return skinlib::skinsFolder (dataFolder());
     }
 
     juce::StringArray Skin::available()
     {
-        juce::StringArray names;
-        for (const auto& folder : skinsFolder().findChildFiles (juce::File::findDirectories, false))
-            if (folder.getChildFile ("skin.xml").existsAsFile())
-                names.add (folder.getFileName());
-        names.sort (true);
-        return names;
-    }
-
-    juce::int64 Skin::stampOf (const juce::File& folder)
-    {
-        juce::int64 stamp = 0;
-        for (const auto& file : folder.findChildFiles (juce::File::findFiles, false))
-            stamp += file.getLastModificationTime().toMilliseconds() + file.getSize();
-        return stamp;
+        return skinlib::available (dataFolder());
     }
 
     std::unique_ptr<Skin> Skin::load (const juce::File& folder)
     {
-        const auto xml = juce::parseXML (folder.getChildFile ("skin.xml"));
-        if (xml == nullptr || ! xml->hasTagName ("skin"))
+        // the parts Lyserginum has, each with its place in the built-in look; a lever's own picture has a frame for
+        // each position, a lamp's and a step's pictures are off and on (and a step's run)
+        auto file = skinlib::SkinFile::read (folder, (float) kWidth, (float) kHeight,
+                                             [] (const juce::String& id, skinlib::PartInfo& info)
+                                             {
+                                                 const auto* part = partFor (id);
+                                                 if (part == nullptr)
+                                                     return false;
+                                                 info.place = part->place;
+                                                 info.frames = part->kind == Kind::Lever ? positionsOf (*part) : 1;
+                                                 info.offOn = part->kind == Kind::Lamp || part->kind == Kind::Step;
+                                                 return true;
+                                             });
+        if (file == nullptr)
             return nullptr;
 
         auto skin = std::make_unique<Skin>();
-        skin->folder = folder;
-        skin->name = xml->getStringAttribute ("name", folder.getFileName());
-        skin->width = (float) xml->getDoubleAttribute ("width", kWidth);
-        skin->height = (float) xml->getDoubleAttribute ("height", kHeight);
-
-        auto picture = [&] (const juce::XmlElement& e)
-        {
-            Picture p;
-            p.image = read (folder, e.getStringAttribute ("image"));
-            p.frames = juce::jmax (1, e.getIntAttribute ("frames", 1));
-            return p;
-        };
-        auto image = [&] (const juce::XmlElement& e, const char* name) { return read (folder, e.getStringAttribute (name)); };
-
-        for (auto* e : xml->getChildIterator())
-        {
-            if (e->hasTagName ("panel"))            skin->panel = image (*e, "image");
-            else if (e->hasTagName ("knob"))        skin->knob = picture (*e);
-            else if (e->hasTagName ("bigknob"))     skin->bigKnob = picture (*e);
-            else if (e->hasTagName ("lever") && e->getIntAttribute ("positions", 2) == 2)
-            {
-                Picture p;
-                p.image = image (*e, "image");
-                p.frames = 2;
-                skin->lever2 = p;
-            }
-            else if (e->hasTagName ("button"))      { skin->buttonUp = image (*e, "up"); skin->buttonDown = image (*e, "down"); }
-            else if (e->hasTagName ("whitekey"))    { skin->whiteUp = image (*e, "up"); skin->whiteDown = image (*e, "down"); }
-            else if (e->hasTagName ("blackkey"))    { skin->blackUp = image (*e, "up"); skin->blackDown = image (*e, "down"); }
-            else if (e->hasTagName ("lamp"))        { skin->lampOff = image (*e, "off"); skin->lampOn = image (*e, "on"); }
-            else if (e->hasTagName ("step"))
-            {
-                skin->stepOff = image (*e, "off");
-                skin->stepOn = image (*e, "on");
-                skin->stepRun = image (*e, "run");
-            }
-            else if (e->hasTagName ("display"))
-            {
-                skin->displayGround = colourFrom (*e, "ground", skin->displayGround);
-                skin->displayInk = colourFrom (*e, "ink", skin->displayInk);
-            }
-            else if (e->hasTagName ("part"))
-            {
-                const auto* part = partFor (e->getStringAttribute ("id"));
-                if (part == nullptr)
-                    continue;
-                PartLook look;
-                look.placed = e->hasAttribute ("x") || e->hasAttribute ("y") || e->hasAttribute ("w") || e->hasAttribute ("h");
-                look.place = placeFrom (*e, part->place);
-                look.hidden = e->getIntAttribute ("hidden") != 0;
-                look.hasSweep = e->hasAttribute ("sweep");
-                look.sweep = (float) e->getDoubleAttribute ("sweep", kSweepDegrees);
-                if (e->getStringAttribute ("image").isNotEmpty())
-                {
-                    look.image = picture (*e);
-                    if (part->kind == Kind::Lever && ! e->hasAttribute ("frames"))
-                        look.image.frames = positionsOf (*part);
-                }
-                const bool lit = part->kind == Kind::Lamp || part->kind == Kind::Step;
-                look.first = image (*e, lit ? "off" : "up");
-                look.second = image (*e, lit ? "on" : "down");
-                look.third = image (*e, "run");
-                skin->looks[part->id] = look;
-            }
-        }
+        static_cast<skinlib::SkinFile&> (*skin) = std::move (*file);
+        skin->knob = skin->picture ("knob");
+        skin->bigKnob = skin->picture ("bigknob");
+        // the two-position lever's strip (a <lever> without its positions is that one): always two frames
+        skin->lever2 = skin->picture (skin->has ("lever:2") ? "lever:2" : "lever");
+        skin->lever2.frames = 2;
+        skin->buttonUp = skin->image ("button", "up");
+        skin->buttonDown = skin->image ("button", "down");
+        skin->whiteUp = skin->image ("whitekey", "up");
+        skin->whiteDown = skin->image ("whitekey", "down");
+        skin->blackUp = skin->image ("blackkey", "up");
+        skin->blackDown = skin->image ("blackkey", "down");
+        skin->lampOff = skin->image ("lamp", "off");
+        skin->lampOn = skin->image ("lamp", "on");
+        skin->stepOff = skin->image ("step", "off");
+        skin->stepOn = skin->image ("step", "on");
+        skin->stepRun = skin->image ("step", "run");
+        skin->displayGround = skin->colour ("display", "ground", skin->displayGround);
+        skin->displayInk = skin->colour ("display", "ink", skin->displayInk);
         return skin;
     }
 
@@ -354,38 +262,22 @@ namespace lyserginum::ui
         display->setAttribute ("ground", colourText (defaults.displayGround));
         display->setAttribute ("ink", colourText (defaults.displayInk));
 
-        // every part with its place: move, resize or hide any of them
+        // every part with its place: move, resize or hide any of them (a knob's line says its turn)
+        std::vector<skinlib::PartLine> lines;
         for (const auto& part : parts())
         {
-            auto* e = xml.createNewChildElement ("part");
-            e->setAttribute ("id", part.id);
-            e->setAttribute ("x", juce::String (part.place.getCentreX(), 1));
-            e->setAttribute ("y", juce::String (part.place.getCentreY(), 1));
-            e->setAttribute ("w", juce::String (part.place.getWidth(), 1));
-            e->setAttribute ("h", juce::String (part.place.getHeight(), 1));
+            float sweep = 0.0f;
             if (part.kind == Kind::Knob || part.kind == Kind::BigKnob)
-                e->setAttribute ("sweep", juce::String (kSweepDegrees, 0));
+                sweep = kSweepDegrees;
             if (part.kind == Kind::Selector)
-                e->setAttribute ("sweep", juce::String (Art::selectorSweep (part), 0));
+                sweep = Art::selectorSweep (part);
+            lines.push_back ({ part.id, part.place, sweep });
         }
+        skinlib::addPartLines (xml, lines);
         // the map of the parts: every part's place and name over the panel, for whoever draws
-        {
-            constexpr float density = 2.0f;
-            juce::Image guide (juce::Image::ARGB, juce::roundToInt (kWidth * density), juce::roundToInt (kHeight * density), true,
-                               juce::SoftwareImageType());
-            juce::Graphics g (guide);
-            g.drawImageAt (plain.backdrop (density), 0, 0);
-            g.addTransform (juce::AffineTransform::scale (density));
-            g.setFont (plain.panelFont (7.0f));
-            for (const auto& part : parts())
-            {
-                g.setColour (juce::Colour (0xffff00c8));
-                g.drawRect (part.place, 0.8f);
-                g.setColour (juce::Colour (0xff0050ff));
-                g.drawText (part.id, part.place.withSizeKeepingCentre (90.0f, 9.0f), juce::Justification::centred, false);
-            }
-            ok = save (guide, folder.getChildFile ("guide.png")) && ok;
-        }
+        constexpr float density = 2.0f;
+        ok = save (skinlib::guide (plain.backdrop (density), (float) kWidth, (float) kHeight, density, lines, plain.panelFont (7.0f)),
+                   folder.getChildFile ("guide.png")) && ok;
         ok = folder.getChildFile ("README.txt").replaceWithText (kSkinGuide) && ok;
         ok = folder.getChildFile ("PROMPT.txt").replaceWithText (kSkinPrompt) && ok;
         return xml.writeTo (folder.getChildFile ("skin.xml")) && ok;

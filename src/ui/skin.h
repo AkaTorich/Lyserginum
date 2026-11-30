@@ -32,49 +32,31 @@
 //           hidden="1"/>                                  the part is not shown
 //   </skin>
 // Anything left out keeps the built-in look's place or drawing.
+// Reading the folder, the parts' looks and the pieces of a template are Code\Libraries\SkinLibrary's, the same for every
+// synth of the line; what kinds of parts there are and their pictures are Lyserginum's own, here.
 #pragma once
 
 #include "layout.h"
 
-#include <juce_gui_basics/juce_gui_basics.h>
-
-#include <map>
+#include "skinlib/skin_file.h"
 
 namespace lyserginum::ui
 {
     class Art;
 
-    struct Picture
+    using Picture = skinlib::Picture;
+    using PartLook = skinlib::PartLook;             // what a skin says about one part
+
+    // A skin as read: the library's (its name, folder, size, panel, the parts' looks) and the pictures of Lyserginum's
+    // kinds of parts
+    struct Skin : skinlib::SkinFile
     {
-        juce::Image image;
-        int frames = 1;
-
-        bool valid() const { return image.isValid(); }
-    };
-
-    // What a skin says about one part
-    struct PartLook
-    {
-        bool placed = false, hidden = false, hasSweep = false;
-        Place place;
-        float sweep = kSweepDegrees;
-        Picture image;                              // a knob, a lever
-        juce::Image first, second, third;           // up, down; off, on, run
-    };
-
-    struct Skin
-    {
-        juce::String name;
-        juce::File folder;
-        float width = (float) kWidth, height = (float) kHeight;
-
-        juce::Image panel;
         Picture knob, bigKnob, lever2;
         juce::Image buttonUp, buttonDown, whiteUp, whiteDown, blackUp, blackDown, lampOff, lampOn, stepOff, stepOn, stepRun;
         juce::Colour displayGround { 0xff150606 }, displayInk { 0xffff3b30 };
-        std::map<juce::String, PartLook> looks;     // by a part's name
 
-        const PartLook* lookOf (const Part& part) const;
+        using skinlib::SkinFile::lookOf;
+        const PartLook* lookOf (const Part& part) const     { return lookOf (juce::String (part.id)); }
         // The picture a knob or lever is drawn with (null: the built-in drawing)
         const Picture* pictureFor (const Part& part) const;
 
@@ -84,7 +66,7 @@ namespace lyserginum::ui
         static juce::File skinsFolder();            // Documents\Lyserginum\Skins
         static juce::StringArray available();       // the folders there that hold a skin.xml
         // Changes when a file of the skin is written again: the window then reads the skin anew
-        static juce::int64 stampOf (const juce::File& folder);
+        static juce::int64 stampOf (const juce::File& folder)   { return skinlib::stampOf (folder); }
     };
 
     // Writes the built-in look as a skin folder: every picture and a skin.xml with every part
